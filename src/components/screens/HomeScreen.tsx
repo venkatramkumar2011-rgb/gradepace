@@ -1,0 +1,169 @@
+"use client";
+
+import { ArrowUpRight, Plus } from "lucide-react";
+import type { CSSProperties } from "react";
+import { percentToGpa } from "@/lib/gradeEngine";
+import { AnimatedNumber, Button, Menu, StatusBadge, cx, formatPct } from "../ui";
+import type { ScreenProps } from "./types";
+
+/** Where you stand, in one sentence, then every class as a big row you can open. */
+export function HomeScreen(p: ScreenProps) {
+  const { courses, requirements, summary, plan } = p;
+  const avg = summary.averagePercent;
+  const letter = avg === null ? null : percentToGpa(avg).letter;
+
+  // The class that most needs attention: out of reach first, then the biggest stretch.
+  const rank = { IMPOSSIBLE: 0, STRETCH: 1, ON_TRACK: 2 } as const;
+  const focus = courses
+    .map((c) => ({ c, r: requirements.get(c.id)! }))
+    .filter(({ r }) => r.status !== "ON_TRACK")
+    .sort((x, y) => rank[x.r.status] - rank[y.r.status] || y.r.gradeGap - x.r.gradeGap)[0];
+
+  return (
+    <div className="pt-4 sm:pt-10">
+      <section className="rise">
+        <h1 className="max-w-4xl text-balance text-[40px] font-semibold leading-[1.04] tracking-[-0.045em] sm:text-[68px]">
+          {avg === null ? (
+            "No grades logged yet."
+          ) : (
+            <>
+              You&apos;re averaging{" "}
+              <span className="display-em text-accent-ink">
+                <AnimatedNumber value={avg} suffix="%" />
+              </span>
+              <span className="text-ink-faint"> {letter}</span>
+            </>
+          )}
+        </h1>
+        <p className="mt-4 max-w-2xl text-pretty text-lg text-ink-soft sm:text-xl">
+          {!focus ? (
+            "Every class is on track. Keep it rolling."
+          ) : focus.r.status === "IMPOSSIBLE" ? (
+            <>
+              {focus.c.name}&apos;s {formatPct(focus.c.targetGrade, 0)} target is{" "}
+              <span className="font-medium text-bad">out of reach</span>.
+            </>
+          ) : (
+            <>
+              {focus.c.name} needs{" "}
+              <span className="font-medium text-warn">
+                <AnimatedNumber value={focus.r.requiredAverage} suffix="%" />
+              </span>{" "}
+              on what&apos;s left.
+            </>
+          )}
+        </p>
+      </section>
+
+      <section className="rise mt-8 grid grid-cols-[auto_minmax(0,1fr)] gap-3" style={{ "--i": 1 } as CSSProperties}>
+        <div className="flex items-start rounded-2xl bg-card px-4 py-4 ring-1 ring-line sm:px-5">
+          <div>
+            <div className="text-[13px] text-ink-soft">GPA</div>
+            <AnimatedNumber value={summary.gpa} decimals={2} className="mt-1 block text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
+          </div>
+        </div>
+        <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} onOpen={() => p.navigate({ screen: "week" })} />
+      </section>
+
+      <section className="mt-12">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <h2 className="text-[26px] font-semibold tracking-[-0.035em]">Your classes</h2>
+          <Menu
+            label="Add coursework"
+            items={p.addItems}
+            trigger={({ open, toggle }) => (
+              <Button size="sm" variant="secondary" aria-expanded={open} onClick={toggle}>
+                <Plus className="size-3.5" />
+                Add
+              </Button>
+            )}
+          />
+        </div>
+        <ul className="space-y-2.5">
+          {courses.map((c, i) => {
+            const r = requirements.get(c.id)!;
+            const hours = plan.allocations.find((a) => a.courseId === c.id)?.hours ?? 0;
+            return (
+              <li key={c.id} className="rise" style={{ "--i": i + 2 } as CSSProperties}>
+                <button
+                  type="button"
+                  onClick={() => p.navigate({ screen: "course", courseId: c.id })}
+                  className="press group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-card px-5 py-4 text-left ring-1 ring-line transition-[box-shadow,background-color] hover:ring-ink/25 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[19px] font-semibold tracking-[-0.02em] sm:text-[22px]">{c.name}</span>
+                    <span className="mt-1 flex items-center gap-2 text-[13px] text-ink-soft">
+                      <StatusBadge status={r.status} />
+                      <span className="tabular">Now {formatPct(r.currentGrade)}</span>
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <span
+                      className={cx(
+                        "tabular block text-[28px] font-semibold leading-none tracking-[-0.04em] sm:text-[34px]",
+                        r.status === "IMPOSSIBLE" ? "text-bad" : r.status === "STRETCH" ? "text-warn" : "text-ok",
+                      )}
+                    >
+                      {r.requiredAverage === null ? "Done" : formatPct(r.requiredAverage)}
+                    </span>
+                    <span className="mt-1 block text-xs text-ink-faint">needed</span>
+                  </span>
+                  <span className="hidden text-right sm:block">
+                    <span className="tabular block text-[28px] font-semibold leading-none tracking-[-0.04em] sm:text-[34px]">
+                      {hours}
+                    </span>
+                    <span className="mt-1 block text-xs text-ink-faint">hrs this week</span>
+                  </span>
+                  <ArrowUpRight className="hidden size-5 text-ink-faint transition-transform duration-200 [transition-timing-function:var(--ease-out)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink sm:block" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export function Budget({
+  budget, onChange, planned, onOpen,
+}: {
+  budget: number;
+  onChange: (hours: number) => void;
+  planned: number;
+  onOpen?: () => void;
+}) {
+  const fill = (budget - 5) / 35;
+  return (
+    <div className="min-w-0 rounded-2xl bg-card px-4 py-4 ring-1 ring-line sm:px-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor="budget" className="text-[13px] text-ink-soft">
+          Study budget
+        </label>
+        {onOpen && (
+          <button type="button" onClick={onOpen} className="text-[13px] font-medium text-accent-ink hover:underline">
+            See plan
+          </button>
+        )}
+      </div>
+      <div className="mt-1 flex items-baseline gap-2">
+        <span className="tabular text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]">{budget}</span>
+        <span className="text-sm text-ink-soft">
+          hrs/wk<span className="hidden sm:inline">{planned > 0 ? `, about ${(budget / 7).toFixed(1)} a day` : ""}</span>
+        </span>
+      </div>
+      <input
+        id="budget"
+        type="range"
+        min={5}
+        max={40}
+        step={1}
+        value={budget}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="budget mt-2 w-full"
+        style={{ "--p": fill } as CSSProperties}
+        aria-valuetext={`${budget} hours a week`}
+      />
+    </div>
+  );
+}

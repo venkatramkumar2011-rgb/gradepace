@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T18:00:00Z",
+  "title": "Design System: GradePace",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Piemaker Orange"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Sage (light) / Deep Green (dark)"
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "On track"
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Stretch"
+      },
+      "bad": {
+        "role": "status",
+        "displayName": "Out of reach"
+      },
+      "blob-violet": {
+        "role": "atmosphere",
+        "displayName": "Blob Violet"
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "Welcome headline"
+      },
+      "display-em": {
+        "displayName": "Display italic",
+        "purpose": "One emphasised word per big headline (Bodoni Moda)"
+      },
+      "caps": {
+        "displayName": "Dial caps",
+        "purpose": "Class names on the dial ring"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-pop",
+        "value": "0 18px 40px -12px rgb(9 30 26 / 0.28), 0 2px 6px rgb(9 30 26 / 0.08)",
+        "purpose": "Menus, sheets, sign-in panel"
+      },
+      {
+        "name": "glow",
+        "value": "0 10px 30px -6px rgb(255 106 43 / 0.55)",
+        "purpose": "The one main orange action per screen"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Presses, entrances, arc fill"
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Dial ring swing (620ms), blob morph"
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Bottom sheets"
+      },
+      {
+        "name": "screen",
+        "value": "view transition: out 180ms blur up, in 320ms rise",
+        "purpose": "Switching screens"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Hero CTA",
+      "kind": "button",
+      "refersTo": "button-cta",
+      "description": "Get started.",
+      "html": "<button class=\"gp-cta\">Get started &rarr;</button>",
+      "css": ".gp-cta{height:56px;padding:0 20px 0 28px;border:0;border-radius:999px;background:#ff6a2b;color:#1d0b02;font:600 16px Geist,system-ui,sans-serif;box-shadow:0 10px 30px -6px rgb(255 106 43/.55);transition:transform 160ms cubic-bezier(.23,1,.32,1)}.gp-cta:hover{background:#ff8148}.gp-cta:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Class status.",
+      "html": "<span class=\"gp-chip\">Stretch</span>",
+      "css": ".gp-chip{display:inline-flex;padding:2px 8px;border-radius:999px;background:#f7efcc;color:#866500;font:500 12px Geist,system-ui,sans-serif}"
+    },
+    {
+      "name": "Headline with italic word",
+      "kind": "typography",
+      "refersTo": "display-em",
+      "description": "One Bodoni italic word in a Geist headline.",
+      "html": "<h1 class=\"gp-h\">Know the <em>grade</em> you need.</h1>",
+      "css": ".gp-h{font:600 64px/0.95 Geist,system-ui,sans-serif;letter-spacing:-.055em;color:#eef3e6;background:#0a201b;padding:24px}.gp-h em{font-family:'Bodoni Moda',Didot,serif;font-weight:500}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Deep green, one orange, one italic word",
+    "overview": "Bold screens on a deep-green world: huge statements, a half-circle grade dial with classes on its ring, a morphing gradient blob for atmosphere, and one hot orange action per screen.",
+    "keyCharacteristics": [
+      "Arc grade dial",
+      "One serif word per headline",
+      "Giant ranked numerals",
+      "Morphing gradient blob",
+      "Orange used only for the main action"
+    ],
+    "rules": [
+      {
+        "name": "Status colours mean status",
+        "body": "Green, amber and red only mark on track, stretch, out of reach.",
+        "section": "colors"
+      },
+      {
+        "name": "One serif word per headline",
+        "body": "Bodoni italic for a single emphasised word, never a full line.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Lead each screen with a huge statement",
+      "Keep reasoning one tap away",
+      "Honour reduced motion"
+    ],
+    "donts": [
+      "Blob behind data",
+      "White text on orange",
+      "Status colours as accents"
+    ]
+  }
+}

@@ -148,7 +148,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
               </label>
               <button
                 type="button"
-                className="text-xs font-medium text-accent hover:underline"
+                className="text-xs font-medium text-accent-ink hover:underline"
                 onClick={() => setText(SAMPLE)}
               >
                 Use a sample
@@ -313,7 +313,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
               type="number" min={1} max={110} step="any"
             />
           </Field>
-          <Field label="Difficulty (1–5)">
+          <Field label="Difficulty (1 to 5)">
             <DifficultyPicker value={preview.difficulty} onChange={(n) => patch({ difficulty: n })} />
           </Field>
         </div>
@@ -344,7 +344,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
                       <div className="flex items-center gap-1.5">
                         <Input value={r.title} onChange={(e) => setRow(r.id, { title: e.target.value })} aria-label="Title" />
                         {r.matchId && (
-                          <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-strong">
+                          <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-ink">
                             update
                           </span>
                         )}
