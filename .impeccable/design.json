@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T12:00:00Z",
+  "title": "Design System: GradePace",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Cobalt" },
+      "paper": { "role": "neutral", "displayName": "Cool Paper" },
+      "ok": { "role": "status", "displayName": "On track" },
+      "warn": { "role": "status", "displayName": "Stretch" },
+      "bad": { "role": "status", "displayName": "Out of reach" }
+    },
+    "typographyMeta": {
+      "summary": { "displayName": "Summary sentence", "purpose": "The one-line answer at the top of the dashboard." },
+      "stat": { "displayName": "Stat", "purpose": "Now / needed / target numbers on a course." }
+    },
+    "shadows": [
+      { "name": "shadow-surface", "value": "0 1px 2px rgb(16 17 20 / 0.04), 0 1px 1px rgb(16 17 20 / 0.02)", "purpose": "Raised surfaces in light mode; none in dark." },
+      { "name": "shadow-pop", "value": "0 12px 32px -8px rgb(16 17 20 / 0.18), 0 2px 6px rgb(16 17 20 / 0.06)", "purpose": "Menus, sheets, toasts." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Presses, popovers, bars, disclosures." },
+      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Bottom sheet slide-up on phones." },
+      { "name": "press", "value": "scale(0.97) 160ms", "purpose": "Every pressable element." }
+    ],
+    "breakpoints": [ { "name": "sm", "value": "640px" }, { "name": "lg", "value": "1024px" } ]
+  },
+  "components": [
+    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Main action in a sheet or row.", "html": "<button class=\"gp-btn\">Save</button>", "css": ".gp-btn{background:#2f55e4;color:#fff;height:40px;padding:0 16px;border:0;border-radius:8px;font:500 14px Geist,system-ui,sans-serif;box-shadow:inset 0 1px 0 rgb(255 255 255/.14);transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms}.gp-btn:hover{background:#2445c4}.gp-btn:active{transform:scale(.97)}" },
+    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text and number fields.", "html": "<input class=\"gp-input\" placeholder=\"pts or %\">", "css": ".gp-input{height:36px;padding:0 10px;border:1px solid #e3e3e8;border-radius:8px;background:#fff;color:#17181c;font:14px Geist,system-ui,sans-serif}.gp-input:focus{outline:none;border-color:#2f55e4;box-shadow:0 0 0 3px rgb(47 85 228/.18)}" },
+    { "name": "Status Chip", "kind": "chip", "refersTo": "status-chip", "description": "Course status.", "html": "<span class=\"gp-chip\">Stretch</span>", "css": ".gp-chip{display:inline-flex;padding:2px 8px;border-radius:999px;background:#fbf0dd;color:#9a5a00;font:500 12px Geist,system-ui,sans-serif}" }
+  ],
+  "narrative": {
+    "northStar": "The calm answer",
+    "overview": "A quiet, precise tool that leads with one plain sentence about where you stand. Cool neutrals, one cobalt accent, Geist throughout, hairlines over boxes.",
+    "keyCharacteristics": ["Sentence-led summary", "One accent", "Status colours mean status", "Reasoning one tap away"],
+    "rules": [
+      { "name": "Status colours mean status", "body": "Green, amber and red only mark on track, stretch, out of reach.", "section": "colors" },
+      { "name": "No eyebrows", "body": "Sentence-case headings, no tracked uppercase labels.", "section": "typography" }
+    ],
+    "dos": ["Lead with the answer in plain words", "Hide reasoning behind a tap", "Theme selection, caret, focus and scrollbars"],
+    "donts": ["Stat-card grids", "Gradient text", "Decorative dots", "Status colours as accents"]
+  }
+}

@@ -265,7 +265,7 @@ export function CanvasAutoSync({
       {changes && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-2xl border border-line bg-card p-4 shadow-lg sm:inset-x-auto sm:right-6"
+          className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 pop-in mx-auto max-w-md rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-6"
         >
           <div className="flex items-start gap-3">
             <Bell className="mt-0.5 size-4 shrink-0 text-accent" />

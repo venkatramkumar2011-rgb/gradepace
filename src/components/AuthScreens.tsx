@@ -4,6 +4,7 @@ import { BellRing, Check, Copy, GraduationCap, Link2, Loader2, Target } from "lu
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { postJson, useAccount, type AccountUser } from "@/lib/account";
+import { ThemeToggle } from "./ThemeToggle";
 import { Button, Field, Input, cx } from "./ui";
 
 type View = "signin" | "signup" | "forgot";
@@ -13,16 +14,19 @@ export function Landing() {
   const [view, setView] = useState<View>("signup");
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
-      <header className="flex items-center gap-3 py-5">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-on-accent">
-          <GraduationCap className="size-5" />
+      <header className="flex items-center gap-2.5 py-4">
+        <div className="flex size-8 items-center justify-center rounded-[9px] bg-accent text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]">
+          <GraduationCap className="size-[18px]" strokeWidth={2} />
         </div>
-        <span className="font-serif text-2xl font-semibold tracking-tight">GradePace</span>
+        <span className="text-[17px] font-semibold tracking-[-0.015em]">GradePace</span>
+        <span className="ml-auto">
+          <ThemeToggle />
+        </span>
       </header>
 
       <main className="grid flex-1 content-center gap-8 py-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-x-12 lg:py-12">
         <section className="lg:col-start-1 lg:row-start-1 lg:self-end">
-          <h1 className="font-serif text-3xl leading-tight font-semibold tracking-tight sm:text-5xl">
+          <h1 className="text-balance text-[32px] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[52px]">
             The grade you need, and where your study hours should go.
           </h1>
           <p className="mt-3 max-w-xl text-ink-soft sm:mt-4 sm:text-lg">
@@ -31,7 +35,7 @@ export function Landing() {
           </p>
         </section>
 
-        <section className="rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+        <section className="surface p-5 shadow-[var(--shadow-pop)] sm:p-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
           <AuthPanel view={view} setView={setView} />
         </section>
 
@@ -119,7 +123,7 @@ function AuthPanel({ view, setView }: { view: View; setView: (v: View) => void }
       }}
       className={cx(
         "flex-1 rounded-md py-1.5 text-sm font-medium transition-colors",
-        view === v ? "bg-card text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+        view === v ? "bg-card text-ink shadow-[var(--shadow-surface)]" : "text-ink-soft hover:text-ink",
       )}
     >
       {label}
@@ -135,7 +139,7 @@ function AuthPanel({ view, setView }: { view: View; setView: (v: View) => void }
         </div>
       ) : (
         <div className="mb-5">
-          <h2 className="font-serif text-xl font-semibold">Reset your password</h2>
+          <h2 className="text-lg font-semibold tracking-[-0.01em]">Reset your password</h2>
           <p className="mt-1 text-sm text-ink-soft">Use the recovery code you saved when you made your account.</p>
         </div>
       )}
@@ -222,7 +226,7 @@ function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-serif text-xl font-semibold">Save your recovery code</h2>
+        <h2 className="text-lg font-semibold tracking-[-0.01em]">Save your recovery code</h2>
         <p className="mt-1 text-sm text-ink-soft">
           If you forget your password, this code is the only way back into your account. Write it down or
           save it in your notes. It&apos;s shown only once.

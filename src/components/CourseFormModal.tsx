@@ -183,7 +183,7 @@ export function CourseFormModal({ course, onClose }: { course: Course | null; on
           <Field label="Target grade %">
             <Input value={target} onChange={(e) => setTarget(e.target.value)} type="number" min={1} max={110} step="any" />
           </Field>
-          <Field label="Difficulty (1 easy – 5 hardest)">
+          <Field label="Difficulty (1 easy, 5 hardest)">
             <DifficultyPicker value={difficulty} onChange={setDifficulty} />
           </Field>
         </div>

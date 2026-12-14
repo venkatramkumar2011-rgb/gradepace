@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  BookOpen, CalendarClock, ClipboardPaste, FileUp, GraduationCap, Link2, Plus, Sparkles, Target,
-} from "lucide-react";
+import { ClipboardPaste, FileUp, GraduationCap, Link2, Plus } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 import {
   allocateWeeklyStudyHours, calculateOverallSummary, calculateTargetRequirements,
-  calculateUpcomingWeights, percentToGpa,
+  calculateUpcomingWeights, percentToGpa, type TargetRequirements,
 } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
 import type { Assignment, Course } from "@/lib/types";
@@ -23,7 +21,7 @@ import { CourseFormModal } from "./CourseFormModal";
 import { ImportSyllabusModal } from "./ImportSyllabusModal";
 import { NotificationsModal } from "./NotificationsModal";
 import { PasteGradesModal } from "./PasteGradesModal";
-import { AnimatedNumber, Button } from "./ui";
+import { AnimatedNumber, Button, Menu, formatPct, type MenuItem } from "./ui";
 
 type ModalState =
   | { kind: "none" }
@@ -59,23 +57,43 @@ export function Dashboard() {
   const modalCourse =
     modal.kind === "assignment" ? state.courses.find((c) => c.id === modal.courseId) : undefined;
 
+  const addItems: MenuItem[] = [
+    {
+      label: "Connect Canvas",
+      hint: "Import courses, weights and grades",
+      icon: <Link2 className="size-4" />,
+      onSelect: () => setModal({ kind: "canvas" }),
+    },
+    {
+      label: "Paste from MiStar",
+      hint: "Or any school portal's grade table",
+      icon: <ClipboardPaste className="size-4" />,
+      onSelect: () => setModal({ kind: "paste" }),
+    },
+    {
+      label: "Import a syllabus",
+      hint: "Paste text or upload a PDF",
+      icon: <FileUp className="size-4" />,
+      onSelect: () => setModal({ kind: "import" }),
+    },
+    {
+      label: "Add manually",
+      hint: "Set up categories yourself",
+      icon: <Plus className="size-4" />,
+      onSelect: () => setModal({ kind: "course", course: null }),
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-      <header className="flex items-center justify-between gap-4 py-5">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-on-accent">
-            <GraduationCap className="size-5" />
+    <div className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
+      <header className="flex items-center justify-between gap-4 py-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-8 items-center justify-center rounded-[9px] bg-accent text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]">
+            <GraduationCap className="size-[18px]" strokeWidth={2} />
           </div>
-          <div>
-            <h1 className="font-serif text-2xl font-semibold leading-none tracking-tight">
-              GradePace
-            </h1>
-            <p className="mt-1 hidden text-sm text-ink-soft sm:block">
-              The grade you need, and where your study hours should go.
-            </p>
-          </div>
+          <h1 className="text-[17px] font-semibold tracking-[-0.015em]">GradePace</h1>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <ThemeToggle />
           <AccountMenu onBackup={() => setModal({ kind: "backup" })} />
         </div>
@@ -86,96 +104,70 @@ export function Dashboard() {
       ) : (
         <>
           <MoveLocalCourses />
-          <section className="grid gap-4 md:grid-cols-3">
-            <OverallCard summary={derived.summary} courseCount={state.courses.length} />
-            <BudgetCard
+          {state.courses.length === 0 ? (
+            <EmptyState items={addItems} />
+          ) : (
+            <Summary
+              courses={state.courses}
+              requirements={derived.requirements}
+              summary={derived.summary}
               budget={state.weeklyStudyBudget}
-              onChange={store.setBudget}
+              onBudget={store.setBudget}
               allocated={derived.plan.totalAllocated}
             />
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-accent/20 bg-accent-soft p-5">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-medium text-accent-strong">
-                  <Sparkles className="size-4" />
-                  Add your coursework
-                </div>
-                <p className="mt-2 text-sm text-ink-soft">
-                  Connect Canvas, paste your grades from MiStar or another school portal, or
-                  import a syllabus.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap">
-                <Button variant="primary" onClick={() => setModal({ kind: "import" })}>
-                  <FileUp className="size-4" />
-                  Import Syllabus
-                </Button>
-                <Button onClick={() => setModal({ kind: "canvas" })}>
-                  <Link2 className="size-4" />
-                  Connect Canvas
-                </Button>
-                <Button onClick={() => setModal({ kind: "paste" })}>
-                  <ClipboardPaste className="size-4" />
-                  Paste from MiStar
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="hover:bg-accent/10"
-                  onClick={() => setModal({ kind: "course", course: null })}
-                >
-                  <Plus className="size-4" />
-                  Add manually
-                </Button>
-              </div>
-            </div>
-          </section>
+          )}
 
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-            <section className="min-w-0 space-y-4">
-              <div className="flex min-h-7 items-center justify-between gap-3">
-                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink-soft">
-                  <BookOpen className="size-4" />
-                  Courses
+          {state.courses.length > 0 && (
+            <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+              <section className="min-w-0">
+                <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
+                  <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Courses</h2>
+                  <div className="flex items-center gap-1">
+                    <CanvasAutoSync
+                      onReconnect={() => setModal({ kind: "canvas" })}
+                      onAlerts={() => setModal({ kind: "alerts" })}
+                    />
+                    <Menu
+                      label="Add coursework"
+                      items={addItems}
+                      trigger={({ open, toggle }) => (
+                        <Button size="sm" variant="secondary" aria-expanded={open} onClick={toggle}>
+                          <Plus className="size-3.5" />
+                          Add
+                        </Button>
+                      )}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  {state.courses.map((course) => (
+                    <CourseCard
+                      key={course.id}
+                      course={course}
+                      requirements={derived.requirements.get(course.id)!}
+                      upcoming={derived.upcoming.get(course.id)!}
+                      hours={derived.plan.allocations.find((a) => a.courseId === course.id)?.hours ?? 0}
+                      onEditCourse={() => setModal({ kind: "course", course })}
+                      onSync={() => setModal({ kind: "canvas" })}
+                      onAddAssignment={() =>
+                        setModal({ kind: "assignment", courseId: course.id, assignment: null })
+                      }
+                      onEditAssignment={(assignment) =>
+                        setModal({ kind: "assignment", courseId: course.id, assignment })
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+
+              <aside className="lg:sticky lg:top-6">
+                <h2 className="mb-3 flex min-h-8 items-center text-[15px] font-semibold tracking-[-0.01em]">
+                  This week
                 </h2>
-                <CanvasAutoSync
-                  onReconnect={() => setModal({ kind: "canvas" })}
-                  onAlerts={() => setModal({ kind: "alerts" })}
-                />
-              </div>
-              {state.courses.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-line bg-card p-10 text-center">
-                  <p className="font-serif text-lg">No courses yet</p>
-                  <p className="mt-1 text-sm text-ink-soft">
-                    Import a syllabus or add a course to see what you need.
-                  </p>
-                </div>
-              )}
-              {state.courses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  requirements={derived.requirements.get(course.id)!}
-                  upcoming={derived.upcoming.get(course.id)!}
-                  hours={derived.plan.allocations.find((a) => a.courseId === course.id)?.hours ?? 0}
-                  onEditCourse={() => setModal({ kind: "course", course })}
-                  onSync={() => setModal({ kind: "canvas" })}
-                  onAddAssignment={() =>
-                    setModal({ kind: "assignment", courseId: course.id, assignment: null })
-                  }
-                  onEditAssignment={(assignment) =>
-                    setModal({ kind: "assignment", courseId: course.id, assignment })
-                  }
-                />
-              ))}
-            </section>
-
-            <aside className="lg:sticky lg:top-6">
-              <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-ink-soft">
-                <CalendarClock className="size-4" />
-                Weekly study allocation
-              </h2>
-              <AllocationPanel plan={derived.plan} />
-            </aside>
-          </div>
+                <AllocationPanel plan={derived.plan} />
+              </aside>
+            </div>
+          )}
         </>
       )}
 
@@ -192,45 +184,71 @@ export function Dashboard() {
   );
 }
 
-function OverallCard({
-  summary, courseCount,
+/** The page's lead: one plain sentence about where you stand, then GPA and the budget. */
+function Summary({
+  courses, requirements, summary, budget, onBudget, allocated,
 }: {
+  courses: Course[];
+  requirements: Map<string, TargetRequirements>;
   summary: ReturnType<typeof calculateOverallSummary>;
-  courseCount: number;
+  budget: number;
+  onBudget: (hours: number) => void;
+  allocated: number;
 }) {
-  const letter = summary.averagePercent === null ? null : percentToGpa(summary.averagePercent).letter;
-  const { counts } = summary;
+  const avg = summary.averagePercent;
+  const letter = avg === null ? null : percentToGpa(avg).letter;
+
+  // The course that most needs attention: out of reach first, then the biggest stretch.
+  const rank = { IMPOSSIBLE: 0, STRETCH: 1, ON_TRACK: 2 } as const;
+  const focus = courses
+    .map((c) => ({ c, r: requirements.get(c.id)! }))
+    .filter(({ r }) => r.status !== "ON_TRACK")
+    .sort((x, y) => rank[x.r.status] - rank[y.r.status] || y.r.gradeGap - x.r.gradeGap)[0];
+
   return (
-    <div className="rounded-2xl border border-line bg-card p-5">
-      <div className="flex items-center gap-2 text-sm font-medium text-ink-soft">
-        <Target className="size-4" />
-        Overall average
-      </div>
-      <div className="mt-2 flex items-baseline gap-3">
-        <AnimatedNumber
-          value={summary.averagePercent}
-          suffix="%"
-          className="font-serif text-4xl font-semibold tracking-tight"
-        />
-        {letter && <span className="text-lg font-medium text-ink-soft">{letter}</span>}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
-        <span>
-          GPA{" "}
-          <AnimatedNumber value={summary.gpa} decimals={2} className="font-semibold text-ink" />
+    <section className="pt-6 sm:pt-10">
+      <p className="max-w-3xl text-balance text-[27px] font-semibold leading-[1.18] tracking-[-0.028em] sm:text-[34px]">
+        {avg === null ? (
+          "No grades logged yet."
+        ) : (
+          <>
+            You&apos;re averaging <AnimatedNumber value={avg} suffix="%" />{" "}
+            <span className="text-ink-soft">({letter})</span>.
+          </>
+        )}{" "}
+        <span className="text-ink-soft">
+          {!focus ? (
+            "Every course is on track."
+          ) : focus.r.status === "IMPOSSIBLE" ? (
+            <>
+              {focus.c.name}&apos;s {formatPct(focus.c.targetGrade, 0)} target is{" "}
+              <span className="text-bad">out of reach</span>.
+            </>
+          ) : (
+            <>
+              {focus.c.name} needs{" "}
+              <span className="text-warn">
+                <AnimatedNumber value={focus.r.requiredAverage} suffix="%" />
+              </span>{" "}
+              on what&apos;s left.
+            </>
+          )}
         </span>
-        <span className="text-ink-faint">·</span>
-        <span>
-          {courseCount} {courseCount === 1 ? "course" : "courses"}
-        </span>
-        {counts.STRETCH > 0 && <span className="text-warn">{counts.STRETCH} stretch</span>}
-        {counts.IMPOSSIBLE > 0 && <span className="text-bad">{counts.IMPOSSIBLE} out of reach</span>}
+      </p>
+
+      <div className="mt-7 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-10">
+        <div className="flex items-baseline gap-2 text-sm text-ink-soft">
+          GPA
+          <AnimatedNumber value={summary.gpa} decimals={2} className="text-xl font-semibold tracking-[-0.02em] text-ink" />
+        </div>
+        <div className="hidden h-8 w-px bg-line sm:block" />
+        <Budget budget={budget} onChange={onBudget} allocated={allocated} />
       </div>
-    </div>
+    </section>
   );
 }
 
-function BudgetCard({
+function Budget({
   budget, onChange, allocated,
 }: {
   budget: number;
@@ -239,14 +257,14 @@ function BudgetCard({
 }) {
   const fill = (budget - 5) / 35;
   return (
-    <div className="rounded-2xl border border-line bg-card p-5">
-      <label htmlFor="budget" className="flex items-center gap-2 text-sm font-medium text-ink-soft">
-        <CalendarClock className="size-4" />
-        Weekly study budget
-      </label>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="tabular font-serif text-4xl font-semibold tracking-tight">{budget}</span>
-        <span className="text-lg font-medium text-ink-soft">hrs / week</span>
+    <div className="w-full sm:max-w-sm">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <label htmlFor="budget" className="text-ink-soft">
+          Study budget
+        </label>
+        <span className="text-ink-soft">
+          <span className="tabular text-xl font-semibold tracking-[-0.02em] text-ink">{budget}</span> hrs a week
+        </span>
       </div>
       <input
         id="budget"
@@ -256,17 +274,44 @@ function BudgetCard({
         step={1}
         value={budget}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="budget mt-4 w-full"
+        className="budget mt-1 w-full"
         style={{ "--p": fill } as CSSProperties}
+        aria-valuetext={`${budget} hours a week`}
       />
-      <div className="mt-1.5 flex justify-between text-xs text-ink-faint">
-        <span>5</span>
-        <span>
-          {allocated > 0 ? `≈ ${(budget / 7).toFixed(1)} hrs a day` : "Nothing left to study for"}
-        </span>
-        <span>40</span>
-      </div>
+      <p className="text-xs text-ink-faint">
+        {allocated > 0 ? `About ${(budget / 7).toFixed(1)} hrs a day` : "Nothing left to study for"}
+      </p>
     </div>
+  );
+}
+
+function EmptyState({ items }: { items: MenuItem[] }) {
+  return (
+    <section className="pt-8 sm:pt-14">
+      <h2 className="text-[27px] font-semibold leading-[1.18] tracking-[-0.028em] sm:text-[34px]">
+        Add your first course.
+      </h2>
+      <p className="mt-2 max-w-md text-ink-soft">
+        GradePace works out the average you need on what&apos;s left, and where your study hours
+        should go.
+      </p>
+      <div className="mt-7 grid max-w-2xl gap-2 sm:grid-cols-2">
+        {items.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            onClick={item.onSelect}
+            className="press surface flex items-start gap-3 p-4 text-left hover:border-accent/40"
+          >
+            <span className="mt-0.5 text-accent">{item.icon}</span>
+            <span>
+              <span className="block text-sm font-medium">{item.label}</span>
+              <span className="block text-[13px] text-ink-soft">{item.hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -293,15 +338,13 @@ function Skeleton() {
         </ol>
         <p className="mt-2">Your saved courses are not lost; they load once the page starts.</p>
       </div>
-    <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading">
-      <div className="grid gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-40 rounded-2xl border border-line bg-card" />
-        ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="h-96 rounded-2xl border border-line bg-card" />
-        <div className="h-72 rounded-2xl border border-line bg-card" />
+    <div className="animate-pulse pt-6 sm:pt-10" aria-busy="true" aria-label="Loading">
+      <div className="h-8 w-3/4 max-w-xl rounded-lg bg-line-soft" />
+      <div className="mt-3 h-8 w-1/2 max-w-sm rounded-lg bg-line-soft" />
+      <div className="mt-8 h-10 w-full max-w-sm rounded-lg bg-line-soft" />
+      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+        <div className="h-80 rounded-2xl bg-line-soft" />
+        <div className="h-60 rounded-2xl bg-line-soft" />
       </div>
     </div>
     </div>

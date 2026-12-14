@@ -279,7 +279,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
               type="number" min={1} max={110} step="any"
             />
           </Field>
-          <Field label="Difficulty (1–5)">
+          <Field label="Difficulty (1 to 5)">
             <DifficultyPicker value={preview.difficulty} onChange={(n) => patch({ difficulty: n })} />
           </Field>
         </div>

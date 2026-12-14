@@ -75,7 +75,7 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
         <span className="hidden max-w-40 truncate sm:inline">{user.email}</span>
       </Button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-line bg-card p-1.5 shadow-lg">
+        <div role="menu" className="pop-in absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]">
           <div className="truncate px-3 py-2 text-xs text-ink-faint">Signed in as {user.email}</div>
           <button role="menuitem" className={item} onClick={() => { setOpen(false); onBackup(); }}>
             <ArrowLeftRight className="size-4 text-ink-soft" /> Backup file
@@ -114,7 +114,7 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
         </div>
       )}
       {note && (
-        <div role="status" className="absolute right-0 z-30 mt-1 w-64 rounded-xl border border-line bg-card px-3 py-2 text-sm shadow-lg">
+        <div role="status" className="pop-in absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card px-3 py-2 text-sm shadow-[var(--shadow-pop)]">
           {note}
         </div>
       )}
