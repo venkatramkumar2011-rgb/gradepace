@@ -1,0 +1,40 @@
+"use client";
+
+import { GraduationCap, Loader2 } from "lucide-react";
+import { useMemo } from "react";
+import { useAccount } from "@/lib/account";
+import { createServerAdapter } from "@/lib/serverStorage";
+import { StoreProvider } from "@/lib/store";
+import { Landing } from "./AuthScreens";
+import { Dashboard } from "./Dashboard";
+
+/** Picks what to show: the welcome/sign-in page, or the app with the right place to save courses. */
+export function AppGate() {
+  const { ready, mode, guest, user, sessionEnded } = useAccount();
+  const email = user?.email ?? null;
+  const serverAdapter = useMemo(() => (email ? createServerAdapter(sessionEnded) : null), [email, sessionEnded]);
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 text-ink-soft">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-white">
+          <GraduationCap className="size-6" />
+        </div>
+        <Loader2 className="size-5 animate-spin" aria-label="Loading" />
+      </div>
+    );
+  }
+  if (mode === "guest" && !guest) return <Landing />;
+  if (mode === "account" && serverAdapter) {
+    return (
+      <StoreProvider key={email} adapter={serverAdapter} seedDemo={false}>
+        <Dashboard />
+      </StoreProvider>
+    );
+  }
+  return (
+    <StoreProvider key="this-device">
+      <Dashboard />
+    </StoreProvider>
+  );
+}

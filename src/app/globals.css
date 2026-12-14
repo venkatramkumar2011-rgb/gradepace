@@ -1,26 +1,151 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+
+  /* Calm academic palette: warm paper, ink, and a library-green accent. */
+  --color-paper: #f6f4ee;
+  --color-card: #fffefb;
+  --color-line: #e4dfd3;
+  --color-line-soft: #eeeae0;
+  --color-ink: #1f2a2e;
+  --color-ink-soft: #55625f;
+  --color-ink-faint: #8a938f;
+  --color-accent: #2f5d50;
+  --color-accent-strong: #234a3f;
+  --color-accent-soft: #e4eee9;
+
+  --color-ok: #2f6b4f;
+  --color-ok-soft: #e3f0e8;
+  --color-warn: #96610f;
+  --color-warn-soft: #f8ecd2;
+  --color-bad: #a13d34;
+  --color-bad-soft: #f7e3df;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Brief highlight when a live number changes. */
+@keyframes value-flash {
+  0% { background-color: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+  100% { background-color: transparent; }
+}
+.value-flash {
+  animation: value-flash 900ms ease-out;
+  border-radius: 6px;
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.modal-in {
+  animation: modal-in 160ms ease-out;
+}
+
+input[type="range"].budget {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px; /* tall enough that the knob is never clipped (iOS Safari) */
+  background: transparent;
+  outline-offset: 2px;
+  touch-action: pan-y;
+  --track: linear-gradient(
+    to right,
+    var(--color-accent) calc(11px + (100% - 22px) * var(--p, 0.5)),
+    var(--color-line) calc(11px + (100% - 22px) * var(--p, 0.5))
+  );
+}
+input[type="range"].budget::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+}
+input[type="range"].budget::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--track);
+}
+input[type="range"].budget::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px; /* centre on the 6px track */
+  border-radius: 999px;
+  background: var(--color-card);
+  border: 2px solid var(--color-accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  cursor: grab;
+}
+input[type="range"].budget::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--color-card);
+  border: 2px solid var(--color-accent);
+  cursor: grab;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .value-flash, .modal-in { animation: none; }
+}
+
+/* Loading-stuck hint: hidden, then shown after 8s by CSS alone (no JS needed). */
+.stuck-hint {
+  position: absolute;
+  visibility: hidden;
+  animation: stuck-hint-show 0s linear 8s forwards;
+}
+@keyframes stuck-hint-show {
+  to {
+    position: static;
+    visibility: visible;
+  }
+}
+
+/* Installed app on phones with a notch / home bar. */
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* iPhones zoom the page when a field under 16px is focused. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Privacy / terms pages */
+.legal h2 {
+  margin-top: 1.75rem;
+  font-family: var(--font-serif), serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.legal li + li {
+  margin-top: 0.4rem;
 }

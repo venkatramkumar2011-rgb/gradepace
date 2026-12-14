@@ -6,18 +6,29 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "local": "next build && next start",
+    "lint": "eslint",
+    "test": "node --test src/lib/*.test.ts src/lib/push/*.test.ts src/lib/server/*.test.ts",
+    "setup-notifications": "node scripts/setup-notifications.mjs",
+    "setup-secrets": "node scripts/setup-notifications.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.9.0",
+    "@upstash/redis": "^1.41.1",
+    "lucide-react": "^1.73.0",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "unpdf": "^1.9.1",
+    "web-push": "^3.6.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",

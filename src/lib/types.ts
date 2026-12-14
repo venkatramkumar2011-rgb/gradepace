@@ -1,0 +1,105 @@
+/**
+ * Core data models. These are plain, serialisable records with string ids and
+ * foreign keys (assignment.categoryId), so they map 1:1 onto Postgres/Supabase
+ * tables (courses, categories, assignments) when persistence is swapped out.
+ */
+
+export type AssignmentStatus = "completed" | "upcoming";
+
+export interface Category {
+  id: string;
+  name: string;
+  /** Weight as a percentage of the final grade, e.g. 50 for 50%. */
+  weight: number;
+  /** Drop the lowest N scores in this category. */
+  dropLowest: number;
+}
+
+export interface Assignment {
+  id: string;
+  categoryId: string;
+  title: string;
+  /** Local calendar date, `YYYY-MM-DD`, or null when unknown. */
+  dueDate: string | null;
+  /** Null until a grade is logged. */
+  pointsEarned: number | null;
+  pointsPossible: number;
+  status: AssignmentStatus;
+  /** Id of this assignment in the system it was imported from (e.g. Canvas). */
+  externalId?: string;
+}
+
+/** Where a course was imported from, so it can be re-synced. */
+export interface CourseSource {
+  kind: "canvas";
+  /** e.g. https://school.instructure.com */
+  baseUrl: string;
+  courseId: string;
+  syncedAt: string;
+}
+
+export interface Course {
+  id: string;
+  name: string;
+  /** Target final grade in percent, e.g. 93. */
+  targetGrade: number;
+  /** 1 (easy) to 5 (brutal). */
+  difficulty: number;
+  categories: Category[];
+  assignments: Assignment[];
+  createdAt: string;
+  source?: CourseSource;
+}
+
+export interface AppState {
+  version: 1;
+  weeklyStudyBudget: number;
+  courses: Course[];
+}
+
+/** Shape returned by /api/parse-syllabus. */
+export interface ParsedSyllabus {
+  courseName: string;
+  categories: { name: string; weight: number; dropLowest: number }[];
+  assignments: {
+    title: string;
+    categoryName: string;
+    dueDate: string | null;
+    pointsPossible: number;
+  }[];
+}
+
+export interface ParseSyllabusResponse {
+  source: "ai" | "mock";
+  /** Human-readable note, e.g. why the mock parser was used. */
+  notice?: string;
+  syllabus: ParsedSyllabus;
+}
+
+/** One Canvas course, normalised by /api/canvas. */
+export interface CanvasCourseSummary {
+  id: string;
+  name: string;
+  code: string | null;
+  term: string | null;
+}
+
+export interface CanvasCourseData {
+  id: string;
+  name: string;
+  /** False when Canvas grades the course by total points instead of weights. */
+  weighted: boolean;
+  categories: { externalId: string; name: string; weight: number; dropLowest: number }[];
+  assignments: {
+    externalId: string;
+    categoryExternalId: string;
+    title: string;
+    /** ISO timestamp from Canvas, or null. Converted to a local date in the browser. */
+    dueAt: string | null;
+    pointsPossible: number;
+    /** Null until Canvas has a posted grade. */
+    pointsEarned: number | null;
+  }[];
+  /** Assignments left out, with the reason (ungraded, unpublished, …). */
+  skipped: number;
+}
