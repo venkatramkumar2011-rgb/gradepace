@@ -14,7 +14,7 @@ export function Landing() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
       <header className="flex items-center gap-3 py-5">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-white">
+        <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-on-accent">
           <GraduationCap className="size-5" />
         </div>
         <span className="font-serif text-2xl font-semibold tracking-tight">GradePace</span>

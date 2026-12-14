@@ -12,6 +12,7 @@ import { useStore } from "@/lib/store";
 import type { Assignment, Course } from "@/lib/types";
 import { AllocationPanel } from "./AllocationPanel";
 import { AccountMenu } from "./AccountMenu";
+import { ThemeToggle } from "./ThemeToggle";
 import { MoveLocalCourses } from "./MoveLocalCourses";
 import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
@@ -62,7 +63,7 @@ export function Dashboard() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
       <header className="flex items-center justify-between gap-4 py-5">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-white">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-accent text-on-accent">
             <GraduationCap className="size-5" />
           </div>
           <div>
@@ -74,7 +75,10 @@ export function Dashboard() {
             </p>
           </div>
         </div>
-        <AccountMenu onBackup={() => setModal({ kind: "backup" })} />
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
+          <AccountMenu onBackup={() => setModal({ kind: "backup" })} />
+        </div>
       </header>
 
       {!hydrated ? (

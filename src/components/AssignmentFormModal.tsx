@@ -165,7 +165,7 @@ function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cx(
             "h-8 rounded-md px-3 text-sm font-medium transition-colors",
-            value === o.value ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink",
+            value === o.value ? "bg-field text-ink shadow-sm" : "text-ink-soft hover:text-ink",
           )}
         >
           {o.label}
