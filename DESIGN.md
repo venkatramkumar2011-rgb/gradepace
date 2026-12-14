@@ -1,172 +1,234 @@
 ---
 name: GradePace
-description: The grade you need, and where your study hours should go.
+description: Know the grade you need, and where your study hours should go.
 colors:
-  paper: "#f6f6f7"
+  paper: "#eef2ec"
   card: "#ffffff"
   field: "#ffffff"
-  line: "#e3e3e8"
-  line-soft: "#eeeef1"
-  ink: "#17181c"
-  ink-soft: "#5b5d68"
-  ink-faint: "#73757f"
-  accent: "#2f55e4"
-  accent-strong: "#2445c4"
-  accent-soft: "#eaeffd"
-  on-accent: "#ffffff"
-  ok: "#18794e"
-  ok-soft: "#e5f3eb"
-  warn: "#9a5a00"
-  warn-soft: "#fbf0dd"
-  bad: "#c42f2a"
-  bad-soft: "#fbe8e7"
-  dark-paper: "#0f1012"
-  dark-card: "#17181b"
-  dark-line: "#2a2b31"
-  dark-ink: "#ececf0"
-  dark-ink-soft: "#a2a4af"
-  dark-accent: "#7b96ff"
-  dark-on-accent: "#0b1026"
+  line: "#d5dfd7"
+  line-soft: "#e4ebe5"
+  ink: "#0f2a24"
+  ink-soft: "#46605a"
+  ink-faint: "#5f746e"
+  accent: "#ff6a2b"
+  accent-strong: "#ff8148"
+  accent-soft: "#ffe6da"
+  accent-ink: "#b93d0a"
+  on-accent: "#1d0b02"
+  ok: "#13744a"
+  ok-soft: "#dff1e7"
+  warn: "#866500"
+  warn-soft: "#f7efcc"
+  bad: "#c22d28"
+  bad-soft: "#fbe6e4"
+  dark-paper: "#0a201b"
+  dark-card: "#0f2b25"
+  dark-line: "#1e4138"
+  dark-ink: "#eef3e6"
+  dark-ink-soft: "#a7bcb2"
+  dark-accent-ink: "#ff8f5e"
+  blob-orange: "#ff6a2b"
+  blob-coral: "#ff3d6e"
+  blob-violet: "#7b5cff"
+  blob-blue: "#3a6bff"
+  blob-peach: "#ffb36b"
 typography:
-  summary:
+  hero:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "27px (34px from 640px)"
+    fontSize: "64px / 112px / 132px (phone / sm / lg)"
     fontWeight: 600
-    lineHeight: 1.18
-    letterSpacing: "-0.028em"
-  stat:
+    lineHeight: 0.95
+    letterSpacing: "-0.055em"
+  display:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "26px (30px from 640px)"
+    fontSize: "40px, 44px, 48px, 52px, 56px, 64px, 68px, 84px, 88px"
     fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "-0.035em"
+    lineHeight: 1.04
+    letterSpacing: "-0.045em"
+  display-em:
+    fontFamily: "Bodoni Moda, Didot, serif"
+    fontStyle: italic
+    fontWeight: 500
+  headline:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "22px, 26px, 28px, 30px, 34px"
+    fontWeight: 600
+    letterSpacing: "-0.03em"
   title:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "17px"
+    fontSize: "17px, 18px, 19px"
     fontWeight: 600
-    letterSpacing: "-0.015em"
-  section:
-    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-    letterSpacing: "-0.01em"
+    letterSpacing: "-0.02em"
   body:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "14px"
+    fontSize: "13px, 14px, 15px"
     fontWeight: 400
     lineHeight: 1.6
-  meta:
+  caps:
     fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "12-13px"
-    fontWeight: 400
+    fontSize: "9px, 11px"
+    fontWeight: 500
+    letterSpacing: "0.16em"
 rounded:
   control: "8px"
-  surface: "16px"
-  sheet: "20px"
+  panel: "16px"
+  stage: "28px"
   pill: "999px"
 spacing:
-  card-x: "20px"
-  stack: "16px"
-  section: "40px"
+  card-x: "20px (32px from 640px)"
+  section: "48px"
+  rail: "96px"
 components:
+  button-cta:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.pill}"
+    height: "56px"
   button-primary:
     backgroundColor: "{colors.accent}"
     textColor: "{colors.on-accent}"
     rounded: "{rounded.control}"
     height: "40px"
-    padding: "0 16px"
-  button-primary-hover:
-    backgroundColor: "{colors.accent-strong}"
   button-secondary:
     backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     height: "40px"
-  button-ghost:
-    textColor: "{colors.ink-soft}"
-    rounded: "{rounded.control}"
-    height: "32px"
-  surface:
+  log-fab:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.pill}"
+    size: "56px"
+  panel:
     backgroundColor: "{colors.card}"
-    rounded: "{rounded.surface}"
+    rounded: "{rounded.panel}"
+  dial-stage:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.stage}"
   input:
     backgroundColor: "{colors.field}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     height: "36px"
-  status-chip:
-    rounded: "{rounded.pill}"
-    padding: "2px 8px"
 ---
 
 # Design System: GradePace
 
 ## Overview
 
-The category standard, done carefully: a calm, quiet tool at the level of Linear, Things 3 and Flighty. Students open it when they are stressed about a grade, so it leads with one plain sentence ("You're averaging 91.4% (A-). Organic Chemistry needs 91.3% on what's left.") rather than a wall of stat cards. Everything else is one tap away. Light and dark are both first-class; the theme follows the device unless the student picks one.
+A bold, warm study tool for high school and college students, built from three references the team chose:
+
+- **Piemaker:** deep green, one hot orange action, and options on a curved arc around a half circle.
+- **Unseen Studio:** huge headlines that mix one italic word with plain type.
+- **A fluid gradient shape:** a slowly morphing colour blob, plus oversized numerals.
+
+The app has four places:
+
+- **Welcome:** the gradient-blob hero and a live dial demo.
+- **Home:** one big sentence about where you stand, then your classes as large rows.
+- **Course:** one class at a time on the grade dial.
+- **This week:** study hours ranked with giant 01 / 02 / 03 numerals.
+
+Dark is the signature: deep green with cream text. Light is the same world in pale sage.
 
 ## Colors
 
-Restrained: cool neutrals plus one cobalt accent. Values live as CSS variables in `src/app/globals.css` (`:root` for light, `:root[data-theme="dark"]` for dark) and reach Tailwind through `@theme inline` (`bg-card`, `text-ink-soft`, ...).
+The palette is greens plus one orange. Tokens live in `src/app/globals.css` (`:root` for light, `:root[data-theme="dark"]` for dark) and reach Tailwind through `@theme inline`.
 
 ### Primary
-Cobalt (`accent` #2f55e4, dark #7b96ff): primary buttons, links, the selected state, focus rings, slider fill, the logged part of a course's runway. Nothing decorative.
+Orange `accent` (#ff6a2b) is used for:
+
+- the main action (Get started, the Log grade button, primary buttons)
+- the selected nav tab
+- the dial's grade arc
+- the rank-1 numeral
+- the slider fill
+
+Text on orange is near-black (`on-accent`), never white. Orange text on the page uses `accent-ink`.
 
 ### Neutral
-`paper` is the page, `card` raised surfaces, `line` / `line-soft` hairlines, `ink` / `ink-soft` / `ink-faint` three text levels.
+`paper` is the page, `card` covers raised surfaces, `line` / `line-soft` are hairlines, and `ink` / `ink-soft` / `ink-faint` are three text levels.
+
+### The blob
+Orange, coral, violet and blue radial gradients, blurred and slowly morphing (`<Blob />`). It is atmosphere only. It appears behind the Welcome hero and the This week title, with fine grain on the hero.
 
 ### Named Rules
-- **Status colours mean status.** `ok`, `warn`, `bad` (with `-soft` backgrounds) only ever mark on track, stretch and out of reach. Never use them for decoration or emphasis.
-- **One accent.** No second brand colour.
+- **Status colours mean status.** `ok`, `warn` and `bad` only mark on track, stretch and out of reach.
+- **One orange.** The blob is the only place other hues appear.
 
 ## Typography
 
-One family: Geist (self-hosted through `next/font`), with tabular numerals for every number. No serif and no display face. Hierarchy comes from size and weight with negative tracking on large sizes, not from changing fonts.
+- **Geist** is used everywhere, with tabular numerals.
+- **Bodoni Moda italic** (`.display-em`) marks exactly one word in a big headline ("Know the *grade* you need.", "This *week*", the average on Home). The Unseen Studio reference pins this.
+- **Wide-tracked caps** (`.caps`) are only for class names on the dial ring.
 
 ### Hierarchy
-summary sentence 27/34px semibold > stat numbers 26/30px semibold > course title 17px semibold > section heading 15px semibold > body 14px > meta 12-13px.
+1. Hero: 64-132px
+2. Display: 40-88px (screen titles, the Home sentence, week numerals)
+3. Headline: 22-34px
+4. Title: 17-19px
+5. Body: 13-15px (18-20px for lead lines)
+6. Meta and caps: 9-12px
 
 ### Named Rules
-- **No eyebrows.** No small uppercase tracked labels above headings. Section headings are sentence case.
+- **One serif word per headline.** Never a full line, never body text.
+- **No eyebrows.** Week ranks are content, not section labels.
 
 ## Layout
 
-Max width 1152px (`max-w-6xl`). Below 1024px a single column: header, summary, courses. From 1024px a second 340px column, "This week", which sticks to the top. Cards pad 20px horizontally. Lists inside cards are full-bleed rows separated by space; only groups get a hairline.
+- **Width:** max 1152px.
+- **Phone nav:** a translucent tab bar at the bottom (Home, Courses, This week).
+- **Desktop nav:** from 1024px it becomes a 96px rail on the left.
+- **Hero headlines:** left-aligned and low in the viewport, with the blob drifting off the right edge.
+- **Overflow:** the page clips horizontal overflow so the blob never widens it.
 
 ## Elevation & Depth
 
-Flat with hairlines. Surfaces get a 1px `line` border plus `--shadow-surface` (barely there in light, none in dark). Floating things (menus, sheets, toasts) get `--shadow-pop`. No glass, no blur.
+Surfaces are flat with 1px rings. Floating layers (menus, sheets, the sign-in panel) use `--shadow-pop`. The one main orange action on a screen gets a soft orange glow (`--glow`).
 
 ## Shapes
 
-Controls 8px, surfaces 16px, bottom sheets 20px top corners, status chips fully round.
+| Element | Radius |
+| --- | --- |
+| Controls | 8px |
+| Panels and rows | 16px |
+| Stages (dial card, demo card, sign-in card) | 28px |
+| CTAs, the Log grade button, the logo mark, nav pills, chips | Fully round |
 
 ## Components
 
+### Grade dial (signature)
+`GradeDial` is a half circle:
+
+- The inner arc fills to the current grade, with an ink tick at the target.
+- Class names in caps ride the outer ring, with the selected one at the top over a dot.
+- The needed average sits in the middle.
+
+Tapping another name swings the ring (620ms, ease-in-out) and refills the arc. Arrow keys move the selection.
+
+### Screens
+Screens use hash routes (`#/`, `#/course/<id>`, `#/week`) in one page, so data never reloads. Switching screens is a View Transition: the old screen blurs up and out while the new one rises in. Switching class on the dial skips the crossfade so the dial's own motion reads.
+
 ### Buttons
-Primary (cobalt), secondary (card + hairline), ghost (text only), danger (red outline). Every pressable element carries `.press`: scales to 0.97 on press over 160ms with a strong ease-out.
+- **Hero CTA:** orange pill, 56px.
+- **Log grade button:** round orange button on the course stage. It scrolls to the next assignment and opens its score box.
+- **Controls:** primary, secondary and ghost, at 8px radius.
+- **Press feedback:** everything pressable scales to 0.97 on press.
 
-### Cards / Containers
-`.surface`: card background, hairline, 16px radius. Course cards stack: title + status chip, now / needed / target, runway bar, one-sentence explanation, upcoming (first three, then "Show N more"), graded (collapsed).
-
-### Inputs / Fields
-36px, hairline border; on focus the border turns cobalt with a soft 3px cobalt ring. Labels above, 13px.
-
-### Sheets
-`Modal` is a bottom sheet on phones (grab handle, slides up on the iOS drawer curve, 380ms) and a centred dialog from 640px (scale 0.97 to 1, 200ms).
-
-### Signature: the budget reflow
-Dragging the study budget reflows every course's hours at once: numbers roll (520ms, quart ease-out) and bars glide on `--ease-out`.
+### Rows
+- **Home rows:** name and status on the left, a big "needed" number on the right.
+- **Week rows:** giant numeral, name, status, a bar with no track, and hours. Tap a row to see why.
 
 ## Do's and Don'ts
 
 ### Do:
-- Lead each screen with the answer in plain words.
-- Hide reasoning one tap away (`Collapse`) instead of showing it all.
-- Theme browser surfaces too: selection, caret, focus ring, scrollbars.
-- Honour reduced motion: sheets fade, nothing presses or slides.
+- Lead each screen with a huge plain statement.
+- Keep reasoning one tap away.
+- Stagger entrances (60ms steps).
+- Honour reduced motion: the blob freezes, the dial snaps, screens just fade.
 
 ### Don't:
-- Don't add stat-card grids, eyebrows, gradient text or decorative dots.
-- Don't use status colours as accents.
-- Don't animate things people do dozens of times (typing, keyboard actions).
+- Don't put the blob behind data you need to read.
+- Don't put white text on orange.
+- Don't use orange decoratively, or status colours as accents.
+- Don't use two serif words in one headline.

@@ -23,7 +23,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <div className="mt-6 space-y-4 text-[15px] leading-relaxed">{children}</div>
         <p className="mt-8 border-t border-line-soft pt-4 text-sm text-ink-soft">
           {contact ? (
-            <>Questions? Email <a className="font-medium text-accent hover:underline" href={`mailto:${contact}`}>{contact}</a>.</>
+            <>Questions? Email <a className="font-medium text-accent-ink hover:underline" href={`mailto:${contact}`}>{contact}</a>.</>
           ) : (
             <>Questions about your data? You can download or delete everything from the account menu at any time.</>
           )}

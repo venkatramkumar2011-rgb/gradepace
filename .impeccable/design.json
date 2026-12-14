@@ -1,44 +1,150 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T12:00:00Z",
+  "generatedAt": "2026-12-14T18:00:00Z",
   "title": "Design System: GradePace",
   "extensions": {
     "colorMeta": {
-      "accent": { "role": "primary", "displayName": "Cobalt" },
-      "paper": { "role": "neutral", "displayName": "Cool Paper" },
-      "ok": { "role": "status", "displayName": "On track" },
-      "warn": { "role": "status", "displayName": "Stretch" },
-      "bad": { "role": "status", "displayName": "Out of reach" }
+      "accent": {
+        "role": "primary",
+        "displayName": "Piemaker Orange"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Sage (light) / Deep Green (dark)"
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "On track"
+      },
+      "warn": {
+        "role": "status",
+        "displayName": "Stretch"
+      },
+      "bad": {
+        "role": "status",
+        "displayName": "Out of reach"
+      },
+      "blob-violet": {
+        "role": "atmosphere",
+        "displayName": "Blob Violet"
+      }
     },
     "typographyMeta": {
-      "summary": { "displayName": "Summary sentence", "purpose": "The one-line answer at the top of the dashboard." },
-      "stat": { "displayName": "Stat", "purpose": "Now / needed / target numbers on a course." }
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "Welcome headline"
+      },
+      "display-em": {
+        "displayName": "Display italic",
+        "purpose": "One emphasised word per big headline (Bodoni Moda)"
+      },
+      "caps": {
+        "displayName": "Dial caps",
+        "purpose": "Class names on the dial ring"
+      }
     },
     "shadows": [
-      { "name": "shadow-surface", "value": "0 1px 2px rgb(16 17 20 / 0.04), 0 1px 1px rgb(16 17 20 / 0.02)", "purpose": "Raised surfaces in light mode; none in dark." },
-      { "name": "shadow-pop", "value": "0 12px 32px -8px rgb(16 17 20 / 0.18), 0 2px 6px rgb(16 17 20 / 0.06)", "purpose": "Menus, sheets, toasts." }
+      {
+        "name": "shadow-pop",
+        "value": "0 18px 40px -12px rgb(9 30 26 / 0.28), 0 2px 6px rgb(9 30 26 / 0.08)",
+        "purpose": "Menus, sheets, sign-in panel"
+      },
+      {
+        "name": "glow",
+        "value": "0 10px 30px -6px rgb(255 106 43 / 0.55)",
+        "purpose": "The one main orange action per screen"
+      }
     ],
     "motion": [
-      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Presses, popovers, bars, disclosures." },
-      { "name": "ease-drawer", "value": "cubic-bezier(0.32, 0.72, 0, 1)", "purpose": "Bottom sheet slide-up on phones." },
-      { "name": "press", "value": "scale(0.97) 160ms", "purpose": "Every pressable element." }
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Presses, entrances, arc fill"
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Dial ring swing (620ms), blob morph"
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Bottom sheets"
+      },
+      {
+        "name": "screen",
+        "value": "view transition: out 180ms blur up, in 320ms rise",
+        "purpose": "Switching screens"
+      }
     ],
-    "breakpoints": [ { "name": "sm", "value": "640px" }, { "name": "lg", "value": "1024px" } ]
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
   },
   "components": [
-    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "Main action in a sheet or row.", "html": "<button class=\"gp-btn\">Save</button>", "css": ".gp-btn{background:#2f55e4;color:#fff;height:40px;padding:0 16px;border:0;border-radius:8px;font:500 14px Geist,system-ui,sans-serif;box-shadow:inset 0 1px 0 rgb(255 255 255/.14);transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms}.gp-btn:hover{background:#2445c4}.gp-btn:active{transform:scale(.97)}" },
-    { "name": "Input", "kind": "input", "refersTo": "input", "description": "Text and number fields.", "html": "<input class=\"gp-input\" placeholder=\"pts or %\">", "css": ".gp-input{height:36px;padding:0 10px;border:1px solid #e3e3e8;border-radius:8px;background:#fff;color:#17181c;font:14px Geist,system-ui,sans-serif}.gp-input:focus{outline:none;border-color:#2f55e4;box-shadow:0 0 0 3px rgb(47 85 228/.18)}" },
-    { "name": "Status Chip", "kind": "chip", "refersTo": "status-chip", "description": "Course status.", "html": "<span class=\"gp-chip\">Stretch</span>", "css": ".gp-chip{display:inline-flex;padding:2px 8px;border-radius:999px;background:#fbf0dd;color:#9a5a00;font:500 12px Geist,system-ui,sans-serif}" }
+    {
+      "name": "Hero CTA",
+      "kind": "button",
+      "refersTo": "button-cta",
+      "description": "Get started.",
+      "html": "<button class=\"gp-cta\">Get started &rarr;</button>",
+      "css": ".gp-cta{height:56px;padding:0 20px 0 28px;border:0;border-radius:999px;background:#ff6a2b;color:#1d0b02;font:600 16px Geist,system-ui,sans-serif;box-shadow:0 10px 30px -6px rgb(255 106 43/.55);transition:transform 160ms cubic-bezier(.23,1,.32,1)}.gp-cta:hover{background:#ff8148}.gp-cta:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Class status.",
+      "html": "<span class=\"gp-chip\">Stretch</span>",
+      "css": ".gp-chip{display:inline-flex;padding:2px 8px;border-radius:999px;background:#f7efcc;color:#866500;font:500 12px Geist,system-ui,sans-serif}"
+    },
+    {
+      "name": "Headline with italic word",
+      "kind": "typography",
+      "refersTo": "display-em",
+      "description": "One Bodoni italic word in a Geist headline.",
+      "html": "<h1 class=\"gp-h\">Know the <em>grade</em> you need.</h1>",
+      "css": ".gp-h{font:600 64px/0.95 Geist,system-ui,sans-serif;letter-spacing:-.055em;color:#eef3e6;background:#0a201b;padding:24px}.gp-h em{font-family:'Bodoni Moda',Didot,serif;font-weight:500}"
+    }
   ],
   "narrative": {
-    "northStar": "The calm answer",
-    "overview": "A quiet, precise tool that leads with one plain sentence about where you stand. Cool neutrals, one cobalt accent, Geist throughout, hairlines over boxes.",
-    "keyCharacteristics": ["Sentence-led summary", "One accent", "Status colours mean status", "Reasoning one tap away"],
-    "rules": [
-      { "name": "Status colours mean status", "body": "Green, amber and red only mark on track, stretch, out of reach.", "section": "colors" },
-      { "name": "No eyebrows", "body": "Sentence-case headings, no tracked uppercase labels.", "section": "typography" }
+    "northStar": "Deep green, one orange, one italic word",
+    "overview": "Bold screens on a deep-green world: huge statements, a half-circle grade dial with classes on its ring, a morphing gradient blob for atmosphere, and one hot orange action per screen.",
+    "keyCharacteristics": [
+      "Arc grade dial",
+      "One serif word per headline",
+      "Giant ranked numerals",
+      "Morphing gradient blob",
+      "Orange used only for the main action"
     ],
-    "dos": ["Lead with the answer in plain words", "Hide reasoning behind a tap", "Theme selection, caret, focus and scrollbars"],
-    "donts": ["Stat-card grids", "Gradient text", "Decorative dots", "Status colours as accents"]
+    "rules": [
+      {
+        "name": "Status colours mean status",
+        "body": "Green, amber and red only mark on track, stretch, out of reach.",
+        "section": "colors"
+      },
+      {
+        "name": "One serif word per headline",
+        "body": "Bodoni italic for a single emphasised word, never a full line.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Lead each screen with a huge statement",
+      "Keep reasoning one tap away",
+      "Honour reduced motion"
+    ],
+    "donts": [
+      "Blob behind data",
+      "White text on orange",
+      "Status colours as accents"
+    ]
   }
 }

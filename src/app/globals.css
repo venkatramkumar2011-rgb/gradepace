@@ -3,6 +3,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-bodoni), "Bodoni 72", Didot, serif;
 
   /* Calm academic palette: warm paper, ink, and a library-green accent.
      The actual values live in :root / [data-theme="dark"] below so the
@@ -18,6 +19,7 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
   --color-on-accent: var(--on-accent);
   --color-scrim: var(--scrim);
 
@@ -31,55 +33,60 @@
 
 :root {
   color-scheme: light;
-  --paper: #f6f6f7;
+  --paper: #eef2ec;
   --card: #ffffff;
   --field: #ffffff;
-  --line: #e3e3e8;
-  --line-soft: #eeeef1;
-  --ink: #17181c;
-  --ink-soft: #5b5d68;
-  --ink-faint: #73757f;
-  --accent: #2f55e4;
-  --accent-strong: #2445c4;
-  --accent-soft: #eaeffd;
-  --on-accent: #ffffff;
-  --scrim: rgb(15 16 20 / 0.32);
-  --ok: #18794e;
-  --ok-soft: #e5f3eb;
-  --warn: #9a5a00;
-  --warn-soft: #fbf0dd;
-  --bad: #c42f2a;
-  --bad-soft: #fbe8e7;
-  --shadow-surface: 0 1px 2px rgb(16 17 20 / 0.04), 0 1px 1px rgb(16 17 20 / 0.02);
-  --shadow-pop: 0 12px 32px -8px rgb(16 17 20 / 0.18), 0 2px 6px rgb(16 17 20 / 0.06);
+  --line: #d5dfd7;
+  --line-soft: #e4ebe5;
+  --ink: #0f2a24;
+  --ink-soft: #46605a;
+  --ink-faint: #5f746e;
+  --accent: #ff6a2b;
+  --accent-strong: #ff8148;
+  --accent-soft: #ffe6da;
+  --accent-ink: #b93d0a;
+  --on-accent: #1d0b02;
+  --scrim: rgb(9 30 26 / 0.4);
+  --ok: #13744a;
+  --ok-soft: #dff1e7;
+  --warn: #866500;
+  --warn-soft: #f7efcc;
+  --bad: #c22d28;
+  --bad-soft: #fbe6e4;
+  --shadow-surface: 0 1px 2px rgb(9 30 26 / 0.05), 0 1px 1px rgb(9 30 26 / 0.03);
+  --shadow-pop: 0 18px 40px -12px rgb(9 30 26 / 0.28), 0 2px 6px rgb(9 30 26 / 0.08);
+  --glow: 0 10px 30px -6px rgb(255 106 43 / 0.55);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* Dark. Set on <html> by the theme script in layout.tsx. */
+/* Dark: the deep-green world. Set on <html> by the theme script in layout.tsx. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0f1012;
-  --card: #17181b;
-  --field: #131417;
-  --line: #2a2b31;
-  --line-soft: #1f2024;
-  --ink: #ececf0;
-  --ink-soft: #a2a4af;
-  --ink-faint: #80828d;
-  --accent: #7b96ff;
-  --accent-strong: #9caffd;
-  --accent-soft: #1b2342;
-  --on-accent: #0b1026;
-  --scrim: rgb(0 0 0 / 0.6);
-  --ok: #4cc38a;
-  --ok-soft: #12271d;
-  --warn: #e7aa4f;
-  --warn-soft: #2d2313;
-  --bad: #f17c74;
-  --bad-soft: #321a19;
+  --paper: #0a201b;
+  --card: #0f2b25;
+  --field: #0c251f;
+  --line: #1e4138;
+  --line-soft: #15352e;
+  --ink: #eef3e6;
+  --ink-soft: #a7bcb2;
+  --ink-faint: #7e978c;
+  --accent: #ff6a2b;
+  --accent-strong: #ff8550;
+  --accent-soft: #3b1e10;
+  --accent-ink: #ff8f5e;
+  --on-accent: #1d0b02;
+  --scrim: rgb(2 12 10 / 0.68);
+  --ok: #62d49d;
+  --ok-soft: #113a2b;
+  --warn: #ead06a;
+  --warn-soft: #353014;
+  --bad: #ff8b80;
+  --bad-soft: #3d1d1b;
   --shadow-surface: 0 0 0 transparent;
-  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 24px 50px -12px rgb(0 0 0 / 0.65);
+  --glow: 0 12px 34px -6px rgb(255 106 43 / 0.6);
 }
 
 html {
@@ -215,7 +222,7 @@ input[type="range"].budget::-webkit-slider-thumb {
   border-radius: 999px;
   background: #fff;
   border: 0;
-  box-shadow: 0 0 0 1px rgb(16 17 20 / 0.08), 0 2px 6px rgb(16 17 20 / 0.22);
+  box-shadow: 0 0 0 1px rgb(9 30 26 / 0.08), 0 2px 6px rgb(9 30 26 / 0.22);
   cursor: grab;
   transition: transform 160ms var(--ease-out);
 }
@@ -229,7 +236,7 @@ input[type="range"].budget::-moz-range-thumb {
   border-radius: 999px;
   background: #fff;
   border: 0;
-  box-shadow: 0 0 0 1px rgb(16 17 20 / 0.08), 0 2px 6px rgb(16 17 20 / 0.22);
+  box-shadow: 0 0 0 1px rgb(9 30 26 / 0.08), 0 2px 6px rgb(9 30 26 / 0.22);
   cursor: grab;
 }
 
@@ -282,4 +289,114 @@ body {
 }
 .legal li + li {
   margin-top: 0.4rem;
+}
+
+/* The one emphasised word in a big headline (Unseen Studio reference). */
+.display-em {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding-right: 0.04em;
+}
+
+/* Small wide-tracked caps used on the dial ring and tab bar. */
+.caps {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* ---------- Gradient blob (fluid-shape reference) ---------- */
+.blob {
+  position: absolute;
+  pointer-events: none;
+  filter: blur(var(--blob-blur, 48px)) saturate(1.15);
+  opacity: var(--blob-opacity, 0.9);
+  isolation: isolate;
+}
+.blob > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  mix-blend-mode: normal;
+  animation: blob-morph 18s var(--ease-in-out) infinite alternate;
+}
+.blob > span:nth-child(1) {
+  background: radial-gradient(circle at 30% 30%, #ff6a2b, #ff3d6e 55%, transparent 70%);
+}
+.blob > span:nth-child(2) {
+  inset: 12% -8% -6% 22%;
+  background: radial-gradient(circle at 60% 40%, #7b5cff, #3a6bff 50%, transparent 70%);
+  animation-duration: 22s;
+  animation-delay: -6s;
+}
+.blob > span:nth-child(3) {
+  inset: 38% 26% -14% -12%;
+  background: radial-gradient(circle at 50% 50%, #ffb36b, #ff6a2b 45%, transparent 68%);
+  animation-duration: 26s;
+  animation-delay: -12s;
+}
+@keyframes blob-morph {
+  0% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; transform: translate(0, 0) rotate(0deg) scale(1); }
+  50% { border-radius: 61% 39% 33% 67% / 55% 62% 38% 45%; transform: translate(4%, -3%) rotate(40deg) scale(1.06); }
+  100% { border-radius: 36% 64% 55% 45% / 63% 35% 65% 37%; transform: translate(-3%, 4%) rotate(-25deg) scale(0.96); }
+}
+
+/* Fine grain over the blob so it reads printed, not rendered. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- Screen transitions (View Transitions API) ---------- */
+::view-transition-old(screen) {
+  animation: screen-out 180ms var(--ease-out) both;
+}
+::view-transition-new(screen) {
+  animation: screen-in 320ms var(--ease-out) both;
+}
+@keyframes screen-out {
+  to { opacity: 0; transform: translateY(-6px); filter: blur(3px); }
+}
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+}
+.screen {
+  view-transition-name: screen;
+}
+
+/* Staggered entrance for a screen's first paint. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+.rise {
+  animation: rise 560ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob > span { animation: none; }
+  .rise { animation: none; }
+  ::view-transition-old(screen), ::view-transition-new(screen) { animation-duration: 120ms; animation-name: scrim-in; }
+}
+
+/* ---------- Grade dial ---------- */
+.dial-pivot {
+  transition: transform 620ms var(--ease-in-out);
+}
+.dial-fill {
+  transition: stroke-dashoffset 700ms var(--ease-out);
+}
+.dial-tick {
+  transition: x1 600ms var(--ease-out), y1 600ms var(--ease-out), x2 600ms var(--ease-out), y2 600ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial-pivot, .dial-fill, .dial-tick { transition: none; }
 }

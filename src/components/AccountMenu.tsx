@@ -69,7 +69,7 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
   return (
     <div className="relative" ref={ref}>
       <Button variant="ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-strong uppercase">
+        <span className="flex size-7 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-ink uppercase">
           {user.email[0]}
         </span>
         <span className="hidden max-w-40 truncate sm:inline">{user.email}</span>

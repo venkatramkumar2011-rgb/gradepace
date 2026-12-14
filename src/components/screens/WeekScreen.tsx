@@ -1,0 +1,136 @@
+"use client";
+
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { PRIORITY_WEIGHTS, UPCOMING_WINDOW_DAYS } from "@/lib/gradeEngine";
+import { Blob } from "../Blob";
+import { AnimatedNumber, Collapse, StatusBadge, cx } from "../ui";
+import { Budget } from "./HomeScreen";
+import type { ScreenProps } from "./types";
+
+/** Where this week's study hours go, ranked, with giant numerals (fluid-shape reference). */
+export function WeekScreen(p: ScreenProps) {
+  const { plan } = p;
+  const rows = [...plan.allocations].sort((a, b) => b.hours - a.hours);
+  const maxHours = Math.max(...rows.map((r) => r.hours), 0.5);
+  const [open, setOpen] = useState<string | null>(null);
+  const [showHow, setShowHow] = useState(false);
+
+  return (
+    <div className="pt-4 sm:pt-10">
+      <section className="relative">
+        <Blob className="-right-24 -top-28 size-[340px] sm:-right-10 sm:-top-24 sm:size-[460px]" />
+        <div className="rise relative">
+          <h1 className="text-[48px] font-semibold leading-[1] tracking-[-0.05em] sm:text-[84px]">
+            This <span className="display-em">week</span>
+          </h1>
+          <p className="mt-4 text-lg text-ink-soft sm:text-xl">
+            <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
+            planned, heaviest first.
+          </p>
+        </div>
+        <div className="rise relative mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
+          <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} />
+        </div>
+      </section>
+
+      <ol className="mt-12">
+        {rows.map((row, i) => {
+          const [, ...rest] = row.explanation.split(" — ");
+          const isOpen = open === row.courseId;
+          return (
+            <li key={row.courseId} className="rise border-t border-line" style={{ "--i": i + 2 } as CSSProperties}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpen(isOpen ? null : row.courseId)}
+                className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 py-5 text-left sm:gap-x-8 sm:py-7"
+              >
+                <span
+                  aria-hidden
+                  className={cx(
+                    "tabular w-[2.1ch] text-[44px] font-light leading-none tracking-[-0.05em] transition-colors sm:text-[88px]",
+                    i === 0 ? "text-accent" : "text-ink-faint/60 group-hover:text-ink-faint",
+                  )}
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 block text-[18px] font-semibold leading-tight tracking-[-0.02em] sm:text-[26px]">
+                    {row.courseName}
+                  </span>
+                  <span className="mt-2 flex items-center gap-3">
+                    <StatusBadge status={row.status} />
+                    <span className="block h-1 flex-1 overflow-hidden rounded-full">
+                      <span
+                        className="block h-full rounded-full bg-accent transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
+                        style={{ width: `${(row.hours / maxHours) * 100}%` }}
+                      />
+                    </span>
+                  </span>
+                </span>
+                <span className="flex items-baseline gap-1.5">
+                  <AnimatedNumber value={row.hours} className="text-[34px] font-semibold leading-none tracking-[-0.045em] sm:text-[52px]" />
+                  <span className="text-sm text-ink-soft">hrs</span>
+                  <ChevronDown
+                    className={cx("ml-1 size-4 self-center text-ink-faint transition-transform duration-200", isOpen && "rotate-180")}
+                  />
+                </span>
+              </button>
+              <Collapse open={isOpen}>
+                <div className="pb-6 sm:pl-[calc(2.1ch*88/16+2rem)]">
+                  <p className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">{rest.join(", ")}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+                    <Chip>
+                      Gap <b>+{row.factors.gradeGap.toFixed(1)}</b> pts
+                    </Chip>
+                    <Chip>
+                      <b>{row.factors.upcomingWeight.toFixed(1)}%</b> due in {UPCOMING_WINDOW_DAYS} days
+                    </Chip>
+                    <Chip>
+                      Difficulty <b>x{row.factors.difficultyMultiplier.toFixed(2)}</b>
+                    </Chip>
+                    <button
+                      type="button"
+                      onClick={() => p.navigate({ screen: "course", courseId: row.courseId })}
+                      className="ml-1 inline-flex items-center gap-0.5 font-medium text-accent-ink hover:underline"
+                    >
+                      Open class <ArrowUpRight className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </Collapse>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="border-t border-line">
+        <button
+          type="button"
+          aria-expanded={showHow}
+          onClick={() => setShowHow((v) => !v)}
+          className="flex w-full items-center justify-between py-4 text-sm text-ink-faint transition-colors hover:text-ink-soft"
+        >
+          How hours are split
+          <ChevronDown className={cx("size-4 transition-transform duration-200", showHow && "rotate-180")} />
+        </button>
+        <Collapse open={showHow}>
+          <p className="max-w-2xl pb-4 text-sm leading-relaxed text-ink-faint">
+            Priority = ({PRIORITY_WEIGHTS.base} + {PRIORITY_WEIGHTS.gradeGap} x grade gap +{" "}
+            {PRIORITY_WEIGHTS.upcomingWeight} x weight due soon) x difficulty. Hours follow each
+            class&apos;s share of total priority, rounded to the half hour.
+          </p>
+        </Collapse>
+      </div>
+    </div>
+  );
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="tabular rounded-full bg-line-soft px-2.5 py-1 [&>b]:font-semibold [&>b]:text-ink">
+      {children}
+    </span>
+  );
+}
