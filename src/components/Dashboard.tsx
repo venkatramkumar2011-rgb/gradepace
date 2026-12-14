@@ -8,6 +8,7 @@ import {
 } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
 import { useRoute } from "@/lib/useRoute";
+import { openWelcome } from "@/lib/welcome";
 import { AccountMenu } from "./AccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { MoveLocalCourses } from "./MoveLocalCourses";
@@ -119,9 +120,9 @@ export function Dashboard() {
         <header className="relative z-20 flex items-center justify-between gap-4 py-4">
           <button
             type="button"
-            onClick={() => navigate({ screen: "home" })}
+            onClick={openWelcome}
             className="press flex items-center gap-2.5 rounded-lg"
-            aria-label="GradePace home"
+            aria-label="GradePace, back to the welcome page"
           >
             <span className="flex size-8 items-center justify-center rounded-full bg-accent text-on-accent">
               <GraduationCap className="size-[17px]" strokeWidth={2} />
