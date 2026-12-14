@@ -94,7 +94,7 @@ export function Button({ variant = "secondary", size = "md", className, ...props
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         "disabled:cursor-not-allowed disabled:opacity-50",
         size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-10 px-4 text-sm",
-        variant === "primary" && "bg-accent text-white hover:bg-accent-strong",
+        variant === "primary" && "bg-accent text-on-accent hover:bg-accent-strong",
         variant === "secondary" && "border border-line bg-card text-ink hover:bg-line-soft",
         variant === "ghost" && "text-ink-soft hover:bg-line-soft hover:text-ink",
         variant === "danger" && "border border-bad/30 bg-card text-bad hover:bg-bad-soft",
@@ -125,7 +125,7 @@ export function IconButton({
 }
 
 export const inputClass =
-  "h-9 w-full min-w-0 rounded-lg border border-line bg-white px-2.5 text-sm text-ink placeholder:text-ink-faint " +
+  "h-9 w-full min-w-0 rounded-lg border border-line bg-field px-2.5 text-sm text-ink placeholder:text-ink-faint " +
   "focus:border-accent focus:outline-2 focus:outline-accent/25 disabled:bg-line-soft";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
@@ -172,7 +172,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div

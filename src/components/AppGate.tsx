@@ -17,7 +17,7 @@ export function AppGate() {
   if (!ready) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 text-ink-soft">
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-white">
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-accent text-on-accent">
           <GraduationCap className="size-6" />
         </div>
         <Loader2 className="size-5 animate-spin" aria-label="Loading" />

@@ -5,28 +5,76 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-serif: var(--font-serif), ui-serif, Georgia, serif;
 
-  /* Calm academic palette: warm paper, ink, and a library-green accent. */
-  --color-paper: #f6f4ee;
-  --color-card: #fffefb;
-  --color-line: #e4dfd3;
-  --color-line-soft: #eeeae0;
-  --color-ink: #1f2a2e;
-  --color-ink-soft: #55625f;
-  --color-ink-faint: #8a938f;
-  --color-accent: #2f5d50;
-  --color-accent-strong: #234a3f;
-  --color-accent-soft: #e4eee9;
+  /* Calm academic palette: warm paper, ink, and a library-green accent.
+     The actual values live in :root / [data-theme="dark"] below so the
+     theme can switch at runtime. */
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-scrim: var(--scrim);
 
-  --color-ok: #2f6b4f;
-  --color-ok-soft: #e3f0e8;
-  --color-warn: #96610f;
-  --color-warn-soft: #f8ecd2;
-  --color-bad: #a13d34;
-  --color-bad-soft: #f7e3df;
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
 }
 
-html {
+:root {
   color-scheme: light;
+  --paper: #f6f4ee;
+  --card: #fffefb;
+  --field: #ffffff;
+  --line: #e4dfd3;
+  --line-soft: #eeeae0;
+  --ink: #1f2a2e;
+  --ink-soft: #55625f;
+  --ink-faint: #8a938f;
+  --accent: #2f5d50;
+  --accent-strong: #234a3f;
+  --accent-soft: #e4eee9;
+  --on-accent: #ffffff;
+  --scrim: rgb(31 42 46 / 0.4);
+  --ok: #2f6b4f;
+  --ok-soft: #e3f0e8;
+  --warn: #96610f;
+  --warn-soft: #f8ecd2;
+  --bad: #a13d34;
+  --bad-soft: #f7e3df;
+}
+
+/* Dark: a late-night library. Set on <html> by the theme script in layout.tsx. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #121718;
+  --card: #1a2122;
+  --field: #151b1c;
+  --line: #2c3637;
+  --line-soft: #232b2c;
+  --ink: #e9e6de;
+  --ink-soft: #a7b0ac;
+  --ink-faint: #737d79;
+  --accent: #7fb89f;
+  --accent-strong: #9dcab5;
+  --accent-soft: #1e3029;
+  --on-accent: #0e1d17;
+  --scrim: rgb(0 0 0 / 0.6);
+  --ok: #7cc29a;
+  --ok-soft: #1b2f24;
+  --warn: #e2b462;
+  --warn-soft: #362b16;
+  --bad: #ee8c80;
+  --bad-soft: #3a2220;
 }
 
 body {

@@ -8,7 +8,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 sm:px-6">
       <header className="flex items-center justify-between gap-4 py-5">
         <Link href="/" className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-white">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-on-accent">
             <GraduationCap className="size-5" />
           </span>
           <span className="font-serif text-2xl font-semibold tracking-tight">GradePace</span>

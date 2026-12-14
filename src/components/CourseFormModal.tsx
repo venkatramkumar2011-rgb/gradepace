@@ -31,8 +31,8 @@ export function DifficultyPicker({
           className={cx(
             "h-9 flex-1 rounded-lg border text-sm font-medium transition-colors",
             value === n
-              ? "border-accent bg-accent text-white"
-              : "border-line bg-white text-ink-soft hover:bg-line-soft",
+              ? "border-accent bg-accent text-on-accent"
+              : "border-line bg-field text-ink-soft hover:bg-line-soft",
           )}
         >
           {n}
