@@ -82,7 +82,7 @@ export function headline(req: TargetRequirements): string {
   const left = `the remaining ${req.remainingWeight.toFixed(0)}% of the course`;
   if (req.targetSecured) return `Your ${target} target is secured, whatever happens on ${left}.`;
   if (req.status === "IMPOSSIBLE") {
-    return `Hitting ${target} would take ${formatPct(req.requiredAverage)} on ${left}.`;
+    return `Hitting ${target} would take ${formatPct(req.requiredAverage)} on ${left}. The best you can still finish with is ${formatPct(req.maxAchievable)}, so every point you add from here counts.`;
   }
   if (req.status === "STRETCH") {
     return `You need to average ${formatPct(req.requiredAverage)} on ${left}, which is ${req.gradeGap.toFixed(1)} points above your current pace.`;
@@ -206,8 +206,8 @@ export function WhatIfPanel({
   req: TargetRequirements;
   upcoming: UpcomingWeight[];
 }) {
-  // Start at the required average (rounded up to the slider's half-point step).
-  const start = Math.min(100, Math.max(0, Math.ceil((req.requiredAverage ?? req.currentGrade ?? 85) * 2) / 2));
+  // Start at exactly the required average, so the first projection lands on the target.
+  const start = Math.min(100, Math.max(0, Math.round((req.requiredAverage ?? req.currentGrade ?? 85) * 10) / 10));
   const [all, setAll] = useState(start);
   const [scores, setScores] = useState<Record<string, number>>({});
   const final = projectFinalGrade(course, scores, all);

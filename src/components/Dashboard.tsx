@@ -201,23 +201,30 @@ function Skeleton() {
     <div className="space-y-6">
       {/* Pure CSS: appears after 8s even if the page's JavaScript never starts. */}
       <div className="stuck-hint rounded-2xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn">
-        <p className="font-medium">Still loading? The page&apos;s code didn&apos;t start.</p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>
-            Make sure the address bar says exactly <code className="font-mono">localhost</code>{" "}
-            (for example <code className="font-mono">http://localhost:3000</code>), not a number
-            like 127.0.0.1 or 192.168…
-          </li>
-          <li>
-            Stop the app with Ctrl+C, delete the <code className="font-mono">.next</code> folder,
-            run <code className="font-mono">npm run dev</code> again and hard-refresh.
-          </li>
-          <li>
-            Still stuck? Run <code className="font-mono">npm run local</code> instead, then open{" "}
-            <code className="font-mono">http://localhost:3000</code>.
-          </li>
-        </ol>
-        <p className="mt-2">Your saved courses are not lost; they load once the page starts.</p>
+        <p className="font-medium">Still loading? The page didn&apos;t start properly.</p>
+        {process.env.NODE_ENV === "production" ? (
+          <p className="mt-2">
+            Refresh the page. If it keeps happening, check that your browser isn&apos;t blocking
+            scripts for this site, or try another browser.
+          </p>
+        ) : (
+          <ol className="mt-2 list-decimal space-y-1 pl-5">
+            <li>
+              Make sure the address bar says exactly <code className="font-mono">localhost</code>{" "}
+              (for example <code className="font-mono">http://localhost:3000</code>), not a number
+              like 127.0.0.1 or 192.168…
+            </li>
+            <li>
+              Stop the app with Ctrl+C, delete the <code className="font-mono">.next</code> folder,
+              run <code className="font-mono">npm run dev</code> again and hard-refresh.
+            </li>
+            <li>
+              Still stuck? Run <code className="font-mono">npm run local</code> instead, then open{" "}
+              <code className="font-mono">http://localhost:3000</code>.
+            </li>
+          </ol>
+        )}
+        <p className="mt-2">Your classes are safe. They show up as soon as the page starts.</p>
       </div>
     <div className="animate-pulse pt-6 sm:pt-10" aria-busy="true" aria-label="Loading">
       <div className="h-8 w-3/4 max-w-xl rounded-lg bg-line-soft" />

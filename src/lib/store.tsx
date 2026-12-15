@@ -8,7 +8,7 @@ import { createSeedState, DEFAULT_BUDGET } from "./seed";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
 import { finishTimer } from "./study";
-import type { AppState, Assignment, CanvasCourseData, Course } from "./types";
+import type { ActiveTimer, AppState, Assignment, CanvasCourseData, Course } from "./types";
 
 
 export const newId = () =>
@@ -39,7 +39,10 @@ interface Store {
   startTimer(courseId: string): void;
   /** Stops the running timer and logs it. Returns the minutes logged, or null when it ran under a minute. */
   stopTimer(): number | null;
-  cancelTimer(): void;
+  /** Throws the running timer away without logging it. Returns it, so it can be put back. */
+  cancelTimer(): ActiveTimer | null;
+  /** Puts a discarded timer back, unless another timer has started since or its class is gone. */
+  restoreTimer(timer: ActiveTimer): void;
   /** Logs study time by hand (forgot to start the timer). */
   addSession(courseId: string, minutes: number, startedAt?: Date): void;
   deleteSession(id: string): void;
@@ -202,7 +205,13 @@ export function StoreProvider({
         setState((s) => stopped(s, end));
         return finishTimer(timer, end);
       },
-      cancelTimer: () => setState((s) => withoutTimer(s, true)),
+      cancelTimer: () => {
+        const timer = stateRef.current.timer ?? null;
+        setState((s) => withoutTimer(s, true));
+        return timer;
+      },
+      restoreTimer: (timer) =>
+        setState((s) => (s.timer || !s.courses.some((c) => c.id === timer.courseId) ? s : { ...s, timer })),
       addSession: (courseId, minutes, startedAt = new Date()) =>
         setState((s) => ({
           ...s,

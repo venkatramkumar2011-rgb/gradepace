@@ -69,7 +69,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
               </div>
               <div>
                 <dt className="text-ink-faint">This week</dt>
-                <dd className="text-lg font-semibold">
+                <dd className="whitespace-nowrap text-lg font-semibold">
                   {formatHours(studied)}<span className="text-ink-faint">/{hours}</span> hrs
                 </dd>
               </div>

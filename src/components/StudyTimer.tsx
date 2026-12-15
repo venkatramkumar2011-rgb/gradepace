@@ -29,15 +29,17 @@ export function useStudied(): Map<string, number> {
   return useMemo(() => studiedMinutesThisWeek(state.sessions ?? [], new Date()), [state.sessions]);
 }
 
-/** A short confirmation after stopping, e.g. "Logged 26 min". */
-function useFlash(): [string | null, (msg: string) => void] {
-  const [msg, setMsg] = useState<string | null>(null);
+type Flash = { text: string; undo?: () => void };
+
+/** A short note after stopping ("Logged 26 min") or discarding (with Undo, shown a little longer). */
+function useFlash(): [Flash | null, (flash: Flash | null) => void] {
+  const [flash, setFlash] = useState<Flash | null>(null);
   useEffect(() => {
-    if (!msg) return;
-    const id = window.setTimeout(() => setMsg(null), 3200);
+    if (!flash) return;
+    const id = window.setTimeout(() => setFlash(null), flash.undo ? 6000 : 3200);
     return () => window.clearTimeout(id);
-  }, [msg]);
-  return [msg, setMsg];
+  }, [flash]);
+  return [flash, setFlash];
 }
 
 const loggedMessage = (minutes: number | null) =>
@@ -80,7 +82,18 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
           </button>
           <button
             type="button"
-            onClick={() => store.cancelTimer()}
+            onClick={() => {
+              const discarded = store.cancelTimer();
+              setFlash({
+                text: "Timer discarded.",
+                undo: discarded
+                  ? () => {
+                      store.restoreTimer(discarded);
+                      setFlash(null);
+                    }
+                  : undefined,
+              });
+            }}
             aria-label="Discard this timer"
             title="Discard"
             className="press flex size-9 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100"
@@ -89,7 +102,7 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
           </button>
           <button
             type="button"
-            onClick={() => setFlash(loggedMessage(store.stopTimer()))}
+            onClick={() => setFlash({ text: loggedMessage(store.stopTimer()) })}
             className="press flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong"
           >
             <Square className="size-3.5 fill-current" />
@@ -98,8 +111,17 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
         </div>
       ) : (
         flash && (
-          <p className="dock-in pointer-events-auto rounded-full bg-ink px-4 py-2.5 text-sm font-medium text-paper shadow-[0_12px_32px_-12px_rgb(9_30_26/0.55)]">
-            {flash}
+          <p className="dock-in pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-1.5 pl-4 pr-1.5 text-sm font-medium text-paper shadow-[0_12px_32px_-12px_rgb(9_30_26/0.55)]">
+            <span className={flash.undo ? undefined : "py-1 pr-2.5"}>{flash.text}</span>
+            {flash.undo && (
+              <button
+                type="button"
+                onClick={flash.undo}
+                className="press h-9 rounded-full bg-paper/15 px-4 font-semibold hover:bg-paper/25"
+              >
+                Undo
+              </button>
+            )}
           </p>
         )
       )}

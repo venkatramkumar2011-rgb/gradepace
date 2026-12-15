@@ -139,6 +139,16 @@ textarea {
   transform: scale(0.97);
 }
 
+/* Small controls keep their look but get a thumb-sized (44px) hit area. */
+.tap {
+  position: relative;
+}
+.tap::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
 /* Height-animated disclosure: wrap content in .disclosure > div. */
 .disclosure {
   display: grid;

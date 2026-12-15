@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  ArrowLeftRight, Download, FileText, KeyRound, LogIn, LogOut, MonitorSmartphone, RotateCcw,
-  Trash2,
+  ArrowLeftRight, Download, Ellipsis, FileText, KeyRound, LogIn, LogOut, MonitorSmartphone,
+  RotateCcw, Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -10,7 +10,7 @@ import { postJson, useAccount } from "@/lib/account";
 import { useStore } from "@/lib/store";
 import { Button, Field, Input, Modal, cx } from "./ui";
 
-/** Header controls: account menu when signed in; backup/demo/sign-in buttons otherwise. */
+/** Header controls: account menu when signed in; a "more" menu and Sign in otherwise. */
 export function AccountMenu({ onBackup }: { onBackup: () => void }) {
   const { mode, user, signOut, showSignIn } = useAccount();
   const { resetDemo } = useStore();
@@ -38,25 +38,48 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
     return () => clearTimeout(t);
   }, [note]);
 
+  const item = "flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-sm hover:bg-line-soft";
+  const menu = "pop-in absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]";
+
+  // Guest or this-device-only: one "more" menu (backup, demo reset, privacy) plus Sign in.
   if (mode !== "account" || !user) {
     return (
       <div className="flex items-center gap-1">
-        <Button variant="ghost" aria-label="Backup" onClick={onBackup}>
-          <ArrowLeftRight className="size-4" />
-          <span className="hidden sm:inline">Backup</span>
-        </Button>
-        <Button
-          variant="ghost"
-          aria-label="Reset Demo Data"
-          onClick={() => {
-            if (window.confirm("Replace all courses with the demo data?")) resetDemo();
-          }}
-        >
-          <RotateCcw className="size-4" />
-          <span className="hidden md:inline">Reset Demo Data</span>
-        </Button>
+        <div className="relative" ref={ref}>
+          <Button
+            variant="ghost"
+            aria-label="More options"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            className="px-2.5"
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Ellipsis className="size-5" />
+          </Button>
+          {open && (
+            <div role="menu" className={menu}>
+              <button role="menuitem" className={item} onClick={() => { setOpen(false); onBackup(); }}>
+                <ArrowLeftRight className="size-4 text-ink-soft" /> Backup file
+              </button>
+              <Link role="menuitem" className={item} href="/privacy" onClick={() => setOpen(false)}>
+                <FileText className="size-4 text-ink-soft" /> Privacy &amp; terms
+              </Link>
+              <div className="my-1 border-t border-line-soft" />
+              <button
+                role="menuitem"
+                className={item}
+                onClick={() => {
+                  setOpen(false);
+                  if (window.confirm("Replace all your classes with the demo data? Make a backup first if you want to keep them.")) resetDemo();
+                }}
+              >
+                <RotateCcw className="size-4 text-ink-soft" /> Reset demo data
+              </button>
+            </div>
+          )}
+        </div>
         {mode === "guest" && (
-          <Button variant="primary" size="sm" onClick={showSignIn}>
+          <Button variant="primary" size="sm" className="shrink-0" onClick={showSignIn}>
             <LogIn className="size-3.5" />
             Sign in
           </Button>
@@ -65,7 +88,6 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
     );
   }
 
-  const item = "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm hover:bg-line-soft";
   return (
     <div className="relative" ref={ref}>
       <Button variant="ghost" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -75,7 +97,7 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
         <span className="hidden max-w-40 truncate sm:inline">{user.email}</span>
       </Button>
       {open && (
-        <div role="menu" className="pop-in absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]">
+        <div role="menu" className={menu}>
           <div className="truncate px-3 py-2 text-xs text-ink-faint">Signed in as {user.email}</div>
           <button role="menuitem" className={item} onClick={() => { setOpen(false); onBackup(); }}>
             <ArrowLeftRight className="size-4 text-ink-soft" /> Backup file

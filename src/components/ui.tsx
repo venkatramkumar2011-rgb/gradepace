@@ -56,7 +56,7 @@ export function AnimatedNumber({
 
 const STATUS_META: Record<CourseStatus, { label: string; chip: string; dot: string }> = {
   ON_TRACK: { label: "On track", chip: "bg-ok-soft text-ok", dot: "bg-ok" },
-  STRETCH: { label: "Stretch", chip: "bg-warn-soft text-warn", dot: "bg-warn" },
+  STRETCH: { label: "Tight", chip: "bg-warn-soft text-warn", dot: "bg-warn" },
   IMPOSSIBLE: { label: "Out of reach", chip: "bg-bad-soft text-bad", dot: "bg-bad" },
 };
 
@@ -89,7 +89,7 @@ export function Button({ variant = "secondary", size = "md", className, ...props
       className={cx(
         "press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium",
         "disabled:cursor-not-allowed disabled:opacity-45",
-        size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-10 px-4 text-sm",
+        size === "sm" ? "tap h-8 px-2.5 text-[13px]" : "h-10 px-4 text-sm",
         variant === "primary" && "bg-accent text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-accent-strong",
         variant === "secondary" && "border border-line bg-card text-ink shadow-[var(--shadow-surface)] hover:bg-line-soft",
         variant === "ghost" && "text-ink-soft hover:bg-line-soft hover:text-ink",
@@ -110,7 +110,7 @@ export function IconButton({
       title={label}
       {...props}
       className={cx(
-        "press inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint",
+        "press tap inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-faint",
         "hover:bg-line-soft hover:text-ink",
         className,
       )}

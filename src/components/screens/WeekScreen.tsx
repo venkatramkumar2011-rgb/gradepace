@@ -33,7 +33,7 @@ export function WeekScreen(p: ScreenProps) {
           <p className="mt-4 text-lg text-ink-soft sm:text-xl">
             <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
             planned, heaviest first.{" "}
-            <span className="tabular font-semibold text-ink">{formatHours(totalStudied)}</span> studied so far.
+            <span className="tabular font-semibold text-ink">{formatHours(totalStudied)} hrs</span> studied so far.
           </p>
         </div>
         <div className="rise relative mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
@@ -106,16 +106,32 @@ export function WeekScreen(p: ScreenProps) {
                       </button>
                     )}
                   </div>
-                  <p className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">{rest.join(", ")}</p>
+                  <p className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">{reasonSentences(rest.join(", "))}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
                     <Chip>
-                      Gap <b>+{row.factors.gradeGap.toFixed(1)}</b> pts
+                      {row.factors.gradeGap > 0.05 ? (
+                        <>
+                          <b>{row.factors.gradeGap.toFixed(1)} pts</b> above your current pace
+                        </>
+                      ) : (
+                        "At or ahead of your pace"
+                      )}
                     </Chip>
                     <Chip>
                       <b>{row.factors.upcomingWeight.toFixed(1)}%</b> due in {UPCOMING_WINDOW_DAYS} days
                     </Chip>
                     <Chip>
-                      Difficulty <b>x{row.factors.difficultyMultiplier.toFixed(2)}</b>
+                      {Math.abs(row.factors.difficultyMultiplier - 1) < 0.005 ? (
+                        "Normal difficulty"
+                      ) : (
+                        <>
+                          <b>
+                            {row.factors.difficultyMultiplier > 1 ? "+" : "−"}
+                            {Math.round(Math.abs(row.factors.difficultyMultiplier - 1) * 100)}%
+                          </b>{" "}
+                          time for difficulty
+                        </>
+                      )}
                     </Chip>
                     <button
                       type="button"
@@ -163,4 +179,13 @@ function Chip({ children }: { children: React.ReactNode }) {
       {children}
     </span>
   );
+}
+
+/** "due in 4 days + need 91.3% average…" → "Due in 4 days. Need 91.3% average…." */
+function reasonSentences(text: string): string {
+  return text
+    .split(" + ")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(". ")
+    .concat(".");
 }

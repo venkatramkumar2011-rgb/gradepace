@@ -32,9 +32,14 @@ export function AssignmentFormModal({
       : mode === "percent"
         ? Math.round(scoreNum * possibleNum) / 100
         : scoreNum;
-  const valid =
-    title.trim() !== "" && categoryId !== "" && Number.isFinite(possibleNum) && possibleNum > 0 &&
-    (status === "upcoming" || (earnedPoints !== null && earnedPoints >= 0));
+  // The first thing still missing, said plainly next to the disabled button.
+  const missing =
+    title.trim() === "" ? "Give it a title."
+    : categoryId === "" ? "Pick a category."
+    : !Number.isFinite(possibleNum) || possibleNum <= 0 ? "Points possible has to be more than 0."
+    : status !== "upcoming" && (earnedPoints === null || earnedPoints < 0) ? "Enter your score, or mark it as upcoming."
+    : null;
+  const valid = missing === null;
 
   const switchMode = (next: "points" | "percent") => {
     if (next === mode) return;
@@ -80,6 +85,7 @@ export function AssignmentFormModal({
               Delete
             </Button>
           )}
+          {missing && <p className={cx("text-xs text-ink-faint", !assignment && "mr-auto")}>{missing}</p>}
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={save} disabled={!valid}>
             {assignment ? "Save changes" : "Add assignment"}
