@@ -1,9 +1,12 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Play, Square } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { PRIORITY_WEIGHTS, UPCOMING_WINDOW_DAYS } from "@/lib/gradeEngine";
+import { useStore } from "@/lib/store";
+import { formatHours } from "@/lib/study";
 import { Blob } from "../Blob";
+import { SessionList, StudyBar, useStudied } from "../StudyTimer";
 import { AnimatedNumber, Collapse, StatusBadge, cx } from "../ui";
 import { Budget } from "./HomeScreen";
 import type { ScreenProps } from "./types";
@@ -12,7 +15,10 @@ import type { ScreenProps } from "./types";
 export function WeekScreen(p: ScreenProps) {
   const { plan } = p;
   const rows = [...plan.allocations].sort((a, b) => b.hours - a.hours);
-  const maxHours = Math.max(...rows.map((r) => r.hours), 0.5);
+  const studied = useStudied();
+  const totalStudied = [...studied.values()].reduce((a, b) => a + b, 0);
+  const store = useStore();
+  const timer = store.state.timer;
   const [open, setOpen] = useState<string | null>(null);
   const [showHow, setShowHow] = useState(false);
 
@@ -26,7 +32,8 @@ export function WeekScreen(p: ScreenProps) {
           </h1>
           <p className="mt-4 text-lg text-ink-soft sm:text-xl">
             <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
-            planned, heaviest first.
+            planned, heaviest first.{" "}
+            <span className="tabular font-semibold text-ink">{formatHours(totalStudied)}</span> studied so far.
           </p>
         </div>
         <div className="rise relative mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
@@ -61,12 +68,11 @@ export function WeekScreen(p: ScreenProps) {
                   </span>
                   <span className="mt-2 flex items-center gap-3">
                     <StatusBadge status={row.status} />
-                    <span className="block h-1 flex-1 overflow-hidden rounded-full">
-                      <span
-                        className="block h-full rounded-full bg-accent transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
-                        style={{ width: `${(row.hours / maxHours) * 100}%` }}
-                      />
-                    </span>
+                    <StudyBar studied={studied.get(row.courseId) ?? 0} planned={row.hours} className="flex-1" />
+                  </span>
+                  <span className="tabular mt-1.5 block text-[13px] text-ink-soft">
+                    {formatHours(studied.get(row.courseId) ?? 0)} of {row.hours} hrs studied
+                    {timer?.courseId === row.courseId && <span className="text-accent-ink">, timer running</span>}
                   </span>
                 </span>
                 <span className="flex items-baseline gap-1.5">
@@ -79,6 +85,27 @@ export function WeekScreen(p: ScreenProps) {
               </button>
               <Collapse open={isOpen}>
                 <div className="pb-6 sm:pl-[calc(2.1ch*88/16+2rem)]">
+                  <div className="mb-4 flex flex-wrap items-center gap-2">
+                    {timer?.courseId === row.courseId ? (
+                      <button
+                        type="button"
+                        onClick={() => store.stopTimer()}
+                        className="press flex h-10 items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-paper"
+                      >
+                        <Square className="size-3.5 fill-current" />
+                        Stop timer
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => store.startTimer(row.courseId)}
+                        className="press flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+                      >
+                        <Play className="size-3.5 fill-current" />
+                        Start studying
+                      </button>
+                    )}
+                  </div>
                   <p className="max-w-2xl text-[15px] leading-relaxed text-ink-soft">{rest.join(", ")}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
                     <Chip>
@@ -97,6 +124,9 @@ export function WeekScreen(p: ScreenProps) {
                     >
                       Open class <ArrowUpRight className="size-3.5" />
                     </button>
+                  </div>
+                  <div className="max-w-md">
+                    <SessionList courseId={row.courseId} />
                   </div>
                 </div>
               </Collapse>

@@ -7,6 +7,7 @@ import {
 import { createSeedState, DEFAULT_BUDGET } from "./seed";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
+import { finishTimer } from "./study";
 import type { AppState, Assignment, CanvasCourseData, Course } from "./types";
 
 
@@ -34,6 +35,14 @@ interface Store {
   logGrade(courseId: string, id: string, earned: number, possible?: number): void;
   /** Create a course from Canvas, or update the one already linked to it. */
   syncCanvasCourse(baseUrl: string, data: CanvasCourseData): CanvasSyncChanges;
+  /** Starts a study timer for a class. A timer already running for another class is saved first. */
+  startTimer(courseId: string): void;
+  /** Stops the running timer and logs it. Returns the minutes logged, or null when it ran under a minute. */
+  stopTimer(): number | null;
+  cancelTimer(): void;
+  /** Logs study time by hand (forgot to start the timer). */
+  addSession(courseId: string, minutes: number, startedAt?: Date): void;
+  deleteSession(id: string): void;
   resetDemo(): void;
   /** Replaces everything with a restored backup. */
   restore(next: AppState): void;
@@ -124,7 +133,14 @@ export function StoreProvider({
           return { ...next, assignments: next.assignments.filter((a) => ids.has(a.categoryId)) };
         }),
       deleteCourse: (id) =>
-        setState((s) => ({ ...s, courses: s.courses.filter((c) => c.id !== id) })),
+        setState((s) => withoutTimer(
+          {
+            ...s,
+            courses: s.courses.filter((c) => c.id !== id),
+            sessions: s.sessions?.filter((x) => x.courseId !== id),
+          },
+          s.timer?.courseId === id,
+        )),
       addAssignment: (courseId, draft) =>
         mapCourse(courseId, (c) => ({
           ...c,
@@ -171,6 +187,28 @@ export function StoreProvider({
         });
         return summarizeCanvasChanges(before, mergeCanvasCourse(before, data, baseUrl, syncedAt, newId));
       },
+      startTimer: (courseId) => {
+        const end = new Date();
+        setState((s) => {
+          if (s.timer?.courseId === courseId) return s;
+          const logged = s.timer ? stopped(s, end) : s;
+          return { ...logged, timer: { courseId, startedAt: end.toISOString() } };
+        });
+      },
+      stopTimer: () => {
+        const timer = stateRef.current.timer;
+        if (!timer) return null;
+        const end = new Date();
+        setState((s) => stopped(s, end));
+        return finishTimer(timer, end);
+      },
+      cancelTimer: () => setState((s) => withoutTimer(s, true)),
+      addSession: (courseId, minutes, startedAt = new Date()) =>
+        setState((s) => ({
+          ...s,
+          sessions: [...(s.sessions ?? []), { id: newId(), courseId, startedAt: startedAt.toISOString(), minutes }],
+        })),
+      deleteSession: (id) => setState((s) => ({ ...s, sessions: s.sessions?.filter((x) => x.id !== id) })),
       resetDemo: () => {
         const today = new Date();
         setNow(today);
@@ -182,6 +220,25 @@ export function StoreProvider({
   );
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+}
+
+function withoutTimer(s: AppState, drop: boolean): AppState {
+  if (!drop) return s;
+  const rest = { ...s };
+  delete rest.timer;
+  return rest;
+}
+
+/** Ends the running timer and logs it as a session (unless it ran under a minute). */
+function stopped(s: AppState, end: Date): AppState {
+  if (!s.timer) return s;
+  const minutes = finishTimer(s.timer, end);
+  const next = withoutTimer(s, true);
+  if (minutes === null) return next;
+  return {
+    ...next,
+    sessions: [...(s.sessions ?? []), { id: newId(), courseId: s.timer.courseId, startedAt: s.timer.startedAt, minutes }],
+  };
 }
 
 export function useStore(): Store {

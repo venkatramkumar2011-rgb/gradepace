@@ -206,7 +206,7 @@ export function Modal({
 /** Height-animated show/hide. Children stay mounted so the close animates too. */
 export function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
   return (
-    <div className="collapse" data-open={open} aria-hidden={!open} inert={!open}>
+    <div className="disclosure" data-open={open} aria-hidden={!open} inert={!open}>
       <div>{children}</div>
     </div>
   );

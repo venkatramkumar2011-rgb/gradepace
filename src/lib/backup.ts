@@ -1,3 +1,4 @@
+import { sanitizeStudy } from "./study.ts";
 import type { AppState, Assignment, Category, Course } from "./types.ts";
 
 /**
@@ -90,5 +91,6 @@ export function sanitizeState(data: unknown): AppState {
     version: 1,
     weeklyStudyBudget: Math.min(80, Math.max(1, num(data.weeklyStudyBudget, 15))),
     courses,
+    ...sanitizeStudy(data, new Set(courses.map((c) => c.id))),
   };
 }

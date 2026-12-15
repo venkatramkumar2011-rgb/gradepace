@@ -5,7 +5,9 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Course } from "@/lib/types";
 import { GradedList, Runway, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
 import { GradeDial } from "../GradeDial";
+import { StudyPanel, useStudied } from "../StudyTimer";
 import { Button, Collapse, IconButton, StatusBadge, cx, formatPct } from "../ui";
+import { formatHours } from "@/lib/study";
 import type { ScreenProps } from "./types";
 
 /** One class at a time, around the grade dial. Swing the dial to switch classes. */
@@ -14,6 +16,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
   const req = requirements.get(course.id)!;
   const items = upcoming.get(course.id) ?? [];
   const hours = plan.allocations.find((a) => a.courseId === course.id)?.hours ?? 0;
+  const studied = useStudied().get(course.id) ?? 0;
   const [whatIf, setWhatIf] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [showGraded, setShowGraded] = useState(false);
@@ -66,7 +69,9 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
               </div>
               <div>
                 <dt className="text-ink-faint">This week</dt>
-                <dd className="text-lg font-semibold">{hours} hrs</dd>
+                <dd className="text-lg font-semibold">
+                  {formatHours(studied)}<span className="text-ink-faint">/{hours}</span> hrs
+                </dd>
               </div>
             </dl>
           </div>
@@ -101,6 +106,9 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         <p className="text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
         <div className="mt-5">
           <Runway req={req} />
+        </div>
+        <div className="mt-8">
+          <StudyPanel course={course} plannedHours={hours} />
         </div>
       </section>
 

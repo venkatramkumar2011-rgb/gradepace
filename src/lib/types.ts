@@ -51,10 +51,29 @@ export interface Course {
   source?: CourseSource;
 }
 
+/** One stretch of studying for a class, from the timer or added by hand. */
+export interface StudySession {
+  id: string;
+  courseId: string;
+  /** ISO timestamp. */
+  startedAt: string;
+  minutes: number;
+}
+
+/** A study timer that is running right now. Saved, so it survives a reload or a switch of device. */
+export interface ActiveTimer {
+  courseId: string;
+  /** ISO timestamp. */
+  startedAt: string;
+}
+
 export interface AppState {
   version: 1;
   weeklyStudyBudget: number;
   courses: Course[];
+  /** Left out when there are none, so older saved data stays valid. */
+  sessions?: StudySession[];
+  timer?: ActiveTimer;
 }
 
 /** Shape returned by /api/parse-syllabus. */

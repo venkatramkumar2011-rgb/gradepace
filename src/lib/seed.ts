@@ -1,4 +1,5 @@
-import type { AppState, Assignment, Course } from "./types.ts";
+import { startOfWeek } from "./study.ts";
+import type { AppState, Assignment, Course, StudySession } from "./types.ts";
 
 export const DEFAULT_BUDGET = 15;
 
@@ -77,5 +78,14 @@ export function createSeedState(now: Date): AppState {
     ],
   };
 
-  return { version: 1, weeklyStudyBudget: DEFAULT_BUDGET, courses: [orgo, psych] };
+  // A little studying already done this week, so the demo shows studied vs. planned.
+  const weekStart = startOfWeek(now).getTime();
+  const ago = (hours: number) => new Date(Math.max(weekStart, now.getTime() - hours * 3_600_000)).toISOString();
+  const sessions: StudySession[] = [
+    { id: "seed-s1", courseId: "seed-orgo", startedAt: ago(30), minutes: 90 },
+    { id: "seed-s2", courseId: "seed-psych", startedAt: ago(26), minutes: 45 },
+    { id: "seed-s3", courseId: "seed-orgo", startedAt: ago(5), minutes: 60 },
+  ];
+
+  return { version: 1, weeklyStudyBudget: DEFAULT_BUDGET, courses: [orgo, psych], sessions };
 }

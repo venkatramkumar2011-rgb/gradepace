@@ -139,8 +139,8 @@ textarea {
   transform: scale(0.97);
 }
 
-/* Height-animated disclosure: wrap content in .collapse > div. */
-.collapse {
+/* Height-animated disclosure: wrap content in .disclosure > div. */
+.disclosure {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -148,11 +148,11 @@ textarea {
     grid-template-rows 240ms var(--ease-out),
     opacity 200ms ease;
 }
-.collapse > * {
+.disclosure > * {
   min-height: 0;
   overflow: hidden;
 }
-.collapse[data-open="true"] {
+.disclosure[data-open="true"] {
   grid-template-rows: 1fr;
   opacity: 1;
 }
@@ -243,7 +243,7 @@ input[type="range"].budget::-moz-range-thumb {
 @media (prefers-reduced-motion: reduce) {
   .sheet-in, .pop-in { animation: scrim-in 150ms ease-out; }
   .press:active:not(:disabled) { transform: none; }
-  .collapse { transition: opacity 150ms ease; }
+  .disclosure { transition: opacity 150ms ease; }
 }
 
 /* Loading-stuck hint: hidden, then shown after 8s by CSS alone (no JS needed). */
@@ -400,3 +400,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .dial-pivot, .dial-fill, .dial-tick { transition: none; }
 }
+
+/* Study timer: the dock rises in; the live dot breathes while it runs. */
+@keyframes dock-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
+.dock-in { animation: dock-in 280ms var(--ease-out) both; }
+@keyframes timer-ping {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+.timer-ping { animation: timer-ping 1.6s var(--ease-out) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .dock-in { animation: dock-in-fade 200ms ease both; }
+  .timer-ping { animation: none; opacity: 0; }
+}
+@keyframes dock-in-fade { from { opacity: 0; } }

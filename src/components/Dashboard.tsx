@@ -21,6 +21,7 @@ import { ImportSyllabusModal } from "./ImportSyllabusModal";
 import { NotificationsModal } from "./NotificationsModal";
 import { PasteGradesModal } from "./PasteGradesModal";
 import { NavBar } from "./NavBar";
+import { TimerDock } from "./StudyTimer";
 import { CourseScreen } from "./screens/CourseScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import type { ModalState, ScreenProps } from "./screens/types";
@@ -150,6 +151,7 @@ export function Dashboard() {
       {hydrated && state.courses.length > 0 && (
         <NavBar route={route} navigate={navigate} lastCourseId={lastCourseId} />
       )}
+      {hydrated && <TimerDock onOpenCourse={(courseId) => navigate({ screen: "course", courseId })} />}
 
       {modal.kind === "import" && <ImportSyllabusModal onClose={close} />}
       {modal.kind === "canvas" && <CanvasImportModal onClose={close} />}
