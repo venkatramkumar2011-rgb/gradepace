@@ -220,7 +220,7 @@ export function CanvasAutoSync({
           </button>
         ) : !enabled ? (
           <button type="button" onClick={onReconnect} className="rounded-md px-2 py-1 hover:bg-line-soft">
-            Canvas auto-update is off · <span className="font-medium text-accent">Turn on</span>
+            Canvas auto-update is off · <span className="font-medium text-accent-ink">Turn on</span>
           </button>
         ) : (
           <>
@@ -255,7 +255,7 @@ export function CanvasAutoSync({
           onClick={onAlerts}
           className={cx(
             "flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-line-soft",
-            alertsOn && "text-accent",
+            alertsOn && "text-accent-ink",
           )}
         >
           {alertsOn ? <BellRing className="size-3.5" /> : <Bell className="size-3.5" />}
@@ -265,10 +265,10 @@ export function CanvasAutoSync({
       {changes && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-2xl border border-line bg-card p-4 shadow-lg sm:inset-x-auto sm:right-6"
+          className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 pop-in mx-auto max-w-md rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-6"
         >
           <div className="flex items-start gap-3">
-            <Bell className="mt-0.5 size-4 shrink-0 text-accent" />
+            <Bell className="mt-0.5 size-4 shrink-0 text-accent-ink" />
             <div className="min-w-0 flex-1 text-sm">
               {changes.length === 0 ? (
                 <p className="font-medium">Up to date. Nothing new on Canvas.</p>

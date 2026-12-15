@@ -127,7 +127,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
               </label>
               <button
                 type="button"
-                className="text-xs font-medium text-accent hover:underline"
+                className="text-xs font-medium text-accent-ink hover:underline"
                 onClick={() => setText(SAMPLE)}
               >
                 Use a sample syllabus
@@ -161,7 +161,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
           >
             {file ? (
               <div className="flex min-w-0 items-center gap-2 text-sm">
-                <FileText className="size-4 shrink-0 text-accent" />
+                <FileText className="size-4 shrink-0 text-accent-ink" />
                 <span className="truncate font-medium">{file.name}</span>
                 <span className="shrink-0 text-ink-faint">{Math.max(1, Math.round(file.size / 1024))} KB</span>
                 <IconButton label="Remove file" onClick={() => setFile(null)}>
@@ -253,7 +253,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
         <div
           className={cx(
             "flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm",
-            preview.source === "ai" ? "bg-accent-soft text-accent-strong" : "bg-warn-soft text-warn",
+            preview.source === "ai" ? "bg-accent-soft text-accent-ink" : "bg-warn-soft text-warn",
           )}
         >
           {preview.source === "ai" ? (
@@ -279,7 +279,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
               type="number" min={1} max={110} step="any"
             />
           </Field>
-          <Field label="Difficulty (1–5)">
+          <Field label="Difficulty (1 to 5)">
             <DifficultyPicker value={preview.difficulty} onChange={(n) => patch({ difficulty: n })} />
           </Field>
         </div>

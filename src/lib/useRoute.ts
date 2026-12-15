@@ -1,0 +1,49 @@
+"use client";
+
+import { useCallback, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
+import { parseRoute, routeToHash, type Route } from "./route";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+
+type ViewTransition = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
+type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => ViewTransition };
+
+/** The current screen and a navigate function that animates between screens. */
+export function useRoute(): [Route, (r: Route) => void] {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "");
+  const route = parseRoute(hash);
+
+  const navigate = useCallback((r: Route) => {
+    const next = routeToHash(r);
+    if (next === window.location.hash || (next === "#/" && !window.location.hash)) return;
+    const go = () =>
+      flushSync(() => {
+        history.pushState(null, "", next);
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        window.scrollTo({ top: 0 });
+      });
+    const doc = document as ViewTransitionDoc;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Only animate between screens; switching course on the dial animates the dial itself.
+    const sameScreen = parseRoute(window.location.hash).screen === r.screen;
+    if (doc.startViewTransition && !reduce && !sameScreen) {
+      // A transition can be skipped (e.g. the window resizes mid-way); the navigation still happens.
+      const t = doc.startViewTransition(go);
+      const ignore = () => {};
+      t.ready.catch(ignore);
+      t.finished.catch(ignore);
+      t.updateCallbackDone.catch(ignore);
+    }
+    else go();
+  }, []);
+
+  return [route, navigate];
+}

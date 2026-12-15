@@ -4,7 +4,7 @@ export type ThemePreference = "system" | "light" | "dark";
 export const THEME_STORAGE_KEY = "gradepace-theme";
 
 /** Browser-bar / status-bar colour for each theme (matches --paper). */
-export const THEME_COLORS = { light: "#f6f4ee", dark: "#121718" } as const;
+export const THEME_COLORS = { light: "#eef2ec", dark: "#0a201b" } as const;
 
 /**
  * Runs inline in <head> before the page paints, so a dark-mode user never
