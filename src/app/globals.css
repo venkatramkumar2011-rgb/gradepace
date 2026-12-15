@@ -29,6 +29,7 @@
   --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
+  --color-track: var(--track-color);
 }
 
 :root {
@@ -40,7 +41,9 @@
   --line-soft: #e4ebe5;
   --ink: #0f2a24;
   --ink-soft: #46605a;
-  --ink-faint: #5f746e;
+  --ink-faint: #55695f; /* 5.2:1 on paper */
+  --track-color: #768d84; /* unfilled bars and slider tracks, 3:1+ */
+  --focus: #b93d0a; /* 5:1 on paper; plain accent was 2.5:1 */
   --accent: #ff6a2b;
   --accent-strong: #ff8148;
   --accent-soft: #ffe6da;
@@ -72,6 +75,8 @@
   --ink: #eef3e6;
   --ink-soft: #a7bcb2;
   --ink-faint: #7e978c;
+  --track-color: #55806f;
+  --focus: #ff6a2b;
   --accent: #ff6a2b;
   --accent-strong: #ff8550;
   --accent-soft: #3b1e10;
@@ -110,7 +115,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -211,7 +216,7 @@ input[type="range"].budget {
   --track: linear-gradient(
     to right,
     var(--color-accent) calc(11px + (100% - 22px) * var(--p, 0.5)),
-    var(--color-line) calc(11px + (100% - 22px) * var(--p, 0.5))
+    var(--color-track) calc(11px + (100% - 22px) * var(--p, 0.5))
   );
 }
 input[type="range"].budget::-webkit-slider-runnable-track {

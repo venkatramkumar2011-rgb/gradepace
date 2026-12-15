@@ -1,11 +1,11 @@
 "use client";
 
-import { Play, Plus, Square, Trash2, X } from "lucide-react";
+import { ChevronDown, Play, Plus, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store";
 import { formatElapsed, formatHours, sessionsThisWeek, studiedMinutesThisWeek } from "@/lib/study";
 import type { Course } from "@/lib/types";
-import { Button, IconButton, cx, inputClass } from "./ui";
+import { Button, Collapse, IconButton, cx, inputClass } from "./ui";
 
 /** Current time, ticking once a second while `active`. */
 function useNow(active: boolean): number {
@@ -133,7 +133,7 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
 export function StudyBar({ studied, planned, className }: { studied: number; planned: number; className?: string }) {
   const share = planned > 0 ? Math.min(1, studied / (planned * 60)) : studied > 0 ? 1 : 0;
   return (
-    <span className={cx("block h-1.5 overflow-hidden rounded-full bg-line", className)}>
+    <span className={cx("block h-1.5 overflow-hidden rounded-full bg-track", className)}>
       <span
         className="block h-full rounded-full bg-accent transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
         style={{ width: `${share * 100}%` }}
@@ -150,6 +150,23 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
   const otherRunning = Boolean(store.state.timer) && !running;
   const now = useNow(running);
   const [adding, setAdding] = useState(false);
+  const [showLog, setShowLog] = useState(false);
+  const count = useMemo(
+    () => sessionsThisWeek(store.state.sessions ?? [], new Date()).filter((x) => x.courseId === course.id).length,
+    [store.state.sessions, course.id],
+  );
+  const addTime = adding ? (
+    <AddTime courseId={course.id} onDone={() => setAdding(false)} />
+  ) : (
+    <button
+      type="button"
+      onClick={() => setAdding(true)}
+      className="mt-3 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
+    >
+      <Plus className="size-3.5" />
+      Add time by hand
+    </button>
+  );
 
   return (
     <div className="rounded-2xl bg-card p-5 ring-1 ring-line">
@@ -185,19 +202,27 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
         <p className="mt-3 text-[13px] text-ink-faint">Starting here stops and logs the timer that&apos;s running.</p>
       )}
 
-      <SessionList courseId={course.id} />
-
-      {adding ? (
-        <AddTime courseId={course.id} onDone={() => setAdding(false)} />
+      {count === 0 ? (
+        addTime
       ) : (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="mt-3 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
-        >
-          <Plus className="size-3.5" />
-          Add time by hand
-        </button>
+        <>
+          {/* The log folds into one line; open it to fix or add a session. */}
+          <button
+            type="button"
+            aria-expanded={showLog}
+            onClick={() => setShowLog((v) => !v)}
+            className="mt-4 flex w-full items-center justify-between border-t border-line-soft pt-3 text-left text-sm text-ink-soft hover:text-ink"
+          >
+            <span>
+              <span className="tabular font-medium text-ink">{count}</span> {count === 1 ? "session" : "sessions"} this week
+            </span>
+            <ChevronDown className={cx("size-4 text-ink-faint transition-transform duration-200", showLog && "rotate-180")} />
+          </button>
+          <Collapse open={showLog}>
+            <SessionList courseId={course.id} />
+            {addTime}
+          </Collapse>
+        </>
       )}
     </div>
   );

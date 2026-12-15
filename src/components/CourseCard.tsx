@@ -98,7 +98,7 @@ export function Runway({ req }: { req: TargetRequirements }) {
   const glide = "transition-[width,left] duration-500 [transition-timing-function:var(--ease-out)]";
   return (
     <div>
-      <div className="relative h-1.5 rounded-full bg-line-soft">
+      <div className="relative h-1.5 rounded-full bg-track">
         <div
           className={cx("absolute inset-y-0 left-0 rounded-full bg-accent/20", glide)}
           style={{ width: `${max}%` }}
@@ -256,9 +256,8 @@ export function WhatIfPanel({
           />
         ))}
       </div>
-      <p className="mt-2 text-xs text-ink-faint">
-        Just a preview. Nothing is saved. Categories with nothing listed yet are assumed to match
-        &ldquo;Everything left&rdquo;.
+      <p className="mt-2 max-w-[60ch] text-xs text-ink-faint">
+        Just a preview, nothing is saved. Unlisted work counts as &ldquo;Everything left&rdquo;.
       </p>
     </div>
   );

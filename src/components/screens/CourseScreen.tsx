@@ -52,21 +52,19 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
 
       <section className="rise mx-auto mt-6 max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
         <ClassGlowCard key={course.id} hue={classHue(Math.max(0, courses.findIndex((c) => c.id === course.id)))}>
-        <div className="flex items-center justify-between gap-4 p-5 sm:p-6">
-          <p className="text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
-          <div className="flex shrink-0 items-center gap-2">
-            <IconButton label="Edit course" onClick={() => p.openModal({ kind: "course", course })}>
+        <div className="p-5 sm:p-6">
+          <p className="max-w-[60ch] text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
+          <div className="mt-4 flex items-center gap-2">
+            <Button variant="primary" onClick={logNext}>
+              {items[0] ? <PenLine className="size-4" /> : <Plus className="size-4" />}
+              {items[0] ? "Log a grade" : "Add an assignment"}
+            </Button>
+            {items[0] && <span className="min-w-0 truncate text-sm text-ink-faint">for {items[0].assignment.title}</span>}
+            <IconButton label="Edit course" className="ml-auto" onClick={() => p.openModal({ kind: "course", course })}>
               <Settings2 className="size-4" />
             </IconButton>
-            <button
-              type="button"
-              onClick={logNext}
-              aria-label={items[0] ? `Log a grade for ${items[0].assignment.title}` : "Add an assignment"}
-              className="press flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-[var(--glow)] transition-[background-color] hover:bg-accent-strong"
-            >
-              <PenLine className="size-5" strokeWidth={2.2} />
-            </button>
           </div>
+          {course.source?.kind === "canvas" && <p className="mt-3 text-xs text-ink-faint">Synced from Canvas</p>}
         </div>
         </ClassGlowCard>
       </section>

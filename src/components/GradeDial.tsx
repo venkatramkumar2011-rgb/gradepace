@@ -64,7 +64,7 @@ export function GradeDial({
         <path d={arcPath(CX, CY, R_RING, -90, 90)} fill="none" className="stroke-line" strokeWidth={1} />
         <circle cx={CX} cy={CY - R_RING} r={4.5} className="fill-ink" />
         {/* Grade track, current grade, target tick. */}
-        <path d={arcPath(CX, CY, R_GRADE, -90, 90)} fill="none" className="stroke-line-soft" strokeWidth={14} strokeLinecap="round" />
+        <path d={arcPath(CX, CY, R_GRADE, -90, 90)} fill="none" className="stroke-track" strokeWidth={14} strokeLinecap="round" />
         <path
           d={arcPath(CX, CY, R_GRADE, -90, 90)}
           fill="none"

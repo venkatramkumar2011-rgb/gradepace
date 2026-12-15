@@ -25,12 +25,12 @@ export function WeekScreen(p: ScreenProps) {
   return (
     <div className="pt-4 sm:pt-10">
       <section className="relative">
-        <Blob className="-right-24 -top-28 size-[340px] sm:-right-10 sm:-top-24 sm:size-[460px]" />
+        <Blob className="-right-28 -top-6 size-[260px] [--blob-opacity:0.7] sm:-right-10 sm:-top-16 sm:size-[420px] sm:[--blob-opacity:0.9]" />
         <div className="rise relative">
           <h1 className="text-[48px] font-semibold leading-[1] tracking-[-0.05em] sm:text-[84px]">
             This <span className="display-em">week</span>
           </h1>
-          <p className="mt-4 text-lg text-ink-soft sm:text-xl">
+          <p className="mt-4 max-w-[46ch] text-pretty text-lg text-ink-soft sm:text-xl">
             <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
             planned, heaviest first.{" "}
             <span className="tabular font-semibold text-ink">{formatHours(totalStudied)} hrs</span> studied so far.
