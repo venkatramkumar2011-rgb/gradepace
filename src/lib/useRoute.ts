@@ -17,18 +17,22 @@ type ViewTransition = { ready: Promise<void>; finished: Promise<void>; updateCal
 type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => ViewTransition };
 
 /** The current screen and a navigate function that animates between screens. */
-export function useRoute(): [Route, (r: Route) => void] {
+export type Navigate = (r: Route, opts?: { replace?: boolean }) => void;
+
+export function useRoute(): [Route, Navigate] {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "");
   const route = parseRoute(hash);
 
-  const navigate = useCallback((r: Route) => {
+  const navigate = useCallback<Navigate>((r, opts) => {
     const next = routeToHash(r);
     if (next === window.location.hash || (next === "#/" && !window.location.hash)) return;
     const go = () =>
       flushSync(() => {
-        history.pushState(null, "", next);
+        // Swiping between classes replaces the entry, so Back returns to where you came from.
+        if (opts?.replace) history.replaceState(null, "", next);
+        else history.pushState(null, "", next);
         window.dispatchEvent(new HashChangeEvent("hashchange"));
-        window.scrollTo({ top: 0 });
+        if (!opts?.replace) window.scrollTo({ top: 0 });
       });
     const doc = document as ViewTransitionDoc;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

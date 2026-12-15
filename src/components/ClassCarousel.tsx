@@ -1,0 +1,185 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { cardAlt, cardSignature, drawClassCards, type ClassCardData } from "@/lib/classCards";
+import FlexCarousel from "./FlexCarousel";
+import { IconButton } from "./ui";
+
+type Mode = "glass" | "plain";
+
+const CARD_HEIGHT = 0.78;
+const REACH = 0.42;
+
+/** The glass needs WebGL2; people who asked for less motion get the plain strip. */
+function pickMode(count: number): Mode {
+  if (count < 2) return "plain";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "plain";
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gl ? "glass" : "plain";
+  } catch {
+    return "plain";
+  }
+}
+
+/**
+ * Every class as a card you swipe through. The middle card bends through a
+ * liquid glass lens (FlexCarousel); swiping changes which class the screen shows.
+ */
+export function ClassCarousel({
+  cards, selectedId, onSelect,
+}: {
+  cards: ClassCardData[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  const index = Math.max(0, cards.findIndex((c) => c.id === selectedId));
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [srcs, setSrcs] = useState<string[] | null>(null);
+  const signature = cardSignature(cards);
+
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser check can only run after mount
+  useEffect(() => setMode(pickMode(cards.length)), [cards.length]);
+
+  useEffect(() => {
+    let urls: string[] = [];
+    let live = true;
+    drawClassCards(cards).then((u) => {
+      urls = u;
+      if (live) setSrcs(u);
+      else u.forEach((x) => URL.revokeObjectURL(x));
+    });
+    return () => {
+      live = false;
+      urls.forEach((x) => URL.revokeObjectURL(x));
+    };
+    // Redraw only when something drawn on a card changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
+
+  // Size the glass lens from the strip's real size: the middle card sits just
+  // inside its sharp zone, so the bend and rainbow edges start right past it.
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [lens, setLens] = useState(1.6);
+  useEffect(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const fit = () => {
+      const cardH = CARD_HEIGHT * el.clientHeight;
+      const halfDiag = 0.5 * Math.hypot(cardH * (240 / 312), cardH);
+      const radius = (halfDiag + 12) / (1 - REACH);
+      setLens(Math.min(1.8, Math.max(0.9, (2 * radius) / Math.max(1, el.clientWidth))));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const step = (d: number) => onSelect(cards[(index + d + cards.length) % cards.length].id);
+  const ready = mode && srcs && srcs.length === cards.length;
+
+  return (
+    <div>
+      <div ref={stripRef} className="relative mx-auto h-[360px] max-w-3xl sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+        {!ready ? (
+          <div className="absolute inset-y-[11%] left-1/2 aspect-[240/312] -translate-x-1/2 animate-pulse rounded-[26px] bg-line-soft" />
+        ) : mode === "glass" ? (
+          <FlexCarousel
+            items={cards.map((c, i) => ({ src: srcs[i], alt: cardAlt(c), title: c.name }))}
+            index={index}
+            onChange={(i) => { if (cards[i] && cards[i].id !== selectedId) onSelect(cards[i].id); }}
+            preset="liquid"
+            intro="fade"
+            cardHeight={CARD_HEIGHT}
+            lensWidth={lens}
+            lensHeight={lens}
+            tilt={0}
+            bend={0.55}
+            reach={REACH}
+            dispersion={0.9}
+            liquid={0.85}
+            gap={16}
+            radius={26}
+            squeeze={0.28}
+            captions={false}
+            captureWheel={false}
+            focusOnClick
+            ariaLabel="Your classes. Use the arrow keys to switch."
+          />
+        ) : (
+          <PlainStrip srcs={srcs} cards={cards} index={index} onSelect={onSelect} />
+        )}
+      </div>
+
+      {cards.length > 1 && (
+        <div className="mt-3 flex items-center justify-center gap-3">
+          <IconButton label="Previous class" onClick={() => step(-1)}>
+            <ChevronLeft className="size-4" />
+          </IconButton>
+          <span className="tabular min-w-14 text-center text-sm text-ink-faint" aria-live="polite">
+            {index + 1} of {cards.length}
+          </span>
+          <IconButton label="Next class" onClick={() => step(1)}>
+            <ChevronRight className="size-4" />
+          </IconButton>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** No glass: a plain sideways scroll that snaps to each card. */
+function PlainStrip({
+  srcs, cards, index, onSelect,
+}: {
+  srcs: string[];
+  cards: ClassCardData[];
+  index: number;
+  onSelect: (id: string) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const settle = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const el = ref.current?.children[index] as HTMLElement | undefined;
+    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+  }, [index]);
+
+  const onScroll = () => {
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      const box = ref.current;
+      if (!box) return;
+      const mid = box.scrollLeft + box.clientWidth / 2;
+      let best = 0;
+      [...box.children].forEach((ch, i) => {
+        const c = ch as HTMLElement;
+        const best0 = box.children[best] as HTMLElement;
+        if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(best0.offsetLeft + best0.offsetWidth / 2 - mid)) best = i;
+      });
+      if (best !== index) onSelect(cards[best].id);
+    }, 120);
+  };
+
+  return (
+    <div
+      ref={ref}
+      onScroll={onScroll}
+      className="flex h-full snap-x snap-mandatory gap-4 overflow-x-auto px-[calc(50%-min(39vw,170px))] py-[2%] [scrollbar-width:none]"
+    >
+      {cards.map((c, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- generated object URLs, not optimisable
+        <img
+          key={c.id}
+          src={srcs[i]}
+          alt={cardAlt(c)}
+          className="h-full w-auto shrink-0 snap-center rounded-[26px]"
+          draggable={false}
+        />
+      ))}
+    </div>
+  );
+}

@@ -1,7 +1,7 @@
 import type {
   StudyPlan, TargetRequirements, UpcomingWeight, calculateOverallSummary,
 } from "@/lib/gradeEngine";
-import type { Route } from "@/lib/route";
+import type { Navigate } from "@/lib/useRoute";
 import type { Assignment, Course } from "@/lib/types";
 import type { MenuItem } from "../ui";
 
@@ -26,5 +26,5 @@ export interface ScreenProps {
   setBudget: (hours: number) => void;
   addItems: MenuItem[];
   openModal: (m: ModalState) => void;
-  navigate: (r: Route) => void;
+  navigate: Navigate;
 }

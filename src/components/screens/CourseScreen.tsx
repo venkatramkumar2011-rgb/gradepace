@@ -3,20 +3,20 @@
 import { ChevronDown, FlaskConical, PenLine, Plus, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Course } from "@/lib/types";
-import { GradedList, Runway, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
-import { GradeDial } from "../GradeDial";
-import { StudyPanel, useStudied } from "../StudyTimer";
-import { Button, Collapse, IconButton, StatusBadge, cx, formatPct } from "../ui";
-import { formatHours } from "@/lib/study";
+import { classHue } from "@/lib/classCards";
+import { ClassCarousel } from "../ClassCarousel";
+import { ClassGlowCard } from "../ClassGlowCard";
+import { GradedList, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
+import { StudyPanel } from "../StudyTimer";
+import { Button, Collapse, IconButton, cx } from "../ui";
 import type { ScreenProps } from "./types";
 
-/** One class at a time, around the grade dial. Swing the dial to switch classes. */
+/** One class at a time. Swipe the glass carousel of class cards to switch classes. */
 export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: string) => void }) {
   const { course, courses, requirements, upcoming, plan, onSeen } = p;
   const req = requirements.get(course.id)!;
   const items = upcoming.get(course.id) ?? [];
   const hours = plan.allocations.find((a) => a.courseId === course.id)?.hours ?? 0;
-  const studied = useStudied().get(course.id) ?? 0;
   const [whatIf, setWhatIf] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [showGraded, setShowGraded] = useState(false);
@@ -25,14 +25,14 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
 
   useEffect(() => onSeen(course.id), [course.id, onSeen]);
 
-  // Switching class on the dial keeps you on this screen; reset the per-class panels.
+  // Switching class on the carousel keeps you on this screen; reset the per-class panels.
   const select = (id: string) => {
     if (id === course.id) return;
     setWhatIf(false);
     setShowAll(false);
     setShowGraded(false);
     setLogTarget(null);
-    p.navigate({ screen: "course", courseId: id });
+    p.navigate({ screen: "course", courseId: id }, { replace: true });
   };
 
   const logNext = () => {
@@ -42,40 +42,19 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
     requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
 
+  const cards = courses.map((c, i) => ({ id: c.id, name: c.name, hue: classHue(i), req: requirements.get(c.id)! }));
   const shown = showAll ? items : items.slice(0, 3);
   const graded = course.assignments.filter((a) => a.status === "completed").length;
 
   return (
     <div className="pt-2 sm:pt-6">
-      {/* The dial stage: Piemaker's layout, name and numbers up top, the dial rising from the bottom edge. */}
-      <section className="relative overflow-hidden rounded-[28px] bg-card px-5 pt-5 ring-1 ring-line sm:px-8 sm:pt-7">
-        <div className="relative z-10 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <StatusBadge status={req.status} />
-              {course.source?.kind === "canvas" && <span className="text-xs text-ink-faint">from Canvas</span>}
-            </div>
-            <h1 className="mt-2 text-balance text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[44px]">
-              {course.name}
-            </h1>
-            <dl className="tabular mt-3 flex gap-6 text-sm">
-              <div>
-                <dt className="text-ink-faint">Now</dt>
-                <dd className="text-lg font-semibold">{formatPct(req.currentGrade)}</dd>
-              </div>
-              <div>
-                <dt className="text-ink-faint">Target</dt>
-                <dd className="text-lg font-semibold">{formatPct(req.targetGrade)}</dd>
-              </div>
-              <div>
-                <dt className="text-ink-faint">This week</dt>
-                <dd className="whitespace-nowrap text-lg font-semibold">
-                  {formatHours(studied)}<span className="text-ink-faint">/{hours}</span> hrs
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-3">
+      <ClassCarousel cards={cards} selectedId={course.id} onSelect={select} />
+
+      <section className="rise mx-auto mt-6 max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
+        <ClassGlowCard key={course.id} hue={classHue(Math.max(0, courses.findIndex((c) => c.id === course.id)))}>
+        <div className="flex items-center justify-between gap-4 p-5 sm:p-6">
+          <p className="text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
+          <div className="flex shrink-0 items-center gap-2">
             <IconButton label="Edit course" onClick={() => p.openModal({ kind: "course", course })}>
               <Settings2 className="size-4" />
             </IconButton>
@@ -83,36 +62,16 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
               type="button"
               onClick={logNext}
               aria-label={items[0] ? `Log a grade for ${items[0].assignment.title}` : "Add an assignment"}
-              className="press flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-[var(--glow)] transition-[background-color] hover:bg-accent-strong sm:size-16"
+              className="press flex size-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-[var(--glow)] transition-[background-color] hover:bg-accent-strong"
             >
               <PenLine className="size-5" strokeWidth={2.2} />
             </button>
           </div>
         </div>
-
-        <div className="relative mt-6 sm:-mt-6">
-          <GradeDial
-            courses={courses.map((c) => ({ id: c.id, name: c.name }))}
-            selectedId={course.id}
-            current={req.currentGrade}
-            target={req.targetGrade}
-            needed={req.requiredAverage}
-            onSelect={select}
-          />
-        </div>
+        </ClassGlowCard>
       </section>
 
-      <section className="rise mx-auto mt-8 max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
-        <p className="text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
-        <div className="mt-5">
-          <Runway req={req} />
-        </div>
-        <div className="mt-8">
-          <StudyPanel course={course} plannedHours={hours} />
-        </div>
-      </section>
-
-      <section className="mx-auto mt-10 max-w-3xl">
+      <section className="mx-auto mt-8 max-w-3xl">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="text-[22px] font-semibold tracking-[-0.03em]">
             Up next <span className="tabular text-ink-faint">{items.length}</span>
@@ -166,6 +125,10 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
             {showAll ? "Show less" : `Show ${items.length - 3} more`}
           </button>
         )}
+
+        <div className="mt-8">
+          <StudyPanel course={course} plannedHours={hours} />
+        </div>
 
         <div className="mt-8 border-t border-line pt-4">
           <button
