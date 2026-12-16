@@ -19,6 +19,12 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
 
 ## Ideas
 
-- [ ] Calendar sync: due dates into Google or Apple Calendar.
+- [ ] **A full, customizable calendar inside GradePace** (Krishav's pick for the next big feature):
+  - Month, week and day views, with every assignment, test and study session on it.
+  - Color-coded by class, with your own colors.
+  - Add your own events too (practices, work, plans), not just schoolwork, so study time is planned around real life.
+  - Drag things to move them; tap a day to see what's due and the grade each one is worth.
+  - Study sessions from "This week" placed on it, rearrangeable.
+  - Sync both ways with Google and Apple Calendar.
 - [ ] A small celebration when every assignment in a week is done.
 - [ ] Optional "Smart scan" with AI (`src/app/api/scan-grades`, already built) only as a fallback when on-device reading fails, or as a paid extra. It costs per scan, so not for everyone by default.
