@@ -411,6 +411,9 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
             <Plus className="size-3.5" />
             Add assignment
           </Button>
+          {namedCategories.length === 0 && (
+            <p className="mt-1 text-xs text-ink-faint">Name a grade category above first.</p>
+          )}
         </div>
       </div>
     </Modal>

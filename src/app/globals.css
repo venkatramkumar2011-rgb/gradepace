@@ -20,6 +20,7 @@
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-mark: var(--accent-mark);
   --color-on-accent: var(--on-accent);
   --color-scrim: var(--scrim);
 
@@ -49,6 +50,7 @@
   --accent-strong: #f0804f;
   --accent-soft: #fbe2d3;
   --accent-ink: #a9451a; /* tangerine dark enough for text, 5.1:1 */
+  --accent-mark: #d0602f; /* tangerine for bars, arcs and big numerals, 3.4:1 */
   --on-accent: #3a1606;
   --scrim: rgb(8 30 44 / 0.4);
   --ok: #17704a;
@@ -83,6 +85,7 @@
   --accent-strong: #f7aa88;
   --accent-soft: #3d2519;
   --accent-ink: #f3946b;
+  --accent-mark: #f3946b;
   --on-accent: #2a0f03;
   --scrim: rgb(3 12 18 / 0.7);
   --ok: #6fd3a0;

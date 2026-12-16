@@ -8,6 +8,7 @@ import { createSeedState, DEFAULT_BUDGET } from "./seed";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
 import { finishTimer } from "./study";
+import { gradeReaction, type GradeReaction } from "./insights";
 import type { ActiveTimer, AppState, Assignment, CanvasCourseData, Course } from "./types";
 
 
@@ -33,6 +34,9 @@ interface Store {
   updateAssignment(courseId: string, id: string, patch: Partial<AssignmentDraft>): void;
   deleteAssignment(courseId: string, id: string): void;
   logGrade(courseId: string, id: string, earned: number, possible?: number): void;
+  /** What the last grade logged in this visit did to its class, until dismissed. */
+  lastGrade: GradeReaction | null;
+  dismissGrade(): void;
   /** Create a course from Canvas, or update the one already linked to it. */
   syncCanvasCourse(baseUrl: string, data: CanvasCourseData): CanvasSyncChanges;
   /** Starts a study timer for a class. A timer already running for another class is saved first. */
@@ -68,6 +72,7 @@ export function StoreProvider({
 }) {
   const [state, setState] = useState<AppState>(EMPTY);
   const [hydrated, setHydrated] = useState(false);
+  const [lastGrade, setLastGrade] = useState<GradeReaction | null>(null);
   const [now, setNow] = useState<Date>(() => new Date(0));
   const loaded = useRef(false);
   const stateRef = useRef(state);
@@ -159,7 +164,11 @@ export function StoreProvider({
           ...c,
           assignments: c.assignments.filter((a) => a.id !== id),
         })),
-      logGrade: (courseId, id, earned, possible) =>
+      lastGrade,
+      dismissGrade: () => setLastGrade(null),
+      logGrade: (courseId, id, earned, possible) => {
+        const course = stateRef.current.courses.find((c) => c.id === courseId);
+        setLastGrade(course ? gradeReaction(course, id, earned, possible) : null);
         mapCourse(courseId, (c) => ({
           ...c,
           assignments: c.assignments.map((a) =>
@@ -172,7 +181,8 @@ export function StoreProvider({
                 }
               : a,
           ),
-        })),
+        }));
+      },
       syncCanvasCourse: (baseUrl, data) => {
         const linkedTo = (c: Course) =>
           c.source?.kind === "canvas" && c.source.baseUrl === baseUrl && c.source.courseId === data.id;
@@ -225,7 +235,7 @@ export function StoreProvider({
       },
       restore: (next) => setState(next),
     }),
-    [hydrated, state, now, mapCourse],
+    [hydrated, state, now, mapCourse, lastGrade],
   );
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

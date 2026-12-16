@@ -66,8 +66,8 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
       {timer && course ? (
         <div className="dock-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-full bg-ink py-2 pl-4 pr-2 text-paper shadow-[0_12px_32px_-12px_rgb(9_30_26/0.55)]">
           <span className="relative flex size-2.5 shrink-0" aria-hidden>
-            <span className="timer-ping absolute inset-0 rounded-full bg-accent" />
-            <span className="relative size-2.5 rounded-full bg-accent" />
+            <span className="timer-ping absolute inset-0 rounded-full bg-accent-mark" />
+            <span className="relative size-2.5 rounded-full bg-accent-mark" />
           </span>
           <button
             type="button"
@@ -135,7 +135,7 @@ export function StudyBar({ studied, planned, className }: { studied: number; pla
   return (
     <span className={cx("block h-1.5 overflow-hidden rounded-full bg-track", className)}>
       <span
-        className="block h-full rounded-full bg-accent transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
+        className="block h-full rounded-full bg-accent-mark transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
         style={{ width: `${share * 100}%` }}
       />
     </span>

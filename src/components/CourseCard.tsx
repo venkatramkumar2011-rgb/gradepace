@@ -100,11 +100,11 @@ export function Runway({ req }: { req: TargetRequirements }) {
     <div>
       <div className="relative h-1.5 rounded-full bg-track">
         <div
-          className={cx("absolute inset-y-0 left-0 rounded-full bg-accent/20", glide)}
+          className={cx("absolute inset-y-0 left-0 rounded-full bg-accent-mark/20", glide)}
           style={{ width: `${max}%` }}
         />
         <div
-          className={cx("absolute inset-y-0 left-0 rounded-full bg-accent", glide)}
+          className={cx("absolute inset-y-0 left-0 rounded-full bg-accent-mark", glide)}
           style={{ width: `${earned}%` }}
         />
         <div

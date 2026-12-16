@@ -6,6 +6,7 @@ import type { Course } from "@/lib/types";
 import { classHue } from "@/lib/classCards";
 import { ClassCarousel } from "../ClassCarousel";
 import { ClassGlowCard } from "../ClassGlowCard";
+import { GradeMoment } from "../GradeMoment";
 import { GradedList, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
 import { StudyPanel } from "../StudyTimer";
 import { Button, Collapse, IconButton, cx } from "../ui";
@@ -49,6 +50,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
   return (
     <div className="pt-2 sm:pt-6">
       <ClassCarousel cards={cards} selectedId={course.id} onSelect={select} />
+      <GradeMoment course={course} onSeePlan={() => p.navigate({ screen: "week" })} />
 
       <section className="rise mx-auto mt-6 max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
         <ClassGlowCard key={course.id} hue={classHue(Math.max(0, courses.findIndex((c) => c.id === course.id)))}>

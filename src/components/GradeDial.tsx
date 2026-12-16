@@ -68,7 +68,7 @@ export function GradeDial({
         <path
           d={arcPath(CX, CY, R_GRADE, -90, 90)}
           fill="none"
-          className="stroke-accent dial-fill"
+          className="stroke-accent-mark dial-fill"
           strokeWidth={14}
           strokeLinecap="round"
           pathLength={180}

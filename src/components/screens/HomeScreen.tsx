@@ -1,7 +1,10 @@
 "use client";
 
 import { ArrowUpRight, Plus } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { describeDue } from "@/lib/gradeEngine";
+import { dueAcrossCourses } from "@/lib/insights";
+import { useStore } from "@/lib/store";
 import { percentToGpa } from "@/lib/gradeEngine";
 import { AnimatedNumber, Button, Menu, StatusBadge, cx, formatPct } from "../ui";
 import type { ScreenProps } from "./types";
@@ -64,6 +67,8 @@ export function HomeScreen(p: ScreenProps) {
         </div>
         <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} onOpen={() => p.navigate({ screen: "week" })} />
       </section>
+
+      <DueSoon {...p} />
 
       <section className="mt-12">
         <div className="mb-4 flex items-end justify-between gap-3">
@@ -165,5 +170,60 @@ export function Budget({
         aria-valuetext={`${budget} hours a week`}
       />
     </div>
+  );
+}
+
+/** Everything due in the next two weeks, from every class, in one list. */
+function DueSoon(p: ScreenProps) {
+  const { now } = useStore();
+  const [all, setAll] = useState(false);
+  const items = dueAcrossCourses(p.courses, now);
+  if (items.length === 0) return null;
+  const shown = all ? items : items.slice(0, 5);
+  return (
+    <section className="mt-12">
+      <h2 className="mb-4 text-[26px] font-semibold tracking-[-0.035em]">
+        Coming up <span className="tabular text-ink-faint">{items.length}</span>
+      </h2>
+      <ul className="overflow-hidden rounded-2xl bg-card py-1 ring-1 ring-line">
+        {shown.map((u) => {
+          const d = u.daysUntil as number;
+          return (
+            <li key={u.assignment.id}>
+              <button
+                type="button"
+                onClick={() => p.navigate({ screen: "course", courseId: u.courseId })}
+                className="group grid w-full grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-line-soft/60"
+              >
+                <span
+                  className={cx(
+                    "text-[13px] font-medium first-letter:uppercase",
+                    d < 0 ? "text-bad" : d <= 2 ? "text-warn" : "text-ink-faint",
+                  )}
+                >
+                  {describeDue(d).replace(/^due /, "")}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-medium">{u.assignment.title}</span>
+                  <span className="block truncate text-xs text-ink-faint">{u.courseName}</span>
+                </span>
+                <span className="tabular text-right text-xs text-ink-soft">
+                  {u.weight.toFixed(1)}%<span className="hidden sm:inline"> of grade</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {items.length > 5 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="mt-2 text-sm font-medium text-accent-ink hover:underline"
+        >
+          {all ? "Show less" : `Show ${items.length - 5} more`}
+        </button>
+      )}
+    </section>
   );
 }

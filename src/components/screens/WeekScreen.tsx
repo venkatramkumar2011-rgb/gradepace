@@ -3,6 +3,7 @@
 import { ArrowUpRight, ChevronDown, Play, Square } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { PRIORITY_WEIGHTS, UPCOMING_WINDOW_DAYS } from "@/lib/gradeEngine";
+import { daysLeftInWeek, formatMinutes, todaysBlocks } from "@/lib/insights";
 import { useStore } from "@/lib/store";
 import { formatHours } from "@/lib/study";
 import { Blob } from "../Blob";
@@ -39,6 +40,7 @@ export function WeekScreen(p: ScreenProps) {
         <div className="rise relative mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
           <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} />
         </div>
+        <Today plan={plan} studied={studied} />
       </section>
 
       <ol className="mt-12">
@@ -57,7 +59,7 @@ export function WeekScreen(p: ScreenProps) {
                   aria-hidden
                   className={cx(
                     "tabular w-[2.1ch] text-[44px] font-light leading-none tracking-[-0.05em] transition-colors sm:text-[88px]",
-                    i === 0 ? "text-accent" : "text-ink-faint/60 group-hover:text-ink-faint",
+                    i === 0 ? "text-accent-mark" : "text-ink-faint/60 group-hover:text-ink-faint",
                   )}
                 >
                   {String(i + 1).padStart(2, "0")}
@@ -188,4 +190,57 @@ function reasonSentences(text: string): string {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(". ")
     .concat(".");
+}
+
+/** When to study: today's slice of each class's hours left this week. */
+function Today({ plan, studied }: { plan: ScreenProps["plan"]; studied: Map<string, number> }) {
+  const store = useStore();
+  const timer = store.state.timer;
+  const now = new Date();
+  const blocks = todaysBlocks(plan.allocations, studied, now);
+  const days = daysLeftInWeek(now);
+  const total = blocks.reduce((s, b) => s + b.minutes, 0);
+  const weekday = now.toLocaleDateString(undefined, { weekday: "long" });
+  return (
+    <div className="rise relative mt-3 max-w-md rounded-2xl bg-card px-4 py-4 ring-1 ring-line sm:px-5" style={{ "--i": 2 } as CSSProperties}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[13px] text-ink-soft">Today, {weekday}</h2>
+        <span className="text-[13px] text-ink-faint">
+          {days === 1 ? "last day of the week" : `${days} days left this week`}
+        </span>
+      </div>
+      {blocks.length === 0 ? (
+        <p className="mt-2 text-[15px] text-ink">
+          {plan.totalAllocated > 0 ? "You've studied every planned hour this week. Nice work." : "Nothing planned yet."}
+        </p>
+      ) : (
+        <>
+          <p className="tabular mt-1 text-[28px] font-semibold leading-tight tracking-[-0.035em]">{formatMinutes(total)}</p>
+          <ul className="mt-2 divide-y divide-line-soft">
+            {blocks.map((b) => {
+              const running = timer?.courseId === b.courseId;
+              return (
+                <li key={b.courseId} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{b.courseName}</span>
+                  <span className="tabular shrink-0 text-sm text-ink-soft">{formatMinutes(b.minutes)}</span>
+                  <button
+                    type="button"
+                    aria-label={running ? `Stop timer for ${b.courseName}` : `Start studying ${b.courseName}`}
+                    onClick={() => (running ? store.stopTimer() : store.startTimer(b.courseId))}
+                    className={cx(
+                      "press flex size-9 shrink-0 items-center justify-center rounded-full",
+                      running ? "bg-ink text-paper" : "bg-accent text-on-accent hover:bg-accent-strong",
+                    )}
+                  >
+                    {running ? <Square className="size-3 fill-current" /> : <Play className="size-3 fill-current" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-xs text-ink-faint">Your hours left, spread evenly over the rest of the week.</p>
+        </>
+      )}
+    </div>
+  );
 }
