@@ -11,12 +11,13 @@ const localAddresses = Object.values(networkInterfaces())
 
 // Security headers for every page and API response. The Content Security
 // Policy only allows this site's own scripts, styles, fonts and connections
-// (Next.js needs inline scripts for its page data). Development skips it so
-// live reload keeps working.
+// (Next.js needs inline scripts for its page data; the on-device grade scanner
+// needs WebAssembly, which 'wasm-unsafe-eval' allows without allowing eval).
+// Development skips it so live reload keeps working.
 const isProd = process.env.NODE_ENV === "production";
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",

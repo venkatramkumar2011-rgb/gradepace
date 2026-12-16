@@ -115,3 +115,54 @@ export function matchCourse<T extends { id: string; name: string }>(name: string
   }
   return bestScore >= 0.6 ? best : null;
 }
+
+/** One photo read on the device: its parsed table and how many numbers looked unsure. */
+export interface ScannedPage {
+  parsed: PastedGrades;
+  overallPercent: number | null;
+  unsure: number;
+}
+
+/**
+ * Turns the photos read on the device into classes. Photos of the same class
+ * (the same name, or a later photo with no class name, as when a long list
+ * takes two screenshots) are joined into one.
+ */
+export function classesFromPages(pages: ScannedPage[]): (ScannedClass & { unsure: number })[] {
+  const groups: { name: string; pages: ScannedPage[] }[] = [];
+  pages.forEach((p, i) => {
+    if (p.parsed.assignments.length === 0) return;
+    const name = p.parsed.courseName?.trim();
+    const last = groups[groups.length - 1];
+    const same = name ? groups.find((g) => g.name.toLowerCase() === name.toLowerCase()) : last;
+    if (same) same.pages.push(p);
+    else groups.push({ name: name || `Class from photo ${i + 1}`, pages: [p] });
+  });
+
+  const raw: ScanOutput = {
+    classes: groups.map((g) => {
+      const weights = new Map<string, number | null>();
+      for (const p of g.pages)
+        for (const c of p.parsed.categories)
+          if (!weights.has(c.name) || p.parsed.weightsFound) weights.set(c.name, p.parsed.weightsFound ? c.weight : null);
+      return {
+        courseName: g.name,
+        teacher: null,
+        currentPercent: g.pages.find((p) => p.overallPercent !== null)?.overallPercent ?? null,
+        categories: [...weights].map(([name, weight]) => ({ name, weight })),
+        // Overlapping screenshots show some rows twice: keep each once.
+        assignments: [
+          ...new Map(
+            g.pages
+              .flatMap((p) => p.parsed.assignments)
+              .map((a) => [`${a.title.toLowerCase()}|${a.categoryName.toLowerCase()}|${a.dueDate}`, a] as const),
+          ).values(),
+        ],
+      };
+    }),
+  };
+  return sanitizeScan(raw).map((c, i) => ({
+    ...c,
+    unsure: groups[i].pages.reduce((n, p) => n + p.unsure, 0),
+  }));
+}

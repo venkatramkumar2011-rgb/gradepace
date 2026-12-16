@@ -72,3 +72,17 @@ test("ignores text with no grade rows", () => {
   const r = parsePastedGrades("Welcome to Student Connection\nLog out", now);
   assert.equal(r.assignments.length, 0);
 });
+
+test("ignores a title-only line under a table header (stray text, not an assignment)", () => {
+  const p = parsePastedGrades(
+    "Tests 60%\nLabs 40%\nAssignment\tCategory\tScore\tPossible\nUnit 1 Test\tTests\t41\t50\nLab 1\tLabs\t9\t10\nNY",
+    new Date(2026, 11, 16),
+  );
+  assert.deepEqual(p.assignments.map((a) => a.title), ["Unit 1 Test", "Lab 1"]);
+  assert.equal(p.weightsFound, true);
+});
+
+test("works out points possible misread as 0 from the score and percent", () => {
+  const p = parsePastedGrades("Assignment\tScore\tPossible\t%\nUnit 2 Test\t47\t0\t94.0", new Date(2026, 11, 16));
+  assert.deepEqual(p.assignments.map((a) => [a.pointsEarned, a.pointsPossible]), [[47, 50]]);
+});

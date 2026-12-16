@@ -43,3 +43,6 @@ next-env.d.ts
 
 # phone notification secrets
 notifications.env
+
+# on-device OCR engine, copied from node_modules by scripts/copy-ocr.mjs
+/public/ocr/

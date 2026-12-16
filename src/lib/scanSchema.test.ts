@@ -37,3 +37,39 @@ test("matches a scanned class to an existing course by name", () => {
   assert.equal(matchCourse("Algebra II Honors", courses)?.id, "b");
   assert.equal(matchCourse("Spanish 2", courses), null);
 });
+
+test("joins photos of the same class and names unnamed ones", async () => {
+  const { classesFromPages } = await import("./scanSchema.ts");
+  const page = (courseName: string | null, titles: string[], weights: [string, number][] | null = null) => ({
+    parsed: {
+      courseName,
+      categories: weights ? weights.map(([name, weight]) => ({ name, weight })) : [{ name: "Assignments", weight: 100 }],
+      weightsFound: weights !== null,
+      assignments: titles.map((title) => ({
+        title, categoryName: weights ? weights[0][0] : "Assignments", dueDate: null,
+        pointsEarned: 9, pointsPossible: 10, missing: false,
+      })),
+      skipped: 0,
+    },
+    overallPercent: null,
+    unsure: 1,
+  });
+  const classes = classesFromPages([
+    page("AP Biology", ["Lab 1"], [["Labs", 30], ["Tests", 70]]),
+    page(null, ["Lab 2"]), // second screenshot of the same long list
+    page("English 10", ["Essay"]),
+    page(null, []), // not a grades table: left out
+  ]);
+  assert.deepEqual(classes.map((c) => [c.courseName, c.assignments.length, c.unsure]), [
+    ["AP Biology", 2, 2],
+    ["English 10", 1, 1],
+  ]);
+  assert.equal(classes[0].weightsFound, false, "the photo without weights adds an unweighted category");
+
+  // Overlapping screenshots of a long list: rows seen twice count once.
+  const [overlap] = classesFromPages([page("Chemistry", ["Lab 1", "Lab 2"]), page(null, ["Lab 2", "Lab 3"])]);
+  assert.deepEqual(overlap.assignments.map((a) => a.title), ["Lab 1", "Lab 2", "Lab 3"]);
+
+  const [only] = classesFromPages([page(null, ["Quiz"])]);
+  assert.equal(only.courseName, "Class from photo 1");
+});

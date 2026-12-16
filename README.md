@@ -107,6 +107,20 @@ GradePace installs as a home-screen app (a progressive web app): its own icon, f
 
 MiStar Student Connection has no API that students can use, so GradePace reads grades you copy from it instead. Open a class's assignments page, select the grades table from its header row down, copy, and paste it into "Paste from MiStar". The parser (`src/lib/gradePaste.ts`) understands tab-separated or space-aligned tables, scores like `18/20`, `18 out of 20` or `90%`, separate Score/Possible/Percent columns, `M`/Missing (counted as zero), `Ex`/Excused (left out), blank scores (not graded yet), category weight lines such as `Tests 40%`, and category headings above groups of rows. Choose "Update <course>" to refresh an existing course: assignments are matched by title, grades are updated and new ones added. Everything runs in the browser; nothing pasted is sent anywhere.
 
+## Scan from MiStar (photos, read on the device)
+
+"Scan MiStar grades" reads screenshots or photos of a class's assignments page right in the browser, so it's free per scan and photos are never uploaded. It uses [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0), which the site serves itself from `public/ocr` (copied from `node_modules` by `scripts/copy-ocr.mjs` before `dev` and `build`, and not committed). The first scan downloads about 7 MB; after that it's cached.
+
+How a picture becomes grades:
+
+1. `src/lib/ocrImage.ts` scales the picture to a good size, flips dark mode, straightens a tilted photo (projection-profile deskew) and applies an adaptive threshold, which keeps text readable under glare, shadows and shaded table rows.
+2. Tesseract finds every word with its position (sparse-text mode).
+3. `src/lib/ocrLayout.ts` rebuilds the table from word positions: rows from line heights, columns from the strips of whitespace that run through every row, with blanks kept in place. It fixes digit look-alikes (`1O` → `10`), half-read headings (`Sc`, `8c:` → `Score`), names unreadable headings from what their column holds, splits weight lines (`Tests 50% Labs 30%`), drops low-confidence scraps from the photo's edges, and fills a misread "points possible" from the same category.
+4. Cells left blank in mostly-filled columns get a second, single-line read of just that cell (a lone `50`, `M` or `Ex` is easy to miss on a whole page).
+5. The text goes through the same parser as pasting, photos of the same class are joined (overlapping rows counted once), and every class is reviewed before it's added. Numbers the reader wasn't sure of are flagged.
+
+`src/app/api/scan-grades` is an optional AI reader (Claude) for the same job. The app doesn't use it; it only works with `ANTHROPIC_API_KEY` set, and costs money per scan. See `docs/ROADMAP.md`.
+
 ## Layout
 
 | Path | Purpose |

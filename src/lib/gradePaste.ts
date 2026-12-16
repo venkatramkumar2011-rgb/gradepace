@@ -237,7 +237,13 @@ function readHeaderRow(cells: string[], h: Map<Column, number>, now: Date): RowR
   if (!title || detectHeader(cells)) return null;
 
   const possibleCell = get("possible").replace(/,/g, "");
-  const possible = NUMBER_RE.test(possibleCell) ? Number(possibleCell) : null;
+  let possible = NUMBER_RE.test(possibleCell) ? Number(possibleCell) : null;
+  // Possible read as 0 (a misread "50"): work it out from the score and percent.
+  if (possible === 0) {
+    const earned = Number(get(h.has("score") ? "score" : "earned"));
+    const pct = Number(get("percent").replace("%", ""));
+    if (earned > 0 && pct > 0) possible = Math.round((earned * 100) / pct);
+  }
 
   // The points score ("18/20", "18" with a Possible column, "M", "Ex"…).
   const primaryRaw = h.has("score") ? get("score") : get("earned");
@@ -263,7 +269,11 @@ function readHeaderRow(cells: string[], h: Map<Column, number>, now: Date): RowR
   if (score && score.possible === null && possible !== null) score = { ...score, possible };
   if (!score && possible !== null) score = { earned: null, possible, missing: false, excused: false };
 
-  return finish(title, get("category"), toIsoDate(get("date"), now), score, null);
+  const date = toIsoDate(get("date"), now);
+  // A title alone (stray text, or a misread from a photo) isn't an assignment.
+  const graded = score && (score.earned !== null || score.possible !== null || score.missing || score.excused);
+  if (!graded && !date && !get("category")) return null;
+  return finish(title, get("category"), date, score, null);
 }
 
 function readLooseRow(cells: string[], now: Date): RowResult {
