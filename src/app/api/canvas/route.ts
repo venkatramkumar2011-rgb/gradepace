@@ -3,7 +3,7 @@ import {
   CanvasError, canvasGetAll, fetchCanvasCourse, mapCanvasCourses, normalizeCanvasBaseUrl,
   type RawCanvasCourse,
 } from "@/lib/canvas";
-import { removeUserWatches, resumeUserWatches } from "@/lib/push/store";
+import { dropUserCanvasWatches, resumeUserWatches } from "@/lib/push/store";
 import { currentUser } from "@/lib/server/auth";
 import { needSameSite } from "@/lib/server/guard";
 import { fail, limited, readJson, reply, tooMany } from "@/lib/server/http";
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     }
     if (body.action === "disconnect") {
       await clearCanvas(kv, userId);
-      await removeUserWatches(kv, userId);
+      await dropUserCanvasWatches(kv, userId);
       return reply({ ok: true });
     }
 

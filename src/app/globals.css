@@ -453,3 +453,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .class-glow { animation: none; }
 }
+
+/* Photos breathe while the grade scan reads them. */
+@keyframes scan-pulse {
+  50% { opacity: 0.55; }
+}
+.scan-pulse {
+  animation: scan-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-pulse { animation: none; opacity: 0.7; }
+}

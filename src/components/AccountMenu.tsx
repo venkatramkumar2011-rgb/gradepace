@@ -2,7 +2,7 @@
 
 import {
   ArrowLeftRight, Download, Ellipsis, FileText, KeyRound, LogIn, LogOut, MonitorSmartphone,
-  RotateCcw, Trash2,
+  RotateCcw, Settings, Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -11,7 +11,7 @@ import { useStore } from "@/lib/store";
 import { Button, Field, Input, Modal, cx } from "./ui";
 
 /** Header controls: account menu when signed in; a "more" menu and Sign in otherwise. */
-export function AccountMenu({ onBackup }: { onBackup: () => void }) {
+export function AccountMenu({ onBackup, onSettings }: { onBackup: () => void; onSettings: () => void }) {
   const { mode, user, signOut, showSignIn } = useAccount();
   const { resetDemo } = useStore();
   const [open, setOpen] = useState(false);
@@ -58,6 +58,9 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
           </Button>
           {open && (
             <div role="menu" className={menu}>
+              <button role="menuitem" className={item} onClick={() => { setOpen(false); onSettings(); }}>
+                <Settings className="size-4 text-ink-soft" /> Settings
+              </button>
               <button role="menuitem" className={item} onClick={() => { setOpen(false); onBackup(); }}>
                 <ArrowLeftRight className="size-4 text-ink-soft" /> Backup file
               </button>
@@ -99,6 +102,9 @@ export function AccountMenu({ onBackup }: { onBackup: () => void }) {
       {open && (
         <div role="menu" className={menu}>
           <div className="truncate px-3 py-2 text-xs text-ink-faint">Signed in as {user.email}</div>
+          <button role="menuitem" className={item} onClick={() => { setOpen(false); onSettings(); }}>
+            <Settings className="size-4 text-ink-soft" /> Settings
+          </button>
           <button role="menuitem" className={item} onClick={() => { setOpen(false); onBackup(); }}>
             <ArrowLeftRight className="size-4 text-ink-soft" /> Backup file
           </button>

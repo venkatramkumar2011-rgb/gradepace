@@ -2,7 +2,8 @@
 
 import { ChevronDown, FlaskConical, PenLine, Plus, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Course } from "@/lib/types";
+import { settingsOf, type Course } from "@/lib/types";
+import { useStore } from "@/lib/store";
 import { classHue } from "@/lib/classCards";
 import { ClassCarousel } from "../ClassCarousel";
 import { ClassGlowCard } from "../ClassGlowCard";
@@ -23,6 +24,8 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
   const [showGraded, setShowGraded] = useState(false);
   const [logTarget, setLogTarget] = useState<{ id: string; n: number } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  // "Just use Canvas": grades for Canvas classes only come from Canvas.
+  const fromCanvas = settingsOf(useStore().state).gradeEntry === "canvas" && course.source?.kind === "canvas";
 
   useEffect(() => onSeen(course.id), [course.id, onSeen]);
 
@@ -57,16 +60,22 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         <div className="p-5 sm:p-6">
           <p className="max-w-[60ch] text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
           <div className="mt-4 flex items-center gap-2">
-            <Button variant="primary" onClick={logNext}>
-              {items[0] ? <PenLine className="size-4" /> : <Plus className="size-4" />}
-              {items[0] ? "Log a grade" : "Add an assignment"}
-            </Button>
-            {items[0] && <span className="min-w-0 truncate text-sm text-ink-faint">for {items[0].assignment.title}</span>}
+            {fromCanvas ? (
+              <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
+            ) : (
+              <>
+                <Button variant="primary" onClick={logNext}>
+                  {items[0] ? <PenLine className="size-4" /> : <Plus className="size-4" />}
+                  {items[0] ? "Log a grade" : "Add an assignment"}
+                </Button>
+                {items[0] && <span className="min-w-0 truncate text-sm text-ink-faint">for {items[0].assignment.title}</span>}
+              </>
+            )}
             <IconButton label="Edit course" className="ml-auto" onClick={() => p.openModal({ kind: "course", course })}>
               <Settings2 className="size-4" />
             </IconButton>
           </div>
-          {course.source?.kind === "canvas" && <p className="mt-3 text-xs text-ink-faint">Synced from Canvas</p>}
+          {course.source?.kind === "canvas" && !fromCanvas && <p className="mt-3 text-xs text-ink-faint">Synced from Canvas</p>}
         </div>
         </ClassGlowCard>
       </section>
@@ -83,10 +92,12 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
                 What if
               </Button>
             )}
-            <Button size="sm" variant="secondary" onClick={() => p.openModal({ kind: "assignment", courseId: course.id, assignment: null })}>
-              <Plus className="size-3.5" />
-              Add
-            </Button>
+            {!fromCanvas && (
+              <Button size="sm" variant="secondary" onClick={() => p.openModal({ kind: "assignment", courseId: course.id, assignment: null })}>
+                <Plus className="size-3.5" />
+                Add
+              </Button>
+            )}
           </div>
         </div>
 
@@ -98,7 +109,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
 
         {items.length === 0 ? (
           <p className="rounded-2xl bg-card px-5 py-6 text-sm text-ink-soft ring-1 ring-line">
-            Nothing left on the list. Add an assignment to plan for it.
+            {fromCanvas ? "Nothing coming up in Canvas." : "Nothing left on the list. Add an assignment to plan for it."}
           </p>
         ) : (
           <ul ref={listRef} className="overflow-hidden rounded-2xl bg-card py-1 ring-1 ring-line">
@@ -110,7 +121,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
                   courseId={course.id}
                   item={u}
                   autoLog={auto}
-                  onEdit={() => p.openModal({ kind: "assignment", courseId: course.id, assignment: u.assignment })}
+                  onEdit={fromCanvas ? undefined : () => p.openModal({ kind: "assignment", courseId: course.id, assignment: u.assignment })}
                 />
               );
             })}
@@ -147,7 +158,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
               <GradedList
                 course={course}
                 req={req}
-                onEditAssignment={(assignment) => p.openModal({ kind: "assignment", courseId: course.id, assignment })}
+                onEditAssignment={fromCanvas ? undefined : (assignment) => p.openModal({ kind: "assignment", courseId: course.id, assignment })}
               />
             </div>
           </Collapse>

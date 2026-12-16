@@ -9,7 +9,7 @@ import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
 import { finishTimer } from "./study";
 import { gradeReaction, type GradeReaction } from "./insights";
-import type { ActiveTimer, AppState, Assignment, CanvasCourseData, Course } from "./types";
+import type { ActiveTimer, AppState, Assignment, CanvasCourseData, Course, Settings } from "./types";
 
 
 export const newId = () =>
@@ -27,6 +27,7 @@ interface Store {
   /** "Today", fixed at load so every calculation in a render agrees. */
   now: Date;
   setBudget(hours: number): void;
+  setSettings(patch: Partial<Settings>): void;
   addCourse(draft: CourseDraft): string;
   updateCourse(id: string, patch: Partial<CourseDraft>): void;
   deleteCourse(id: string): void;
@@ -125,6 +126,7 @@ export function StoreProvider({
       state,
       now,
       setBudget: (hours) => setState((s) => ({ ...s, weeklyStudyBudget: hours })),
+      setSettings: (patch) => setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
       addCourse: (draft) => {
         const id = newId();
         setState((s) => ({

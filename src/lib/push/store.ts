@@ -25,6 +25,8 @@ export interface Watch {
   /** Canvas rejected the token; stop checking until the account reconnects. */
   needsReconnect?: boolean;
   failures?: number;
+  /** Due-date reminders already sent: "courseId:assignmentId" → due date. */
+  reminded?: Record<string, string>;
 }
 
 export interface WatchStore {
@@ -66,6 +68,15 @@ export function getWatchStore(): WatchStore | null {
 export async function removeUserWatches(kv: KV, userId: string) {
   const store = watchStore(kv);
   for (const id of await store.forUser(userId)) await store.remove(id);
+}
+
+/** Canvas disconnected: stop grade alerts but keep each device for due-date reminders. */
+export async function dropUserCanvasWatches(kv: KV, userId: string) {
+  const store = watchStore(kv);
+  for (const id of await store.forUser(userId)) {
+    const w = await store.get(id);
+    if (w) await store.put({ ...w, courses: {}, needsReconnect: false });
+  }
 }
 
 /** After reconnecting Canvas: resume checks on all of the account's devices. */

@@ -1,5 +1,5 @@
 import { sanitizeStudy } from "./study.ts";
-import type { AppState, Assignment, Category, Course } from "./types.ts";
+import type { AppState, Assignment, Category, Course, Settings } from "./types.ts";
 
 /**
  * Backup files move your courses between devices (laptop → phone). Data lives
@@ -87,10 +87,16 @@ export function sanitizeState(data: unknown): AppState {
     };
   });
 
+  const s = isObj(data.settings) ? data.settings : {};
+  const settings: Partial<Settings> = {
+    ...(s.gradeEntry === "own" || s.gradeEntry === "canvas" ? { gradeEntry: s.gradeEntry as Settings["gradeEntry"] } : {}),
+    ...(typeof s.dueReminders === "boolean" ? { dueReminders: s.dueReminders } : {}),
+  };
   return {
     version: 1,
     weeklyStudyBudget: Math.min(80, Math.max(1, num(data.weeklyStudyBudget, 15))),
     courses,
     ...sanitizeStudy(data, new Set(courses.map((c) => c.id))),
+    ...(Object.keys(settings).length ? { settings } : {}),
   };
 }

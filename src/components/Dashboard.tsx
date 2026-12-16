@@ -1,12 +1,13 @@
 "use client";
 
-import { ClipboardPaste, FileUp, GraduationCap, Link2, Plus } from "lucide-react";
+import { Camera, ClipboardPaste, FileUp, GraduationCap, Link2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   allocateWeeklyStudyHours, calculateOverallSummary, calculateTargetRequirements,
   calculateUpcomingWeights,
 } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
+import { settingsOf } from "@/lib/types";
 import { useRoute } from "@/lib/useRoute";
 import { openWelcome } from "@/lib/welcome";
 import { AccountMenu } from "./AccountMenu";
@@ -20,6 +21,8 @@ import { CourseFormModal } from "./CourseFormModal";
 import { ImportSyllabusModal } from "./ImportSyllabusModal";
 import { NotificationsModal } from "./NotificationsModal";
 import { PasteGradesModal } from "./PasteGradesModal";
+import { ScanGradesModal } from "./ScanGradesModal";
+import { SettingsModal } from "./SettingsModal";
 import { NavBar } from "./NavBar";
 import { TimerDock } from "./StudyTimer";
 import { CourseScreen } from "./screens/CourseScreen";
@@ -54,12 +57,19 @@ export function Dashboard() {
   const modalCourse =
     modal.kind === "assignment" ? state.courses.find((c) => c.id === modal.courseId) : undefined;
 
-  const addItems: MenuItem[] = [
+  const ownGrades = settingsOf(state).gradeEntry === "own";
+  const allItems: MenuItem[] = [
     {
       label: "Connect Canvas",
       hint: "Import courses, weights and grades",
       icon: <Link2 className="size-4" />,
       onSelect: () => setModal({ kind: "canvas" }),
+    },
+    {
+      label: "Scan MiStar grades",
+      hint: "Take a photo or use screenshots",
+      icon: <Camera className="size-4" />,
+      onSelect: () => setModal({ kind: "scan" }),
     },
     {
       label: "Paste from MiStar",
@@ -80,6 +90,8 @@ export function Dashboard() {
       onSelect: () => setModal({ kind: "course", course: null }),
     },
   ];
+  // "Just use Canvas" keeps the add menu to Canvas only.
+  const addItems = ownGrades ? allItems : allItems.slice(0, 1);
 
   // A course link to a deleted course, or none at all, lands on the last one viewed, else the first.
   const courseFor = (id: string | null) =>
@@ -138,7 +150,7 @@ export function Dashboard() {
               />
             )}
             <ThemeToggle />
-            <AccountMenu onBackup={() => setModal({ kind: "backup" })} />
+            <AccountMenu onBackup={() => setModal({ kind: "backup" })} onSettings={() => setModal({ kind: "settings" })} />
           </div>
         </header>
 
@@ -158,6 +170,8 @@ export function Dashboard() {
       {modal.kind === "paste" && <PasteGradesModal onClose={close} />}
       {modal.kind === "backup" && <BackupModal onClose={close} />}
       {modal.kind === "alerts" && <NotificationsModal onClose={close} />}
+      {modal.kind === "scan" && <ScanGradesModal onClose={close} />}
+      {modal.kind === "settings" && <SettingsModal onClose={close} onAlerts={() => setModal({ kind: "alerts" })} />}
       {modal.kind === "course" && <CourseFormModal course={modal.course} onClose={close} />}
       {modal.kind === "assignment" && modalCourse && (
         <AssignmentFormModal course={modalCourse} assignment={modal.assignment} onClose={close} />

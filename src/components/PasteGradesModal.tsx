@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ClipboardPaste, Info, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { parsePastedGrades } from "@/lib/gradePaste";
+import { parsePastedGrades, type PastedGrades } from "@/lib/gradePaste";
 import { newId, useStore } from "@/lib/store";
 import type { Assignment, Course } from "@/lib/types";
 import {
@@ -51,12 +51,69 @@ interface Preview {
 const NEW = "__new__";
 const norm = (s: string) => s.trim().toLowerCase();
 
-export function PasteGradesModal({ onClose }: { onClose: () => void }) {
+/** Turns read grades into an editable review, matched against an existing course when one is given. */
+export function buildPreview(parsed: PastedGrades, existing: Course | null): Preview {
+  let categories: CategoryRow[];
+  const newCategoryNames: string[] = [];
+  if (existing) {
+    categories = existing.categories.map((c) => ({
+      id: c.id, name: c.name, weight: String(c.weight), dropLowest: String(c.dropLowest),
+    }));
+    for (const c of parsed.categories) {
+      if (!categories.some((r) => norm(r.name) === norm(c.name))) {
+        newCategoryNames.push(c.name);
+        categories.push({
+          id: newId(), name: c.name, weight: parsed.weightsFound ? String(c.weight) : "0", dropLowest: "0",
+        });
+      }
+    }
+  } else {
+    categories = parsed.categories.map((c) => ({
+      id: newId(), name: c.name, weight: String(c.weight), dropLowest: "0",
+    }));
+  }
+
+  const idFor = (name: string) =>
+    categories.find((c) => norm(c.name) === norm(name))?.id ?? categories[0]?.id ?? "";
+  const rows: Row[] = parsed.assignments.map((a) => ({
+    id: newId(),
+    title: a.title,
+    categoryId: idFor(a.categoryName),
+    dueDate: a.dueDate ?? "",
+    earned: a.pointsEarned === null ? "" : String(Math.round(a.pointsEarned * 100) / 100),
+    possible: String(a.pointsPossible),
+    matchId: existing?.assignments.find((x) => norm(x.title) === norm(a.title))?.id,
+  }));
+
+  return {
+    courseId: existing?.id ?? null,
+    name: existing?.name ?? parsed.courseName ?? "",
+    target: String(existing?.targetGrade ?? 90),
+    difficulty: existing?.difficulty ?? 3,
+    categories,
+    rows,
+    weightsFound: parsed.weightsFound,
+    newCategoryNames,
+    skipped: parsed.skipped,
+  };
+}
+
+export function PasteGradesModal({
+  onClose, initial, onBack, onSaved,
+}: {
+  onClose: () => void;
+  /** Skip the paste step and review these grades (from a MiStar scan). */
+  initial?: { parsed: PastedGrades; courseId: string | null; label?: string };
+  onBack?: () => void;
+  onSaved?: (courseName: string) => void;
+}) {
   const { state, addCourse, updateCourse, now } = useStore();
   const [text, setText] = useState("");
   const [targetCourse, setTargetCourse] = useState(NEW);
   const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(() =>
+    initial ? buildPreview(initial.parsed, state.courses.find((c) => c.id === initial.courseId) ?? null) : null,
+  );
 
   const read = () => {
     const parsed = parsePastedGrades(text, now);
@@ -67,51 +124,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
       return;
     }
     setError(null);
-    const existing = state.courses.find((c) => c.id === targetCourse) ?? null;
-
-    let categories: CategoryRow[];
-    const newCategoryNames: string[] = [];
-    if (existing) {
-      categories = existing.categories.map((c) => ({
-        id: c.id, name: c.name, weight: String(c.weight), dropLowest: String(c.dropLowest),
-      }));
-      for (const c of parsed.categories) {
-        if (!categories.some((r) => norm(r.name) === norm(c.name))) {
-          newCategoryNames.push(c.name);
-          categories.push({
-            id: newId(), name: c.name, weight: parsed.weightsFound ? String(c.weight) : "0", dropLowest: "0",
-          });
-        }
-      }
-    } else {
-      categories = parsed.categories.map((c) => ({
-        id: newId(), name: c.name, weight: String(c.weight), dropLowest: "0",
-      }));
-    }
-
-    const idFor = (name: string) =>
-      categories.find((c) => norm(c.name) === norm(name))?.id ?? categories[0]?.id ?? "";
-    const rows: Row[] = parsed.assignments.map((a) => ({
-      id: newId(),
-      title: a.title,
-      categoryId: idFor(a.categoryName),
-      dueDate: a.dueDate ?? "",
-      earned: a.pointsEarned === null ? "" : String(Math.round(a.pointsEarned * 100) / 100),
-      possible: String(a.pointsPossible),
-      matchId: existing?.assignments.find((x) => norm(x.title) === norm(a.title))?.id,
-    }));
-
-    setPreview({
-      courseId: existing?.id ?? null,
-      name: existing?.name ?? parsed.courseName ?? "",
-      target: String(existing?.targetGrade ?? 90),
-      difficulty: existing?.difficulty ?? 3,
-      categories,
-      rows,
-      weightsFound: parsed.weightsFound,
-      newCategoryNames,
-      skipped: parsed.skipped,
-    });
+    setPreview(buildPreview(parsed, state.courses.find((c) => c.id === targetCourse) ?? null));
   };
 
   if (!preview) {
@@ -220,6 +233,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
     };
   };
 
+  const done = (name: string) => (onSaved ? onSaved(name) : onClose());
   const save = () => {
     if (!valid) return;
     const ids = new Set(categories.map((c) => c.id));
@@ -233,7 +247,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
 
     if (!updating) {
       addCourse({ ...draft, assignments: rows.map((r) => toAssignment(r, newId())) });
-      onClose();
+      done(draft.name);
       return;
     }
 
@@ -249,13 +263,13 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
       .filter((a) => ids.has(a.categoryId));
     for (const r of rows) if (!r.matchId) assignments.push(toAssignment(r, newId()));
     updateCourse(course.id, { ...draft, assignments });
-    onClose();
+    done(draft.name);
   };
 
   return (
     <Modal
       wide
-      title="Review grades"
+      title={initial?.label ? `Review ${initial.label}` : "Review grades"}
       subtitle={
         updating
           ? `${matched} existing assignment${matched === 1 ? "" : "s"} will be updated and ${preview.rows.length - matched} added.`
@@ -264,7 +278,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <Button className="mr-auto" onClick={() => setPreview(null)}>
+          <Button className="mr-auto" onClick={() => (onBack ? onBack() : setPreview(null))}>
             <ArrowLeft className="size-4" />
             Back
           </Button>
@@ -282,7 +296,7 @@ export function PasteGradesModal({ onClose }: { onClose: () => void }) {
             <div className="space-y-1">
               {!preview.weightsFound && !updating && (
                 <p>
-                  The paste didn&apos;t include category weights, so they were split evenly. Set
+                  {initial ? "The photo" : "The paste"} didn&apos;t include category weights, so they were split evenly. Set
                   them from your syllabus or the portal&apos;s grade summary.
                 </p>
               )}

@@ -40,14 +40,14 @@ export async function POST(request: Request) {
   const courseIds = Array.isArray(body?.courseIds)
     ? [...new Set(body.courseIds.map(String).filter((id) => /^\d{1,20}$/.test(id)))]
     : [];
-  if (courseIds.length === 0) return fail(400, "Link at least one Canvas course first.");
   if (courseIds.length > MAX_COURSES) return fail(400, `Alerts cover up to ${MAX_COURSES} courses.`);
   const names = (typeof body?.names === "object" && body.names !== null ? body.names : {}) as Record<string, unknown>;
   const timeZone =
     typeof body?.timeZone === "string" && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(body.timeZone) ? body.timeZone : undefined;
 
-  const canvas = await getCanvas(g.kv, g.user.id);
-  if (!canvas) return fail(400, "Connect Canvas first.");
+  // Canvas is only needed for grade alerts; due-date reminders work without it.
+  const canvas = courseIds.length > 0 ? await getCanvas(g.kv, g.user.id) : null;
+  if (courseIds.length > 0 && !canvas) return fail(400, "Connect Canvas first.");
 
   const store = watchStore(g.kv);
   const existingId = typeof body?.watchId === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(body.watchId) ? body.watchId : null;
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
         courses[id] = { ...prev, name: label || prev.name };
         continue;
       }
-      const data = await fetchCanvasCourse(canvas.baseUrl, canvas.token, id);
+      const data = await fetchCanvasCourse(canvas!.baseUrl, canvas!.token, id);
       courses[id] = { ...snapshotOf(data), name: label || data.name };
     }
   } catch (err) {
@@ -82,14 +82,18 @@ export async function POST(request: Request) {
     courses,
     createdAt: existing?.createdAt ?? new Date().toISOString(),
     lastCheckedAt: existing?.lastCheckedAt ?? null,
+    ...(existing?.reminded ? { reminded: existing.reminded } : {}),
   };
 
   if (!existing) {
     try {
       const n = courseIds.length;
       await sendPush(subscription, {
-        title: "Grade alerts are on",
-        body: `GradePace will tell you when grades or assignments are posted in ${n} Canvas course${n === 1 ? "" : "s"}.`,
+        title: n > 0 ? "Grade alerts are on" : "Reminders are on",
+        body:
+          n > 0
+            ? `GradePace will tell you when grades or assignments are posted in ${n} Canvas course${n === 1 ? "" : "s"}, and remind you the evening before things are due.`
+            : "GradePace will remind you the evening before things are due.",
         tag: "welcome",
         url: "/",
       });

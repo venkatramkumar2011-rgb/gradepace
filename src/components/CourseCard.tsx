@@ -25,7 +25,8 @@ export function GradedList({
 }: {
   course: Course;
   req: TargetRequirements;
-  onEditAssignment: (a: Assignment) => void;
+  /** Left out when grades can't be edited here (they come from Canvas). */
+  onEditAssignment?: (a: Assignment) => void;
 }) {
   const graded = course.assignments.filter((a) => a.status === "completed");
   const dropped = new Set(req.categories.flatMap((c) => c.droppedIds));
@@ -60,9 +61,11 @@ export function GradedList({
                   {a.pointsEarned}/{a.pointsPossible}
                 </span>
                 <span className="tabular w-14 text-right font-medium">{formatPct(assignmentPercent(a))}</span>
-                <IconButton label={`Edit ${a.title}`} onClick={() => onEditAssignment(a)}>
-                  <Pencil className="size-3.5" />
-                </IconButton>
+                {onEditAssignment && (
+                  <IconButton label={`Edit ${a.title}`} onClick={() => onEditAssignment(a)}>
+                    <Pencil className="size-3.5" />
+                  </IconButton>
+                )}
               </div>
             </li>
           ))}
@@ -126,7 +129,8 @@ export function UpcomingRow({
 }: {
   courseId: string;
   item: UpcomingWeight;
-  onEdit: () => void;
+  /** Left out when grades can't be logged or edited here (they come from Canvas). */
+  onEdit?: () => void;
   /** Open with the score box showing (the course screen's Log grade button). */
   autoLog?: boolean;
 }) {
@@ -184,7 +188,7 @@ export function UpcomingRow({
             Cancel
           </Button>
         </form>
-      ) : (
+      ) : onEdit && (
         <div className="-mr-2 flex shrink-0 items-center">
           <Button size="sm" variant="ghost" className="!text-accent-ink hover:!bg-accent-soft" onClick={() => setLogging(true)}>
             Log grade

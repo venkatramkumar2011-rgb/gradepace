@@ -8,10 +8,12 @@ import {
   disablePush, enablePush, loadPushLocal, pushSupport, serverPushConfig, type PushSupport,
 } from "@/lib/pushClient";
 import { useStore } from "@/lib/store";
+import { settingsOf } from "@/lib/types";
 import { Button, Modal } from "./ui";
 
 export function NotificationsModal({ onClose }: { onClose: () => void }) {
   const { state } = useStore();
+  const reminders = settingsOf(state).dueReminders;
   const { mode, showSignIn } = useAccount();
   // This screen only opens from a tap, so the browser APIs are available here.
   const [support] = useState<PushSupport>(pushSupport);
@@ -67,7 +69,7 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
     if (mode === "guest") {
       return (
         <div className="space-y-3">
-          <p>Grade alerts need a free account, so GradePace can check Canvas for you while the app is closed.</p>
+          <p>Alerts need a free account, so GradePace can check your classes for you while the app is closed.</p>
           <Button variant="primary" onClick={showSignIn}>Sign in or create account</Button>
         </div>
       );
@@ -99,15 +101,13 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
     if (!support.ok && support.reason === "denied") {
       return <p>Notifications are blocked for GradePace. Allow them in your phone&apos;s Settings → Notifications → GradePace, then try again.</p>;
     }
-    if (!canvas?.connected) return <p>Connect Canvas first (the Connect Canvas button on the dashboard).</p>;
-    if (linked.length === 0) return <p>Link at least one Canvas course first.</p>;
     return null;
   })();
 
   return (
     <Modal
-      title="Grade alerts"
-      subtitle="Get a notification on this device when Canvas posts a grade or a new assignment, even when GradePace is closed."
+      title="Alerts and reminders"
+      subtitle="A reminder the evening before work is due, plus a notification when Canvas posts a grade, even when GradePace is closed."
       onClose={onClose}
       footer={
         <>
@@ -136,14 +136,27 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <p>
-              {on ? "On" : "Off"} for {linked.length} Canvas course{linked.length === 1 ? "" : "s"}:{" "}
-              <span className="text-ink-soft">{linked.map((c) => c.name).join(", ")}</span>
+              {on ? "On" : "Off"}: due-date reminders for all your classes
+              {linked.length > 0 && (
+                <>
+                  , and grade alerts for {linked.length} Canvas course{linked.length === 1 ? "" : "s"}:{" "}
+                  <span className="text-ink-soft">{linked.map((c) => c.name).join(", ")}</span>
+                </>
+              )}
+              .
             </p>
-            <p className="text-ink-soft">
-              GradePace checks Canvas about every 15 minutes. To do that while the app is closed, your
-              Canvas access token is stored on the GradePace server, encrypted. Turning alerts off
-              deletes it.
-            </p>
+            {!reminders && (
+              <p className="rounded-lg bg-warn-soft px-3 py-2 text-warn">
+                Due-date reminders are turned off in Settings.
+              </p>
+            )}
+            {linked.length > 0 && (
+              <p className="text-ink-soft">
+                GradePace checks Canvas about every 15 minutes. To do that while the app is closed, your
+                Canvas access token is stored on the GradePace server, encrypted. Turning alerts off
+                deletes it.
+              </p>
+            )}
           </>
         )}
         {message && <p role="status" className="rounded-lg bg-ok-soft px-3 py-2 text-ok">{message}</p>}

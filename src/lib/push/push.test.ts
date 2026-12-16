@@ -117,7 +117,9 @@ test("checkWatch handles a revoked token, a removed course, and a gone subscript
   const gone = await checkWatch(baseWatch(), deps({ data, sendFail: { statusCode: 410 } }).d);
   assert.deepEqual(gone, { kind: "remove", reason: "subscription gone" });
 
-  assert.deepEqual(await checkWatch(baseWatch(), deps({ noCanvas: true }).d), { kind: "remove", reason: "Canvas disconnected" });
+  const noCanvas = await checkWatch(baseWatch(), deps({ noCanvas: true }).d);
+  assert.equal(noCanvas.kind, "updated"); // kept for due-date reminders
+  assert.deepEqual(noCanvas.kind === "updated" && noCanvas.watch.courses, {});
 
   const hiccup = await checkWatch(baseWatch(), deps({ fail: Object.assign(new Error("502"), { status: 502 }) }).d);
   assert.equal(hiccup.kind === "updated" && hiccup.watch.failures, 1);

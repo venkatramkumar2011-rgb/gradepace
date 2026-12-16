@@ -4,7 +4,7 @@ import { checkWatch } from "@/lib/push/check";
 import { pushConfig, sendPush, subscriptionGone } from "@/lib/push/config";
 import { getWatchStore } from "@/lib/push/store";
 import { getKV } from "@/lib/server/kv";
-import { getCanvas } from "@/lib/server/userData";
+import { getCanvas, getState } from "@/lib/server/userData";
 
 export const maxDuration = 60;
 const BUDGET_MS = 50_000;
@@ -21,7 +21,8 @@ function authorized(request: Request): boolean {
 
 /**
  * Called every 15 minutes by a scheduler (cron-job.org). Checks each device's
- * Canvas courses and sends a notification for anything newly posted.
+ * Canvas courses and sends a notification for anything newly posted, plus an
+ * evening reminder for work due tomorrow.
  */
 async function handle(request: Request) {
   if (!authorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -51,6 +52,7 @@ async function handle(request: Request) {
           fetchCourse: (baseUrl, token, id) => fetchCanvasCourse(baseUrl, token, id),
           send: (w, payload) => sendPush(w.subscription, payload),
           getCanvas: (w) => getCanvas(getKV()!, w.userId),
+          getState: async (w) => (await getState(getKV()!, w.userId))?.state ?? null,
           isGone: subscriptionGone,
           now: () => new Date(),
         });

@@ -67,6 +67,16 @@ export interface ActiveTimer {
   startedAt: string;
 }
 
+/** How grades get in, and which reminders to send. */
+export interface Settings {
+  /** "own": type, paste or scan grades and customize classes. "canvas": grades come only from Canvas. */
+  gradeEntry: "own" | "canvas";
+  /** Phone reminder the evening before something is due (needs alerts on). */
+  dueReminders: boolean;
+}
+
+export const DEFAULT_SETTINGS: Settings = { gradeEntry: "own", dueReminders: true };
+
 export interface AppState {
   version: 1;
   weeklyStudyBudget: number;
@@ -74,7 +84,11 @@ export interface AppState {
   /** Left out when there are none, so older saved data stays valid. */
   sessions?: StudySession[];
   timer?: ActiveTimer;
+  /** Left out until changed from the defaults. */
+  settings?: Partial<Settings>;
 }
+
+export const settingsOf = (state: Pick<AppState, "settings">): Settings => ({ ...DEFAULT_SETTINGS, ...state.settings });
 
 /** Shape returned by /api/parse-syllabus. */
 export interface ParsedSyllabus {
