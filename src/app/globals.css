@@ -3,9 +3,9 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-bodoni), "Bodoni 72", Didot, serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
 
-  /* Calm academic palette: warm paper, ink, and a library-green accent.
+  /* Merino / Rock Blue / Venice Blue with a Tangerine Dream accent.
      The actual values live in :root / [data-theme="dark"] below so the
      theme can switch at runtime. */
   --color-paper: var(--paper);
@@ -34,64 +34,66 @@
 
 :root {
   color-scheme: light;
-  --paper: #eef2ec;
-  --card: #ffffff;
-  --field: #ffffff;
-  --line: #d5dfd7;
-  --line-soft: #e4ebe5;
-  --ink: #0f2a24;
-  --ink-soft: #46605a;
-  --ink-faint: #55695f; /* 5.2:1 on paper */
-  --track-color: #768d84; /* unfilled bars and slider tracks, 3:1+ */
-  --focus: #b93d0a; /* 5:1 on paper; plain accent was 2.5:1 */
-  --accent: #ff6a2b;
-  --accent-strong: #ff8148;
-  --accent-soft: #ffe6da;
-  --accent-ink: #b93d0a;
-  --on-accent: #1d0b02;
-  --scrim: rgb(9 30 26 / 0.4);
-  --ok: #13744a;
-  --ok-soft: #dff1e7;
-  --warn: #866500;
-  --warn-soft: #f7efcc;
-  --bad: #c22d28;
-  --bad-soft: #fbe6e4;
-  --shadow-surface: 0 1px 2px rgb(9 30 26 / 0.05), 0 1px 1px rgb(9 30 26 / 0.03);
-  --shadow-pop: 0 18px 40px -12px rgb(9 30 26 / 0.28), 0 2px 6px rgb(9 30 26 / 0.08);
-  --glow: 0 10px 30px -6px rgb(255 106 43 / 0.55);
+  /* Merino paper, Venice Blue ink, Rock Blue lines, Tangerine Dream accent. */
+  --paper: #f5eedd; /* Merino */
+  --card: #fbf7ec;
+  --field: #fffcf5;
+  --line: #d8cfba;
+  --line-soft: #e8e0cc;
+  --ink: #0f2e40; /* deepened Venice Blue */
+  --ink-soft: #33586d;
+  --ink-faint: #556f7d; /* 4.6:1 on paper */
+  --track-color: #5f8aa6; /* Rock Blue, deepened to 3:1 */
+  --focus: #16587b; /* Venice Blue, 6.7:1 */
+  --accent: #f3946b; /* Tangerine Dream */
+  --accent-strong: #f0804f;
+  --accent-soft: #fbe2d3;
+  --accent-ink: #a9451a; /* tangerine dark enough for text, 5.1:1 */
+  --on-accent: #3a1606;
+  --scrim: rgb(8 30 44 / 0.4);
+  --ok: #17704a;
+  --ok-soft: #dcefdf;
+  --warn: #7f5e00;
+  --warn-soft: #f6ebc4;
+  --bad: #b12f27;
+  --bad-soft: #f8e0da;
+  --shadow-surface: 0 1px 2px rgb(15 46 64 / 0.06), 0 1px 1px rgb(15 46 64 / 0.03);
+  --shadow-pop: 0 18px 40px -12px rgb(15 46 64 / 0.28), 0 2px 6px rgb(15 46 64 / 0.08);
+  --glow: 0 10px 30px -6px rgb(243 148 107 / 0.55);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* Dark: the deep-green world. Set on <html> by the theme script in layout.tsx. */
+/* Dark: night Venice. Set on <html> by the theme script in layout.tsx. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #0a201b;
-  --card: #0f2b25;
-  --field: #0c251f;
-  --line: #1e4138;
-  --line-soft: #15352e;
-  --ink: #eef3e6;
-  --ink-soft: #a7bcb2;
-  --ink-faint: #7e978c;
-  --track-color: #55806f;
-  --focus: #ff6a2b;
-  --accent: #ff6a2b;
-  --accent-strong: #ff8550;
-  --accent-soft: #3b1e10;
-  --accent-ink: #ff8f5e;
-  --on-accent: #1d0b02;
-  --scrim: rgb(2 12 10 / 0.68);
-  --ok: #62d49d;
-  --ok-soft: #113a2b;
-  --warn: #ead06a;
-  --warn-soft: #353014;
-  --bad: #ff8b80;
-  --bad-soft: #3d1d1b;
+  /* Night Venice: deep blue paper, Merino ink, Rock Blue secondary text. */
+  --paper: #0c2533;
+  --card: #123247;
+  --field: #0f2c3e;
+  --line: #24506a;
+  --line-soft: #1a4057;
+  --ink: #f5eedd; /* Merino */
+  --ink-soft: #b7cfdd;
+  --ink-faint: #84b3ce; /* Rock Blue, 7:1 */
+  --track-color: #4f84a3;
+  --focus: #f3946b;
+  --accent: #f3946b; /* Tangerine Dream */
+  --accent-strong: #f7aa88;
+  --accent-soft: #3d2519;
+  --accent-ink: #f3946b;
+  --on-accent: #2a0f03;
+  --scrim: rgb(3 12 18 / 0.7);
+  --ok: #6fd3a0;
+  --ok-soft: #12392e;
+  --warn: #ecd06e;
+  --warn-soft: #353016;
+  --bad: #ff8f84;
+  --bad-soft: #3e1f1e;
   --shadow-surface: 0 0 0 transparent;
   --shadow-pop: 0 24px 50px -12px rgb(0 0 0 / 0.65);
-  --glow: 0 12px 34px -6px rgb(255 106 43 / 0.6);
+  --glow: 0 12px 34px -6px rgb(243 148 107 / 0.55);
 }
 
 html {
@@ -215,7 +217,7 @@ input[type="range"].budget {
   touch-action: pan-y;
   --track: linear-gradient(
     to right,
-    var(--color-accent) calc(11px + (100% - 22px) * var(--p, 0.5)),
+    var(--color-accent-ink) calc(11px + (100% - 22px) * var(--p, 0.5)),
     var(--color-track) calc(11px + (100% - 22px) * var(--p, 0.5))
   );
 }
@@ -306,13 +308,19 @@ body {
   margin-top: 0.4rem;
 }
 
-/* The one emphasised word in a big headline (Unseen Studio reference). */
+/* Big headlines: Fraunces at full weight, fully soft, display optical size. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-variation-settings: "SOFT" 100, "opsz" 144;
+  letter-spacing: -0.012em;
+}
+/* The one emphasised word in a headline: same face, coloured by the caller. */
 .display-em {
   font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  padding-right: 0.04em;
+  font-weight: 800;
+  font-variation-settings: "SOFT" 100, "opsz" 144;
+  letter-spacing: -0.012em;
 }
 
 /* Small wide-tracked caps used on the dial ring and tab bar. */
@@ -339,17 +347,17 @@ body {
   animation: blob-morph 18s var(--ease-in-out) infinite alternate;
 }
 .blob > span:nth-child(1) {
-  background: radial-gradient(circle at 30% 30%, #ff6a2b, #ff3d6e 55%, transparent 70%);
+  background: radial-gradient(circle at 30% 30%, #f3946b, #16587b 55%, transparent 70%);
 }
 .blob > span:nth-child(2) {
   inset: 12% -8% -6% 22%;
-  background: radial-gradient(circle at 60% 40%, #7b5cff, #3a6bff 50%, transparent 70%);
+  background: radial-gradient(circle at 60% 40%, #84b3ce, #16587b 50%, transparent 70%);
   animation-duration: 22s;
   animation-delay: -6s;
 }
 .blob > span:nth-child(3) {
   inset: 38% 26% -14% -12%;
-  background: radial-gradient(circle at 50% 50%, #ffb36b, #ff6a2b 45%, transparent 68%);
+  background: radial-gradient(circle at 50% 50%, #f5c6a8, #84b3ce 45%, transparent 68%);
   animation-duration: 26s;
   animation-delay: -12s;
 }
@@ -431,3 +439,14 @@ body {
   .timer-ping { animation: none; opacity: 0; }
 }
 @keyframes dock-in-fade { from { opacity: 0; } }
+
+/* Class carousel: the glow under the middle card blooms in when a class lands. */
+.class-glow {
+  animation: class-glow-in 700ms var(--ease-out) both;
+}
+@keyframes class-glow-in {
+  from { opacity: 0; transform: scale(0.82); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .class-glow { animation: none; }
+}

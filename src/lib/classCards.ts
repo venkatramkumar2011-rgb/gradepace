@@ -13,7 +13,7 @@ export interface ClassCardData {
 }
 
 /** One hue per class, in course order. Placeholder set until the palette redo. */
-const HUES = [152, 262, 18, 208, 330, 44, 186, 96];
+const HUES = [201, 18, 152, 262, 44, 330, 186, 96]; // Venice Blue, Tangerine first
 export const classHue = (index: number) => HUES[index % HUES.length];
 
 const W = 240;
@@ -155,11 +155,11 @@ function draw(ctx: CanvasRenderingContext2D, c: ClassCardData, sans: string, dis
   ctx.lineTo(cx + Math.cos(ta) * (r + 13), cy + Math.sin(ta) * (r + 13));
   ctx.stroke();
 
-  // The number that matters, in the display italic, coloured by status.
+  // The number that matters, in the display face, coloured by status.
   const f = cardFocus(req);
   ctx.textAlign = "center";
   ctx.fillStyle = s.color;
-  ctx.font = `italic 400 38px ${display}`;
+  ctx.font = `800 38px ${display}`;
   ctx.fillText(f.value, cx, cy - 18);
   ctx.font = `500 11px ${sans}`;
   ctx.fillStyle = "rgba(244,247,245,0.62)";
@@ -170,10 +170,10 @@ function draw(ctx: CanvasRenderingContext2D, c: ClassCardData, sans: string, dis
 /** Draws every card and returns object URLs, in order. Revoke them when done. */
 export async function drawClassCards(cards: ClassCardData[]): Promise<string[]> {
   const sans = fontVar("--font-geist-sans", "ui-sans-serif, system-ui, sans-serif");
-  const display = fontVar("--font-bodoni", "'Bodoni 72', Didot, serif");
+  const display = fontVar("--font-fraunces", "Georgia, serif");
   await Promise.all([
     document.fonts.load(`600 22px ${sans}`),
-    document.fonts.load(`italic 400 38px ${display}`),
+    document.fonts.load(`800 38px ${display}`),
   ]).catch(() => undefined);
 
   return Promise.all(

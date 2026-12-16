@@ -241,6 +241,7 @@ const FlexCarousel = ({
   liquid,
   followCursor,
   squeeze = 0.2,
+  depth = 0,
   focusOnClick = true,
   autoplay = false,
   interval = 4,
@@ -288,6 +289,7 @@ const FlexCarousel = ({
       liquid: pick(liquid, 'liquid'),
       followCursor: pick(followCursor, 'followCursor'),
       squeeze,
+      depth,
       focusOnClick,
       autoplay,
       interval,
@@ -885,6 +887,16 @@ const FlexCarousel = ({
             let x = homeX + rel + (fx ? fx.x : 0);
             let scale = shrink * (fx ? fx.scale : 1);
             let alpha = fx ? fx.alpha : 1;
+            // Depth: the card nearest the middle swells forward and lifts;
+            // the rest shrink and fade back, so sliding constantly re-stacks them.
+            let lift = 0;
+            if (s.depth > 0) {
+              const far = clamp01(Math.abs(rel) / (w + s.gap));
+              const near = 1 - far * far * (3 - 2 * far);
+              scale *= 1 - s.depth * 0.16 + s.depth * 0.34 * near;
+              alpha *= 1 - s.depth * 0.5 * far;
+              lift = s.depth * 14 * near * (1 - energy * 0.6);
+            }
             if (focusAmount > 0) {
               if (i === focus.index && Math.abs(rel) < w) {
                 scale *= 1 + (focusScale - 1) * focusEase;
@@ -897,7 +909,7 @@ const FlexCarousel = ({
             }
             const cw = w * scale;
             if (alpha <= 0.001 || x + cw / 2 < -40 || x - cw / 2 > width + 40) continue;
-            draws.push({ i, rel, x, y: homeY + (fx ? fx.y : 0), cw, ch: cardH * scale, alpha });
+            draws.push({ i, rel, x, y: homeY - lift + (fx ? fx.y : 0), cw, ch: cardH * scale, alpha });
           }
         }
         draws.sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel));

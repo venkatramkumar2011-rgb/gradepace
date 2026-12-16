@@ -26,6 +26,8 @@ export interface FlexCarouselProps {
   liquid?: number;
   followCursor?: boolean;
   squeeze?: number;
+  /** 0–1: middle card swells forward, side cards shrink and fade back. */
+  depth?: number;
   focusOnClick?: boolean;
   autoplay?: boolean;
   interval?: number;

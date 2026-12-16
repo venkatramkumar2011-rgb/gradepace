@@ -53,7 +53,7 @@ export function Welcome({
         </header>
 
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-end px-5 pb-14 sm:px-8 sm:pb-20">
-          <h1 className="rise max-w-[11ch] pb-1 text-[64px] font-semibold leading-[0.95] tracking-[-0.055em] sm:text-[112px] lg:text-[132px]">
+          <h1 className="rise display max-w-[11ch] pb-1 text-[60px] leading-[0.98] sm:text-[104px] lg:text-[124px]">
             Know the <span className="display-em">grade</span> you need.
           </h1>
           <p

@@ -22,7 +22,7 @@ export function HomeScreen(p: ScreenProps) {
   return (
     <div className="pt-4 sm:pt-10">
       <section className="rise">
-        <h1 className="max-w-4xl text-balance text-[40px] font-semibold leading-[1.04] tracking-[-0.045em] sm:text-[68px]">
+        <h1 className="display max-w-4xl text-balance text-[40px] leading-[1.06] sm:text-[66px]">
           {avg === null ? (
             "No grades logged yet."
           ) : (

@@ -8,7 +8,10 @@ import { IconButton } from "./ui";
 
 type Mode = "glass" | "plain";
 
-const CARD_HEIGHT = 0.78;
+const CARD_HEIGHT = 0.66;
+/** How far the middle card swells forward (see FlexCarousel's depth). */
+const DEPTH = 1;
+const POP = 1 - DEPTH * 0.16 + DEPTH * 0.34;
 const REACH = 0.42;
 
 /** The glass needs WebGL2; people who asked for less motion get the plain strip. */
@@ -68,7 +71,7 @@ export function ClassCarousel({
     if (!el) return;
     const fit = () => {
       const cardH = CARD_HEIGHT * el.clientHeight;
-      const halfDiag = 0.5 * Math.hypot(cardH * (240 / 312), cardH);
+      const halfDiag = 0.5 * POP * Math.hypot(cardH * (240 / 312), cardH);
       const radius = (halfDiag + 12) / (1 - REACH);
       setLens(Math.min(1.8, Math.max(0.9, (2 * radius) / Math.max(1, el.clientWidth))));
     };
@@ -83,7 +86,18 @@ export function ClassCarousel({
 
   return (
     <div>
-      <div ref={stripRef} className="relative mx-auto h-[360px] max-w-3xl sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+      <div ref={stripRef} className="relative mx-auto h-[360px] max-w-3xl sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+        {/* Under the middle card: a soft shadow and a glow in the class color.
+            Keyed by class so it blooms again each time a new class lands. */}
+        {ready && mode === "glass" && (
+          <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0">
+            <div
+              className="absolute left-1/2 top-[58%] h-[42%] w-[min(52%,300px)] -translate-x-1/2 rounded-full blur-3xl"
+              style={{ background: `hsl(${cards[index]?.hue ?? 152} 75% 50% / 0.55)` }}
+            />
+            <div className="absolute bottom-[9%] left-1/2 h-[7%] w-[min(40%,220px)] -translate-x-1/2 rounded-[50%] bg-black/45 blur-xl" />
+          </div>
+        )}
         {!ready ? (
           <div className="absolute inset-y-[11%] left-1/2 aspect-[240/312] -translate-x-1/2 animate-pulse rounded-[26px] bg-line-soft" />
         ) : mode === "glass" ? (
@@ -97,13 +111,14 @@ export function ClassCarousel({
             lensWidth={lens}
             lensHeight={lens}
             tilt={0}
-            bend={0.55}
+            bend={0.62}
             reach={REACH}
-            dispersion={0.9}
-            liquid={0.85}
-            gap={16}
+            dispersion={1}
+            liquid={1}
+            gap={20}
             radius={26}
-            squeeze={0.28}
+            squeeze={0.3}
+            depth={DEPTH}
             captions={false}
             captureWheel={false}
             focusOnClick
