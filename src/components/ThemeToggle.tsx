@@ -28,11 +28,9 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Cycles system → light → dark. */
-export function ThemeToggle() {
+/** The saved theme choice, kept in sync everywhere it's shown, and live-following the device in "system". */
+export function useThemePreference(): ThemePreference {
   const pref = useSyncExternalStore(subscribe, readThemePreference, () => "system" as const);
-
-  // While following the device, switch live when the device switches.
   useEffect(() => {
     if (pref !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -40,6 +38,17 @@ export function ThemeToggle() {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [pref]);
+  return pref;
+}
+
+export function setThemePreference(pref: ThemePreference) {
+  applyThemePreference(pref);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+/** Cycles system → light → dark. */
+export function ThemeToggle() {
+  const pref = useThemePreference();
 
   const current = pref;
   const Icon = current === "dark" ? Moon : current === "light" ? Sun : Monitor;
@@ -49,9 +58,7 @@ export function ThemeToggle() {
       label={LABEL[current]}
       className="size-9 text-ink-soft"
       onClick={() => {
-        const next = NEXT[current];
-        applyThemePreference(next);
-        window.dispatchEvent(new Event(CHANGE_EVENT));
+        setThemePreference(NEXT[current]);
       }}
     >
       <Icon className="size-[18px]" />

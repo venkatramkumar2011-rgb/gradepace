@@ -4,6 +4,7 @@ import { BellRing, Link2, PenLine } from "lucide-react";
 import type { ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { settingsOf, type Settings } from "@/lib/types";
+import { ThemeSlider } from "./ThemeSlider";
 import { Button, Modal, cx } from "./ui";
 
 function Choice({
@@ -47,6 +48,11 @@ export function SettingsModal({ onClose, onAlerts }: { onClose: () => void; onAl
   return (
     <Modal title="Settings" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
       <div className="space-y-6">
+        <div className="space-y-2">
+          <p className="text-[13px] font-medium text-ink-soft">Appearance</p>
+          <ThemeSlider />
+        </div>
+
         <fieldset className="space-y-2">
           <legend className="mb-2 text-[13px] font-medium text-ink-soft">How your grades get in</legend>
           <Choice
