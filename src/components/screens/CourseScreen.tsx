@@ -1,5 +1,6 @@
 "use client";
 
+import { Lean } from "../Lean";
 import { ChevronDown, FlaskConical, PenLine, Plus, Settings2 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { settingsOf, type Course } from "@/lib/types";
@@ -10,7 +11,7 @@ import { ClassGlowCard } from "../ClassGlowCard";
 import { GradeMoment } from "../GradeMoment";
 import { GradedList, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
 import { StudyPanel } from "../StudyTimer";
-import { Button, Collapse, IconButton, cx, formatPct } from "../ui";
+import { AnimatedNumber, Button, Collapse, IconButton, cx, formatPct } from "../ui";
 import type { TargetRequirements } from "@/lib/gradeEngine";
 import type { ScreenProps } from "./types";
 
@@ -85,9 +86,9 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
 
       <section className="mx-auto mt-10 max-w-3xl">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="display text-[30px] leading-none">
-            Up <span className="display-em text-accent-ink">next</span> <span className="tabular text-ink-faint">{items.length}</span>
-          </h2>
+          <h2 className="display text-[30px] leading-none"><Lean>
+            Up <span className="display-em text-accent-ink">next</span> <AnimatedNumber value={items.length} decimals={0} className="text-ink-faint" />
+          </Lean></h2>
           <div className="flex items-center gap-1">
             {items.length > 0 && (
               <Button size="sm" variant={whatIf ? "primary" : "ghost"} aria-expanded={whatIf} onClick={() => setWhatIf((v) => !v)}>
@@ -151,9 +152,9 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
             onClick={() => setShowGraded((v) => !v)}
             className="flex w-full items-center justify-between text-left"
           >
-            <span className="display text-[30px] leading-none">
-              Graded <span className="tabular text-ink-faint">{graded}</span>
-            </span>
+            <span className="display text-[30px] leading-none"><Lean>
+              Graded <AnimatedNumber value={graded} decimals={0} className="text-ink-faint" />
+            </Lean></span>
             <ChevronDown className={cx("size-5 text-ink-faint transition-transform duration-200", showGraded && "rotate-180")} />
           </button>
           <Collapse open={showGraded}>
@@ -188,8 +189,8 @@ function FinishRange({ req }: { req: TargetRequirements }) {
     <div className="mt-5">
       <div className="flex items-baseline justify-between text-[13px] text-ink-soft">
         <span>Where you can still finish</span>
-        <span className="tabular">
-          {formatPct(lo, 0)} to {formatPct(hi, 0)}
+        <span>
+          <AnimatedNumber value={lo} decimals={0} suffix="%" /> to <AnimatedNumber value={hi} decimals={0} suffix="%" />
         </span>
       </div>
       <div className="finish-track relative mt-2 h-3 rounded-full">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Lean } from "../Lean";
 import { CalendarPlus, ChevronLeft, ChevronRight, MoreHorizontal, Palette, Plus, Share2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -132,9 +133,9 @@ export function CalendarScreen(p: ScreenProps) {
       <section className="relative">
         <Blob className="-right-28 -top-6 size-[240px] [--blob-opacity:0.6] sm:-right-10 sm:-top-16 sm:size-[380px] sm:[--blob-opacity:0.8]" />
         <div className="rise relative flex items-end justify-between gap-3">
-          <h1 className="display min-w-0 text-[44px] leading-[1.02] sm:text-[76px]">
+          <h1 className="display min-w-0 text-[44px] leading-[1.02] sm:text-[76px]"><Lean>
             {title.main} {title.em && <span className="display-em text-accent-ink">{title.em}</span>}
-          </h1>
+          </Lean></h1>
           <div className="flex shrink-0 items-center gap-1.5 pb-1">
             <button
               type="button"

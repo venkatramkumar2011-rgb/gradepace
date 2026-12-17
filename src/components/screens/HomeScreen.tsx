@@ -1,5 +1,6 @@
 "use client";
 
+import { Lean } from "../Lean";
 import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { describeDue } from "@/lib/gradeEngine";
@@ -25,7 +26,7 @@ export function HomeScreen(p: ScreenProps) {
   return (
     <div className="pt-4 sm:pt-10">
       <section className="rise">
-        <h1 className="display max-w-4xl text-balance text-[40px] leading-[1.06] sm:text-[66px]">
+        <h1 className="display max-w-4xl text-balance text-[40px] leading-[1.06] sm:text-[66px]"><Lean>
           {avg === null ? (
             "No grades logged yet."
           ) : (
@@ -37,7 +38,7 @@ export function HomeScreen(p: ScreenProps) {
               <span className="text-ink-faint"> {letter}</span>
             </>
           )}
-        </h1>
+        </Lean></h1>
         <p className="mt-4 max-w-2xl text-pretty text-lg text-ink-soft sm:text-xl">
           {!focus ? (
             "Every class is on track. Keep it rolling."
@@ -115,7 +116,7 @@ export function HomeScreen(p: ScreenProps) {
                     <span className="block truncate text-[19px] font-semibold tracking-[-0.02em] sm:text-[22px]">{c.name}</span>
                     <span className="mt-1 flex items-center gap-2 text-[13px] text-ink-soft">
                       <StatusBadge status={r.status} />
-                      <span className="tabular">Now {formatPct(r.currentGrade)}</span>
+                      <span>Now <AnimatedNumber value={r.currentGrade} suffix="%" /></span>
                     </span>
                   </span>
                   <span className="text-right">
@@ -168,7 +169,7 @@ export function Budget({
         )}
       </div>
       <div className="mt-1 flex items-baseline gap-2">
-        <span className="tabular text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]">{budget}</span>
+        <AnimatedNumber value={budget} decimals={0} className="text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
         <span className="text-sm text-ink-soft">
           hrs/wk<span className="hidden sm:inline">{planned > 0 ? `, about ${(budget / 7).toFixed(1)} a day` : ""}</span>
         </span>
@@ -199,7 +200,7 @@ function DueSoon(p: ScreenProps) {
   return (
     <section className="mt-12">
       <h2 className="mb-4 text-[26px] font-semibold tracking-[-0.035em]">
-        Coming up <span className="tabular text-ink-faint">{items.length}</span>
+        Coming up <AnimatedNumber value={items.length} decimals={0} className="text-ink-faint" />
       </h2>
       <ul className="overflow-hidden surface py-1">
         {shown.map((u) => {

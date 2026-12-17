@@ -1,5 +1,6 @@
 "use client";
 
+import { Lean } from "../Lean";
 import { Check, Flame, Lock, Minus, Plus, ShieldCheck, Smartphone, Timer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -9,7 +10,7 @@ import {
   type FocusSession, type FocusState,
 } from "@/lib/focus";
 import { newId, useStore } from "@/lib/store";
-import { cx } from "../ui";
+import { AnimatedNumber, Countdown, cx } from "../ui";
 import type { ScreenProps } from "./types";
 
 // WebGL sun rays behind a running session; loaded only when a session starts.
@@ -88,19 +89,19 @@ export function FocusScreen(p: ScreenProps) {
   return (
     <div className="pt-4 sm:pt-10">
       <section className="rise relative">
-        <h1 className="display text-[52px] leading-[0.98] sm:text-[88px]">
+        <h1 className="display text-[52px] leading-[0.98] sm:text-[88px]"><Lean>
           Lock <span className="display-em text-accent-mark">in.</span>
-        </h1>
+        </Lean></h1>
         <p className="mt-3 max-w-md text-[17px] leading-snug text-ink-soft">
           Pick how long, how strict, and what to block. Your phone stays quiet until you&apos;re done.
         </p>
         <div className="mt-5 flex flex-wrap gap-2 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 ring-1 ring-line">
-            <Timer className="size-4 text-ink-faint" /> <b className="font-semibold tabular-nums">{todayMin}</b> min today
+            <Timer className="size-4 text-ink-faint" /> <AnimatedNumber value={todayMin} decimals={0} className="font-semibold" /> min today
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 ring-1 ring-line">
             <Flame className={cx("size-4", streak ? "text-accent-mark" : "text-ink-faint")} />
-            <b className="font-semibold tabular-nums">{streak}</b> day streak
+            <AnimatedNumber value={streak} decimals={0} className="font-semibold" /> day streak
           </span>
         </div>
       </section>
@@ -114,10 +115,10 @@ export function FocusScreen(p: ScreenProps) {
               onClick={() => save({ ...state, minutes: Math.max(5, state.minutes - 5) })}>
               <Minus className="size-4" />
             </button>
-            <p className="display text-center text-[72px] leading-none tabular-nums" aria-live="polite">
-              {state.minutes}
+            <p className="display text-center text-[72px] leading-none tabular-nums" aria-live="polite"><Lean>
+              <AnimatedNumber value={state.minutes} decimals={0} />
               <span className="ml-1 font-sans text-lg font-medium text-ink-faint">min</span>
-            </p>
+            </Lean></p>
             <button type="button" aria-label="5 minutes more" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
               onClick={() => save({ ...state, minutes: Math.min(240, state.minutes + 5) })}>
               <Plus className="size-4" />
@@ -180,7 +181,7 @@ export function FocusScreen(p: ScreenProps) {
         <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" style={{ "--i": 3 } as CSSProperties}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-sm font-medium text-ink-soft">Block during focus</h2>
-            <span className="text-sm tabular-nums text-ink-faint">{state.blocked.length} selected</span>
+            <span className="text-sm text-ink-faint"><AnimatedNumber value={state.blocked.length} decimals={0} /> selected</span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {DISTRACTIONS.map((a) => {
@@ -211,7 +212,7 @@ export function FocusScreen(p: ScreenProps) {
         <button type="button" onClick={start}
           className="press start-button mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-lg font-semibold">
           <ShieldCheck className="size-5" />
-          Start {state.minutes} min focus
+          Start <AnimatedNumber value={state.minutes} decimals={0} /> min focus
         </button>
       </div>
 
@@ -254,8 +255,6 @@ function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
   const total = session.plannedMin * 60_000;
   const left = done ? Math.max(0, total - ((session.endedAt ?? now) - session.startedAt)) : remainingMs(session, now);
   const progress = 1 - left / total;
-  const mm = Math.floor(left / 60_000);
-  const ss = Math.floor((left % 60_000) / 1000);
   const rule = endRule(session.strictness);
   const label = STRICTNESS.find((s) => s.value === session.strictness)!.label;
   const minutes = session.endedAt ? Math.round((session.endedAt - session.startedAt) / 60_000) : 0;
@@ -302,13 +301,13 @@ function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
           <div className="absolute inset-0 grid place-items-center">
             {done ? (
               <div>
-                <p className="display text-[84px] leading-none text-white tabular-nums">+{minutes}</p>
+                <p className="display text-[84px] leading-none text-white tabular-nums"><Lean><AnimatedNumber value={minutes} decimals={0} prefix="+" /></Lean></p>
                 <p className="mt-1 text-white/70">{minutes === 1 ? "minute" : "minutes"} focused</p>
               </div>
             ) : (
-              <p className="display text-[76px] leading-none text-white tabular-nums" aria-live="off">
-                {mm}:{String(ss).padStart(2, "0")}
-              </p>
+              <p className="display text-[76px] leading-none text-white tabular-nums" aria-live="off"><Lean>
+                <Countdown ms={left} />
+              </Lean></p>
             )}
           </div>
         </div>

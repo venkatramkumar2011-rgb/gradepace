@@ -1,5 +1,7 @@
 "use client";
 
+import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
+
 import { X } from "lucide-react";
 import {
   useEffect, useRef, useState,
@@ -16,41 +18,76 @@ export function formatPct(value: number | null, decimals = 1): string {
 }
 
 /** Rolls smoothly to a new value. */
+// Rolling digits (NumberFlow, MIT): each digit slides up or down to its new value,
+// like an odometer. It follows prefers-reduced-motion on its own.
+const ROLL = { duration: 720, easing: "cubic-bezier(0.32, 0.72, 0, 1)" } as const;
+const FADE = { duration: 380, easing: "ease-out" } as const;
+
+/** Any number that can change: digits roll up when it grows and down when it shrinks. */
 export function AnimatedNumber({
-  value, decimals = 1, suffix = "", className,
+  value, decimals = 1, suffix = "", prefix = "", className, trend, digits,
 }: {
   value: number | null;
   decimals?: number;
   suffix?: string;
+  prefix?: string;
   className?: string;
+  /** Force a roll direction: 1 always up, -1 always down. Default follows the value. */
+  trend?: 1 | -1;
+  /** Max value per digit position (e.g. seconds' tens digit is 0–5). */
+  digits?: Record<number, { max?: number }>;
 }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-
-  useEffect(() => {
-    const start = from.current;
-    if (value === null || start === null || start === value) {
-      from.current = value;
-      const id = requestAnimationFrame(() => setShown(value));
-      return () => cancelAnimationFrame(id);
-    }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduce ? 0 : 520;
-    const t0 = performance.now();
-    let raf = requestAnimationFrame(function tick(t) {
-      const p = duration === 0 ? 1 : Math.min(1, (t - t0) / duration);
-      const eased = 1 - Math.pow(1 - p, 4);
-      const current = start + (value - start) * eased;
-      from.current = current;
-      setShown(current);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-
+  if (value === null) return <span className={cx("tabular", className)}>—</span>;
+  // The rolling digits are drawn in a shadow tree screen readers skip, so the plain
+  // value rides along as hidden text.
   return (
-    <span className={cx("tabular", className)}>
-      {shown === null ? "—" : `${shown.toFixed(decimals)}${suffix}`}
+    <>
+      <span className="sr-only">{`${prefix}${value.toFixed(decimals)}${suffix}`}</span>
+      <NumberFlow
+      aria-hidden
+      value={value}
+      prefix={prefix || undefined}
+      suffix={suffix || undefined}
+      trend={trend}
+      digits={digits}
+      format={{ minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }}
+      transformTiming={ROLL}
+      spinTiming={ROLL}
+      opacityTiming={FADE}
+      willChange
+      className={cx("num-flow tabular", className)}
+    />
+    </>
+  );
+}
+
+/** mm:ss that ticks down with each digit rolling, minutes and seconds kept in step. */
+export function Countdown({ ms, className }: { ms: number; className?: string }) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const mm = Math.floor(total / 60);
+  const ss = total % 60;
+  return (
+    <span className={cx("num-flow inline-flex items-baseline", className)} role="timer">
+      <span className="sr-only">{`${mm}:${String(ss).padStart(2, "0")}`}</span>
+      <NumberFlowGroup>
+        <NumberFlow aria-hidden value={mm} trend={-1} format={{ minimumIntegerDigits: 2 }} transformTiming={ROLL} spinTiming={ROLL} opacityTiming={FADE} />
+        <NumberFlow aria-hidden value={ss} prefix=":" trend={-1} digits={{ 1: { max: 5 } }} format={{ minimumIntegerDigits: 2 }} transformTiming={ROLL} spinTiming={ROLL} opacityTiming={FADE} />
+      </NumberFlowGroup>
+    </span>
+  );
+}
+
+/** "2 hr 15 min" with rolling numbers; parts appear and leave as the value crosses an hour. */
+export function AnimatedDuration({ minutes, className }: { minutes: number; className?: string }) {
+  const m = Math.max(0, Math.round(minutes));
+  const h = Math.floor(m / 60);
+  const rest = m % 60;
+  return (
+    <span className={cx("inline-flex flex-wrap items-baseline gap-x-[0.28em]", className)}>
+      <NumberFlowGroup>
+        {h > 0 && <AnimatedNumber value={h} decimals={0} suffix=" hr" />}
+        {(h === 0 || rest > 0) && <AnimatedNumber value={rest} decimals={0} suffix=" min" />}
+      </NumberFlowGroup>
     </span>
   );
 }

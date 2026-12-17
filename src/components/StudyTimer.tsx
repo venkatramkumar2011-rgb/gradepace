@@ -1,11 +1,12 @@
 "use client";
 
+import { Lean } from "./Lean";
 import { ChevronDown, Play, Plus, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store";
 import { formatElapsed, formatHours, sessionsThisWeek, studiedMinutesThisWeek } from "@/lib/study";
 import type { Course } from "@/lib/types";
-import { Button, Collapse, IconButton, cx, inputClass } from "./ui";
+import { AnimatedNumber, Button, Collapse, IconButton, cx, inputClass } from "./ui";
 
 /** Current time, ticking once a second while `active`. */
 function useNow(active: boolean): number {
@@ -172,7 +173,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
     <div className="surface p-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="display text-[30px] leading-none">Studying</h2>
+          <h2 className="display text-[30px] leading-none"><Lean>Studying</Lean></h2>
           <p className="tabular mt-1 text-sm text-ink-soft">
             <b className="font-semibold text-ink">{formatHours(studied)}</b> of {plannedHours} hrs this week
           </p>
@@ -214,7 +215,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
             className="mt-4 flex w-full items-center justify-between border-t border-line-soft pt-3 text-left text-sm text-ink-soft hover:text-ink"
           >
             <span>
-              <span className="tabular font-medium text-ink">{count}</span> {count === 1 ? "session" : "sessions"} this week
+              <AnimatedNumber value={count} decimals={0} className="font-medium text-ink" /> {count === 1 ? "session" : "sessions"} this week
             </span>
             <ChevronDown className={cx("size-4 text-ink-faint transition-transform duration-200", showLog && "rotate-180")} />
           </button>

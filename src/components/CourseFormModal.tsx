@@ -4,7 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId, useStore } from "@/lib/store";
 import type { Course } from "@/lib/types";
-import { Button, Field, IconButton, Input, Modal, cx } from "./ui";
+import { AnimatedNumber, Button, Field, IconButton, Input, Modal, cx } from "./ui";
 
 export interface CategoryRow {
   id: string;
@@ -95,7 +95,7 @@ export function CategoryEditor({
           Add category
         </Button>
         <span className={cx("tabular text-sm", Math.abs(total - 100) < 0.01 ? "text-ok" : "text-warn")}>
-          Total {Number(total.toFixed(2))}%
+          Total <AnimatedNumber value={total} decimals={total % 1 ? 1 : 0} suffix="%" />
           {Math.abs(total - 100) >= 0.01 && " · will be scaled to 100%"}
         </span>
       </div>

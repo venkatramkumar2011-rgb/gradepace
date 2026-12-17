@@ -862,3 +862,16 @@ html.theme-vt::view-transition-new(root) {
   .band-ring { animation: none; stroke-dashoffset: 28; }
   .swap-in, .hero-rays { animation: none; }
 }
+
+/* Rolling numbers: keep Britney's slanted digits from being clipped by the roll mask. */
+.num-flow { --number-flow-mask-height: 0.18em; --number-flow-mask-width: 0.4em; font-variant-numeric: tabular-nums; }
+.display .num-flow, .num-flow.display { --number-flow-mask-width: 0.55em; }
+
+/* Britney at the GradePace mark's angle: the font leans ~24°, the mark's P ~12°, so each
+   word is skewed back by the difference (tan 24° − tan 12° ≈ tan 13.5°). See Lean.tsx. */
+:root { --lean: 13.5deg; }
+.lean, .wordmark-pace, .num-flow.display {
+  display: inline-block;
+  transform: skewX(var(--lean));
+  transform-origin: 0 78%; /* about the baseline, so words don't drift sideways */
+}

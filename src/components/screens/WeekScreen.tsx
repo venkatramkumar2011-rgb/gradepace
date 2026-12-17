@@ -1,14 +1,15 @@
 "use client";
 
+import { Lean } from "../Lean";
 import { ArrowUpRight, ChevronDown, Play, Square } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { PRIORITY_WEIGHTS, UPCOMING_WINDOW_DAYS } from "@/lib/gradeEngine";
-import { daysLeftInWeek, formatMinutes, todaysBlocks } from "@/lib/insights";
+import { daysLeftInWeek, todaysBlocks } from "@/lib/insights";
 import { useStore } from "@/lib/store";
 import { formatHours } from "@/lib/study";
 import { Blob } from "../Blob";
 import { SessionList, StudyBar, useStudied } from "../StudyTimer";
-import { AnimatedNumber, Collapse, StatusBadge, cx } from "../ui";
+import { AnimatedDuration, AnimatedNumber, Collapse, StatusBadge, cx } from "../ui";
 import { Budget } from "./HomeScreen";
 import type { ScreenProps } from "./types";
 
@@ -29,13 +30,13 @@ export function WeekScreen(p: ScreenProps) {
         <Blob className="-right-28 -top-6 size-[260px] [--blob-opacity:0.7] sm:-right-10 sm:-top-16 sm:size-[420px] sm:[--blob-opacity:0.9]" />
         <div className="relative">
           <div className="rise">
-            <h1 className="display text-[52px] leading-[1.02] sm:text-[84px]">
+            <h1 className="display text-[52px] leading-[1.02] sm:text-[84px]"><Lean>
               This <span className="display-em text-accent-ink">week</span>
-            </h1>
+            </Lean></h1>
             <p className="mt-4 max-w-[42ch] text-pretty text-lg text-ink-soft sm:text-xl">
               <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
               planned, heaviest first.{" "}
-              <span className="tabular font-semibold text-ink">{formatHours(totalStudied)} hrs</span> studied so far.
+              <AnimatedNumber value={Number(formatHours(totalStudied))} decimals={Number(formatHours(totalStudied)) % 1 ? 1 : 0} suffix=" hrs" className="font-semibold text-ink" /> studied so far.
             </p>
           </div>
           <div className="rise mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
@@ -45,9 +46,9 @@ export function WeekScreen(p: ScreenProps) {
         <Today plan={plan} studied={studied} onFocus={() => p.navigate({ screen: "focus" })} />
       </section>
 
-      <h2 className="display mt-12 text-[30px] leading-none sm:text-[38px]">
+      <h2 className="display mt-12 text-[30px] leading-none sm:text-[38px]"><Lean>
         Where the hours <span className="display-em text-accent-ink">go</span>
-      </h2>
+      </Lean></h2>
       <ol className="mt-5 space-y-3">
         {rows.map((row, i) => {
           const [, ...rest] = row.explanation.split(" — ");
@@ -66,9 +67,9 @@ export function WeekScreen(p: ScreenProps) {
                     "rank-num display tabular text-[46px] leading-none sm:text-[72px]",
                     i === 0 ? "text-accent-mark" : "text-ink-faint/70 group-hover:text-ink-faint",
                   )}
-                >
+                ><Lean>
                   {i + 1}
-                </span>
+                </Lean></span>
                 <span className="min-w-0">
                   <span className="block truncate text-[17px] font-semibold leading-tight tracking-[-0.02em] sm:text-[24px]">
                     {row.courseName}
@@ -220,14 +221,14 @@ function Today({ plan, studied, onFocus }: { plan: ScreenProps["plan"]; studied:
         </p>
       ) : (
         <>
-          <p className="display tabular mt-1 text-[44px] leading-none">{formatMinutes(total)}</p>
+          <p className="display tabular mt-1 text-[44px] leading-none"><Lean><AnimatedDuration minutes={total} /></Lean></p>
           <ul className="mt-2 divide-y divide-line-soft">
             {blocks.map((b) => {
               const running = timer?.courseId === b.courseId;
               return (
                 <li key={b.courseId} className="flex items-center gap-3 py-2">
                   <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{b.courseName}</span>
-                  <span className="tabular shrink-0 text-sm text-ink-soft">{formatMinutes(b.minutes)}</span>
+                  <AnimatedDuration minutes={b.minutes} className="shrink-0 text-sm text-ink-soft" />
                   <button
                     type="button"
                     aria-label={running ? `Stop timer for ${b.courseName}` : `Start studying ${b.courseName}`}

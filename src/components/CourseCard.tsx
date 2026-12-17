@@ -280,7 +280,7 @@ function WhatIfSlider({
     <label className="block py-2.5">
       <span className="flex items-baseline justify-between gap-3 text-sm">
         <span className={cx("min-w-0 truncate", strong ? "font-semibold" : "font-medium")}>{label}</span>
-        <span className="tabular shrink-0 font-semibold">{value % 1 ? value.toFixed(1) : value}%</span>
+        <AnimatedNumber value={value} decimals={value % 1 ? 1 : 0} suffix="%" className="shrink-0 font-semibold" />
       </span>
       <span className="block text-xs text-ink-faint">{hint}</span>
       <input

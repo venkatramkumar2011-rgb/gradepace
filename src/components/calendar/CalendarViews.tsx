@@ -1,5 +1,6 @@
 "use client";
 
+import { Lean } from "../Lean";
 import { BookOpen, CalendarClock, Check, Plus, Repeat } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
@@ -139,12 +140,12 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
     <section aria-label={`What's on ${day}`} className="surface p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="display truncate text-[24px] leading-tight">
+          <h2 className="display truncate text-[24px] leading-tight"><Lean>
             {date === today ? "Today" : parseKey(date).toLocaleDateString(undefined, { weekday: "long" })}
             <span className="ml-2 font-sans text-[14px] font-medium not-italic tracking-normal text-ink-soft">
               {parseKey(date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
             </span>
-          </h2>
+          </Lean></h2>
           <p className="text-[13px] text-ink-soft">
             {items.length === 0 ? "Nothing planned" : `${items.length} ${items.length === 1 ? "thing" : "things"}`}
           </p>

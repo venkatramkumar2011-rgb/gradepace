@@ -1,5 +1,6 @@
 "use client";
 
+import { Lean } from "./Lean";
 import { Camera, ClipboardPaste, FileUp, Link2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -186,8 +187,10 @@ export function Dashboard() {
 function EmptyState({ items }: { items: MenuItem[] }) {
   return (
     <section className="rise pt-8 sm:pt-14">
-      <h2 className="text-[40px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[64px]">
-        Add your first <span className="display-em text-accent-ink">course</span>.
+      <h2 className="display text-[44px] leading-[1.05] sm:text-[68px]">
+        <Lean>
+          Add your first <span className="display-em text-accent-ink">course</span>.
+        </Lean>
       </h2>
       <p className="mt-2 max-w-md text-ink-soft">
         GradePace works out the average you need on what&apos;s left, and where your study hours
