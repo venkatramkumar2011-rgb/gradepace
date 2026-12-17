@@ -1,6 +1,6 @@
 "use client";
 
-import { GraduationCap, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useMemo } from "react";
 import { useAccount } from "@/lib/account";
 import { createServerAdapter } from "@/lib/serverStorage";
@@ -8,6 +8,7 @@ import { closeWelcome, useWelcomeState } from "@/lib/welcome";
 import { StoreProvider } from "@/lib/store";
 import { Landing } from "./AuthScreens";
 import { Welcome } from "./Welcome";
+import { Logo } from "./LogoMark";
 import { Dashboard } from "./Dashboard";
 
 /** Picks what to show: the welcome/sign-in page, or the app with the right place to save courses. */
@@ -20,9 +21,7 @@ export function AppGate() {
   if (!ready) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 text-ink-soft">
-        <div className="flex size-10 items-center justify-center rounded-full bg-accent text-on-accent">
-          <GraduationCap className="size-5" strokeWidth={2} />
-        </div>
+        <Logo className="size-24" />
         <Loader2 className="size-5 animate-spin" aria-label="Loading" />
       </div>
     );

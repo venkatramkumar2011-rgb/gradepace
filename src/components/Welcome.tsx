@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, GraduationCap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Blob } from "./Blob";
 import { GradeDial } from "./GradeDial";
 import { ThemeToggle } from "./ThemeToggle";
 import { cx } from "./ui";
+import { LogoMark } from "./LogoMark";
 
 // Sample classes for the live dial demo on this page (not real data).
 const DEMO = [
@@ -44,9 +45,7 @@ export function Welcome({
         <Blob className="-right-[30vw] top-[8vh] size-[115vw] [--blob-blur:60px] sm:-right-[12vw] sm:top-[-6vh] sm:size-[74vw] lg:size-[62vw]" />
         <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <span className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-full bg-accent text-on-accent">
-              <GraduationCap className="size-[17px]" strokeWidth={2} />
-            </span>
+            <LogoMark className="size-9" />
             <span className="text-[17px] font-semibold tracking-[-0.02em]">GradePace</span>
           </span>
           <ThemeToggle />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ClipboardPaste, FileUp, GraduationCap, Link2, Plus } from "lucide-react";
+import { Camera, ClipboardPaste, FileUp, Link2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   allocateWeeklyStudyHours, calculateOverallSummary, calculateTargetRequirements,
@@ -10,6 +10,7 @@ import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { useRoute } from "@/lib/useRoute";
 import { openWelcome } from "@/lib/welcome";
+import { LogoMark } from "./LogoMark";
 import { AccountMenu } from "./AccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { MoveLocalCourses } from "./MoveLocalCourses";
@@ -139,9 +140,7 @@ export function Dashboard() {
             className="press flex items-center gap-2.5 rounded-lg"
             aria-label="GradePace, back to the welcome page"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-accent text-on-accent">
-              <GraduationCap className="size-[17px]" strokeWidth={2} />
-            </span>
+            <LogoMark className="size-9" />
             <span className="text-[17px] font-semibold tracking-[-0.02em]">GradePace</span>
           </button>
           <div className="flex items-center gap-0.5">
