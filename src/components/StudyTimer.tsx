@@ -172,7 +172,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
     <div className="surface p-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Studying</h2>
+          <h2 className="display text-[30px] leading-none">Studying</h2>
           <p className="tabular mt-1 text-sm text-ink-soft">
             <b className="font-semibold text-ink">{formatHours(studied)}</b> of {plannedHours} hrs this week
           </p>

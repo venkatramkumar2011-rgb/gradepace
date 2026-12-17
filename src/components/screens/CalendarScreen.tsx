@@ -131,49 +131,11 @@ export function CalendarScreen(p: ScreenProps) {
     <div className="pt-4 sm:pt-10">
       <section className="relative">
         <Blob className="-right-28 -top-6 size-[240px] [--blob-opacity:0.6] sm:-right-10 sm:-top-16 sm:size-[380px] sm:[--blob-opacity:0.8]" />
-        <div className="rise relative">
-          <h1 className="display text-[44px] leading-[1.02] sm:text-[76px]">
-            {title.main} {title.em && <span className="display-em">{title.em}</span>}
+        <div className="rise relative flex items-end justify-between gap-3">
+          <h1 className="display min-w-0 text-[44px] leading-[1.02] sm:text-[76px]">
+            {title.main} {title.em && <span className="display-em text-accent-ink">{title.em}</span>}
           </h1>
-        </div>
-
-        <div className="rise relative mt-5 flex flex-wrap items-center gap-2" style={{ "--i": 1 } as CSSProperties}>
-          <div className="flex items-center rounded-full bg-card p-0.5 ring-1 ring-line">
-            <button type="button" aria-label={`Previous ${view}`} onClick={() => step(-1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelected(today)}
-              disabled={days.includes(today) && (view !== "month" || selected === today)}
-              className="press h-9 rounded-full px-3 text-sm font-medium text-ink hover:bg-line-soft disabled:text-ink-faint disabled:hover:bg-transparent"
-            >
-              Today
-            </button>
-            <button type="button" aria-label={`Next ${view}`} onClick={() => step(1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-
-          <div role="tablist" aria-label="Calendar view" className="flex rounded-full bg-card p-0.5 ring-1 ring-line">
-            {VIEWS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                role="tab"
-                aria-selected={view === v.id}
-                onClick={() => setView(v.id)}
-                className={cx(
-                  "press h-9 rounded-full px-3.5 text-sm font-medium transition-colors",
-                  view === v.id ? "bg-ink text-paper" : "text-ink-soft hover:text-ink",
-                )}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 pb-1">
             <button
               type="button"
               onClick={() => setModal({ kind: "plan" })}
@@ -219,6 +181,49 @@ export function CalendarScreen(p: ScreenProps) {
                 </button>
               )}
             />
+          </div>
+        </div>
+
+        <div className="rise relative mt-5 flex items-center justify-between gap-2" style={{ "--i": 1 } as CSSProperties}>
+          <div className="seg flex items-center rounded-full p-1">
+            <button type="button" aria-label={`Previous ${view}`} onClick={() => step(-1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
+              <ChevronLeft className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelected(today)}
+              disabled={days.includes(today) && (view !== "month" || selected === today)}
+              className="press h-9 rounded-full px-3 text-sm font-medium text-ink hover:bg-line-soft disabled:text-ink-faint disabled:hover:bg-transparent"
+            >
+              Today
+            </button>
+            <button type="button" aria-label={`Next ${view}`} onClick={() => step(1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Calendar view"
+            className="seg relative flex rounded-full p-1"
+            style={{ "--i": VIEWS.findIndex((v) => v.id === view), "--n": VIEWS.length } as CSSProperties}
+          >
+            <span aria-hidden className="seg-pill" />
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="tab"
+                aria-selected={view === v.id}
+                onClick={() => setView(v.id)}
+                className={cx(
+                  "press relative z-10 h-9 min-w-[62px] rounded-full px-3 text-sm font-medium transition-colors duration-300",
+                  view === v.id ? "text-ink" : "text-ink-soft hover:text-ink",
+                )}
+              >
+                {v.label}
+              </button>
+            ))}
           </div>
         </div>
       </section>

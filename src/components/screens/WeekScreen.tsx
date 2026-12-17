@@ -25,68 +25,73 @@ export function WeekScreen(p: ScreenProps) {
 
   return (
     <div className="pt-4 sm:pt-10">
-      <section className="relative">
+      <section className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-end">
         <Blob className="-right-28 -top-6 size-[260px] [--blob-opacity:0.7] sm:-right-10 sm:-top-16 sm:size-[420px] sm:[--blob-opacity:0.9]" />
-        <div className="rise relative">
-          <h1 className="display text-[48px] leading-[1.02] sm:text-[84px]">
-            This <span className="display-em">week</span>
-          </h1>
-          <p className="mt-4 max-w-[46ch] text-pretty text-lg text-ink-soft sm:text-xl">
-            <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
-            planned, heaviest first.{" "}
-            <span className="tabular font-semibold text-ink">{formatHours(totalStudied)} hrs</span> studied so far.
-          </p>
+        <div className="relative">
+          <div className="rise">
+            <h1 className="display text-[52px] leading-[1.02] sm:text-[84px]">
+              This <span className="display-em text-accent-ink">week</span>
+            </h1>
+            <p className="mt-4 max-w-[42ch] text-pretty text-lg text-ink-soft sm:text-xl">
+              <AnimatedNumber value={plan.totalAllocated} decimals={plan.totalAllocated % 1 ? 1 : 0} className="font-semibold text-ink" /> of {plan.budget} hours
+              planned, heaviest first.{" "}
+              <span className="tabular font-semibold text-ink">{formatHours(totalStudied)} hrs</span> studied so far.
+            </p>
+          </div>
+          <div className="rise mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
+            <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} />
+          </div>
         </div>
-        <div className="rise relative mt-6 max-w-md" style={{ "--i": 1 } as CSSProperties}>
-          <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} />
-        </div>
-        <Today plan={plan} studied={studied} />
+        <Today plan={plan} studied={studied} onFocus={() => p.navigate({ screen: "focus" })} />
       </section>
 
-      <ol className="mt-12">
+      <h2 className="display mt-12 text-[30px] leading-none sm:text-[38px]">
+        Where the hours <span className="display-em text-accent-ink">go</span>
+      </h2>
+      <ol className="mt-5 space-y-3">
         {rows.map((row, i) => {
           const [, ...rest] = row.explanation.split(" — ");
           const isOpen = open === row.courseId;
           return (
-            <li key={row.courseId} className="rise border-t border-line" style={{ "--i": i + 2 } as CSSProperties}>
+            <li key={row.courseId} className={cx("rise rank-card", i === 0 && "is-top", isOpen && "is-open")} style={{ "--i": i + 2 } as CSSProperties}>
               <button
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => setOpen(isOpen ? null : row.courseId)}
-                className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 py-5 text-left sm:gap-x-8 sm:py-7"
+                className="press group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 text-left sm:gap-x-6 sm:px-6 sm:py-5"
               >
                 <span
                   aria-hidden
                   className={cx(
-                    "tabular w-[2.1ch] text-[44px] font-light leading-none tracking-[-0.05em] transition-colors sm:text-[88px]",
-                    i === 0 ? "text-accent-mark" : "text-ink-faint/60 group-hover:text-ink-faint",
+                    "rank-num display tabular text-[46px] leading-none sm:text-[72px]",
+                    i === 0 ? "text-accent-mark" : "text-ink-faint/70 group-hover:text-ink-faint",
                   )}
                 >
-                  {String(i + 1).padStart(2, "0")}
+                  {i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="line-clamp-2 block text-[18px] font-semibold leading-tight tracking-[-0.02em] sm:text-[26px]">
+                  <span className="block truncate text-[17px] font-semibold leading-tight tracking-[-0.02em] sm:text-[24px]">
                     {row.courseName}
                   </span>
-                  <span className="mt-2 flex items-center gap-3">
+                  <span className="mt-1.5 flex items-center gap-2 text-[13px] text-ink-soft">
                     <StatusBadge status={row.status} />
-                    <StudyBar studied={studied.get(row.courseId) ?? 0} planned={row.hours} className="flex-1" />
-                  </span>
-                  <span className="tabular mt-1.5 block text-[13px] text-ink-soft">
-                    {formatHours(studied.get(row.courseId) ?? 0)} of {row.hours} hrs studied
-                    {timer?.courseId === row.courseId && <span className="text-accent-ink">, timer running</span>}
+                    <span className="tabular truncate">
+                      {formatHours(studied.get(row.courseId) ?? 0)} of {row.hours} hrs
+                      {timer?.courseId === row.courseId && <span className="text-accent-ink">, timing</span>}
+                    </span>
                   </span>
                 </span>
-                <span className="flex items-baseline gap-1.5">
-                  <AnimatedNumber value={row.hours} className="text-[34px] font-semibold leading-none tracking-[-0.045em] sm:text-[52px]" />
-                  <span className="text-sm text-ink-soft">hrs</span>
+                <span className="flex items-baseline gap-1">
+                  <AnimatedNumber value={row.hours} className="display tabular text-[38px] leading-none sm:text-[56px]" />
+                  <span className="text-sm text-ink-soft">h</span>
                   <ChevronDown
-                    className={cx("ml-1 size-4 self-center text-ink-faint transition-transform duration-200", isOpen && "rotate-180")}
+                    className={cx("ml-1 size-4 self-center text-ink-faint transition-transform duration-300", isOpen && "rotate-180")}
                   />
                 </span>
+                <StudyBar studied={studied.get(row.courseId) ?? 0} planned={row.hours} className="col-span-3 mt-3" />
               </button>
               <Collapse open={isOpen}>
-                <div className="pb-6 sm:pl-[calc(2.1ch*88/16+2rem)]">
+                <div className="px-4 pb-5 sm:px-6 sm:pl-[calc(72px*0.62+3rem)]">
                   <div className="mb-4 flex flex-wrap items-center gap-2">
                     {timer?.courseId === row.courseId ? (
                       <button
@@ -153,7 +158,7 @@ export function WeekScreen(p: ScreenProps) {
         })}
       </ol>
 
-      <div className="border-t border-line">
+      <div className="mt-4">
         <button
           type="button"
           aria-expanded={showHow}
@@ -193,7 +198,7 @@ function reasonSentences(text: string): string {
 }
 
 /** When to study: today's slice of each class's hours left this week. */
-function Today({ plan, studied }: { plan: ScreenProps["plan"]; studied: Map<string, number> }) {
+function Today({ plan, studied, onFocus }: { plan: ScreenProps["plan"]; studied: Map<string, number>; onFocus: () => void }) {
   const store = useStore();
   const timer = store.state.timer;
   const now = new Date();
@@ -202,9 +207,9 @@ function Today({ plan, studied }: { plan: ScreenProps["plan"]; studied: Map<stri
   const total = blocks.reduce((s, b) => s + b.minutes, 0);
   const weekday = now.toLocaleDateString(undefined, { weekday: "long" });
   return (
-    <div className="rise relative mt-3 max-w-md surface px-4 py-4 sm:px-5" style={{ "--i": 2 } as CSSProperties}>
+    <div className="rise today-card relative overflow-hidden px-5 py-5" style={{ "--i": 2 } as CSSProperties}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[13px] text-ink-soft">Today, {weekday}</h2>
+        <h2 className="text-[13px] font-medium text-ink-soft">Today, {weekday}</h2>
         <span className="text-[13px] text-ink-faint">
           {days === 1 ? "last day of the week" : `${days} days left this week`}
         </span>
@@ -215,7 +220,7 @@ function Today({ plan, studied }: { plan: ScreenProps["plan"]; studied: Map<stri
         </p>
       ) : (
         <>
-          <p className="tabular mt-1 text-[28px] font-semibold leading-tight tracking-[-0.035em]">{formatMinutes(total)}</p>
+          <p className="display tabular mt-1 text-[44px] leading-none">{formatMinutes(total)}</p>
           <ul className="mt-2 divide-y divide-line-soft">
             {blocks.map((b) => {
               const running = timer?.courseId === b.courseId;
@@ -238,7 +243,16 @@ function Today({ plan, studied }: { plan: ScreenProps["plan"]; studied: Map<stri
               );
             })}
           </ul>
-          <p className="mt-2 text-xs text-ink-faint">Your hours left, spread evenly over the rest of the week.</p>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <p className="text-xs text-ink-faint">Your hours left, spread over the rest of the week.</p>
+            <button
+              type="button"
+              onClick={onFocus}
+              className="press inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-line hover:bg-ink/10"
+            >
+              Lock in <ArrowUpRight className="size-3.5" />
+            </button>
+          </div>
         </>
       )}
     </div>

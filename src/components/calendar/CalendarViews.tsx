@@ -69,14 +69,14 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
                 "relative flex min-h-[64px] cursor-pointer flex-col gap-0.5 p-1 text-left outline-none transition-colors sm:min-h-[112px] sm:p-1.5",
                 i % 7 !== 6 && "border-r border-line-soft",
                 i < 35 && "border-b border-line-soft",
-                isSel ? "bg-accent/10" : "hover:bg-line-soft/60",
+                isSel ? "cal-sel" : "hover:bg-line-soft/60",
                 "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
               )}
             >
               <span
                 className={cx(
-                  "tabular flex size-6 items-center justify-center self-center rounded-full text-[13px] sm:self-start",
-                  isToday ? "bg-accent font-semibold text-on-accent" : inMonth ? "text-ink" : "text-ink-faint/60",
+                  "tabular flex size-7 items-center justify-center self-center rounded-full text-[13px] sm:self-start",
+                  isToday ? "cal-today font-semibold" : inMonth ? "text-ink" : "text-ink-faint/60",
                 )}
               >
                 {parseKey(d).getDate()}
@@ -139,7 +139,12 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
     <section aria-label={`What's on ${day}`} className="surface p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-[17px] font-semibold tracking-[-0.02em]">{date === today ? `Today, ${day}` : day}</h2>
+          <h2 className="display truncate text-[24px] leading-tight">
+            {date === today ? "Today" : parseKey(date).toLocaleDateString(undefined, { weekday: "long" })}
+            <span className="ml-2 font-sans text-[14px] font-medium not-italic tracking-normal text-ink-soft">
+              {parseKey(date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+            </span>
+          </h2>
           <p className="text-[13px] text-ink-soft">
             {items.length === 0 ? "Nothing planned" : `${items.length} ${items.length === 1 ? "thing" : "things"}`}
           </p>

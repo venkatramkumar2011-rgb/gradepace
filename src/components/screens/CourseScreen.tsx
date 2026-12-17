@@ -10,7 +10,8 @@ import { ClassGlowCard } from "../ClassGlowCard";
 import { GradeMoment } from "../GradeMoment";
 import { GradedList, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
 import { StudyPanel } from "../StudyTimer";
-import { Button, Collapse, IconButton, cx } from "../ui";
+import { Button, Collapse, IconButton, cx, formatPct } from "../ui";
+import type { TargetRequirements } from "@/lib/gradeEngine";
 import type { ScreenProps } from "./types";
 
 /** One class at a time. Swipe the glass carousel of class cards to switch classes. */
@@ -60,6 +61,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         <ClassGlowCard key={course.id} hue={hues.get(course.id) ?? 0}>
         <div className="p-5 sm:p-6">
           <p className="max-w-[60ch] text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
+          <FinishRange req={req} />
           <div className="mt-4 flex items-center gap-2">
             {fromCanvas ? (
               <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
@@ -81,10 +83,10 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         </ClassGlowCard>
       </section>
 
-      <section className="mx-auto mt-8 max-w-3xl">
+      <section className="mx-auto mt-10 max-w-3xl">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="text-[22px] font-semibold tracking-[-0.03em]">
-            Up next <span className="tabular text-ink-faint">{items.length}</span>
+          <h2 className="display text-[30px] leading-none">
+            Up <span className="display-em text-accent-ink">next</span> <span className="tabular text-ink-faint">{items.length}</span>
           </h2>
           <div className="flex items-center gap-1">
             {items.length > 0 && (
@@ -142,14 +144,14 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
           <StudyPanel course={course} plannedHours={hours} />
         </div>
 
-        <div className="mt-8 border-t border-line pt-4">
+        <div className="mt-10 border-t border-line pt-5">
           <button
             type="button"
             aria-expanded={showGraded}
             onClick={() => setShowGraded((v) => !v)}
             className="flex w-full items-center justify-between text-left"
           >
-            <span className="text-[22px] font-semibold tracking-[-0.03em]">
+            <span className="display text-[30px] leading-none">
               Graded <span className="tabular text-ink-faint">{graded}</span>
             </span>
             <ChevronDown className={cx("size-5 text-ink-faint transition-transform duration-200", showGraded && "rotate-180")} />
@@ -165,6 +167,44 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
           </Collapse>
         </div>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Where this class can still finish: the band between zeros on everything left and
+ * full marks on everything left, with your grade now and your target marked on it.
+ */
+function FinishRange({ req }: { req: TargetRequirements }) {
+  if (req.currentGrade === null || req.remainingWeight <= 0) return null;
+  const lo = Math.max(0, Math.min(100, req.minAchievable));
+  const hi = Math.max(0, Math.min(100, req.maxAchievable));
+  // Zoom the scale in on the part that matters so small bands still read.
+  const start = Math.max(0, Math.floor(Math.min(lo, req.targetGrade) / 10) * 10 - 10);
+  const span = 100 - start;
+  const at = (v: number) => `${((Math.max(start, Math.min(100, v)) - start) / span) * 100}%`;
+  const reachable = req.targetGrade <= hi;
+  return (
+    <div className="mt-5">
+      <div className="flex items-baseline justify-between text-[13px] text-ink-soft">
+        <span>Where you can still finish</span>
+        <span className="tabular">
+          {formatPct(lo, 0)} to {formatPct(hi, 0)}
+        </span>
+      </div>
+      <div className="finish-track relative mt-2 h-3 rounded-full">
+        <span className="finish-band absolute inset-y-0 rounded-full" style={{ left: at(lo), right: `calc(100% - ${at(hi)})` }} />
+        <span
+          aria-hidden
+          className={cx("absolute -inset-y-1.5 w-0.5 -translate-x-1/2 rounded-full", reachable ? "bg-ink" : "bg-bad")}
+          style={{ left: at(req.targetGrade) }}
+        />
+      </div>
+      <div className="relative mt-1.5 h-4 text-[12px] text-ink-faint">
+        <span className="tabular absolute -translate-x-1/2 whitespace-nowrap font-medium text-ink" style={{ left: at(req.targetGrade) }}>
+          Target {formatPct(req.targetGrade, 0)}
+        </span>
+      </div>
     </div>
   );
 }

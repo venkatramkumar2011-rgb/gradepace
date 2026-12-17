@@ -757,3 +757,108 @@ html.theme-vt::view-transition-new(root) {
   background: radial-gradient(circle at 30% 30%, var(--sun-2), var(--sun-1) 70%);
   box-shadow: 0 0 0 6px color-mix(in oklab, var(--sun-1) 16%, transparent), 0 8px 20px -6px color-mix(in oklab, var(--sun-1) 70%, transparent);
 }
+
+/* Week: ranked class cards. The top class gets the sun's warmth along its left edge. */
+.rank-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, white 8%), var(--card) 70px);
+  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent), 0 14px 30px -26px rgb(15 46 64 / 0.3);
+  transition: box-shadow 300ms var(--ease-out), border-color 300ms var(--ease-out);
+}
+.rank-card.is-top {
+  background:
+    radial-gradient(70% 120% at 0% 0%, color-mix(in oklab, var(--sun-1) 16%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, white 8%), var(--card) 70px);
+  border-color: color-mix(in oklab, var(--sun-1) 30%, var(--line));
+}
+.rank-card.is-open { box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent), var(--shadow-pop); }
+:root[data-theme="dark"] .rank-card { background: linear-gradient(180deg, color-mix(in oklab, var(--card) 94%, white 4%), var(--card) 70px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 34px -24px rgb(0 0 0 / 0.55); }
+:root[data-theme="dark"] .rank-card.is-top {
+  background:
+    radial-gradient(70% 120% at 0% 0%, color-mix(in oklab, var(--sun-1) 20%, transparent), transparent 60%),
+    color-mix(in oklab, var(--card) 96%, white 4%);
+}
+.rank-num { width: 1.2ch; text-align: center; }
+
+/* Week: today's slice, lit like a sunrise. */
+.today-card {
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--sun-2) 40%, transparent), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--sun-3) 22%, transparent), transparent 60%),
+    var(--card);
+  border: 1px solid color-mix(in oklab, var(--sun-1) 28%, var(--line));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 60%, transparent), 0 24px 50px -30px color-mix(in oklab, var(--sun-1) 70%, transparent);
+}
+:root[data-theme="dark"] .today-card {
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--sun-1) 22%, transparent), transparent 55%),
+    radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--sun-3) 16%, transparent), transparent 60%),
+    var(--card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 24px 50px -30px rgb(0 0 0 / 0.6);
+}
+
+/* Course: the band of grades you can still finish with. */
+.finish-track { background: color-mix(in oklab, var(--line) 70%, transparent); }
+.finish-band {
+  background: linear-gradient(90deg, var(--sun-3), var(--sun-2) 55%, var(--sun-1));
+  box-shadow: 0 0 0 1px color-mix(in oklab, white 30%, transparent) inset, 0 6px 16px -6px color-mix(in oklab, var(--sun-1) 70%, transparent);
+  transition: left 600ms var(--ease-out), right 600ms var(--ease-out);
+}
+
+/* Segmented controls (calendar view switcher): glass track, a pill that slides. */
+.seg {
+  background: color-mix(in oklab, var(--card) 80%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line) 85%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 45%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+:root[data-theme="dark"] .seg { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06); }
+.seg-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--n));
+  transform: translateX(calc(var(--i) * 100%));
+  border-radius: 9999px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(15 46 64 / 0.1), 0 6px 14px -6px rgb(15 46 64 / 0.25), inset 0 1px 0 color-mix(in oklab, white 70%, transparent);
+  transition: transform 460ms var(--spring);
+}
+:root[data-theme="dark"] .seg-pill { background: color-mix(in oklab, var(--card) 70%, white 14%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.6); }
+.seg > button[role="tab"] { flex: 1 1 0; }
+
+/* Calendar: today wears the sun; the picked day gets a soft lit outline. */
+.cal-today {
+  color: var(--on-accent);
+  background: radial-gradient(circle at 30% 30%, var(--sun-2), var(--sun-1) 70%);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sun-1) 18%, transparent), 0 4px 10px -3px color-mix(in oklab, var(--sun-1) 70%, transparent);
+}
+.cal-sel {
+  background: color-mix(in oklab, var(--sun-1) 9%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--sun-1) 55%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { .seg-pill, .finish-band { transition: none; } }
+
+/* Welcome: sun rays fade in over the hero; a night band teases Focus. */
+.hero-rays { opacity: 0.55; mix-blend-mode: soft-light; animation: scrim-in 1200ms var(--ease-out) both; }
+:root[data-theme="dark"] .hero-rays { opacity: 0.7; mix-blend-mode: screen; }
+.focus-band {
+  isolation: isolate;
+  background: radial-gradient(120% 90% at 80% 0%, color-mix(in oklab, var(--sun-4) 75%, var(--focus-bg)), var(--focus-bg) 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 40px 80px -40px color-mix(in oklab, var(--focus-bg) 80%, transparent);
+}
+.focus-band .focus-sun { left: 78%; width: min(90vw, 560px); }
+.band-ring { stroke-dashoffset: 100; animation: band-fill 2.4s var(--ease-out) 300ms forwards; }
+@keyframes band-fill { to { stroke-dashoffset: 28; } }
+.swap-in { animation: swap-in 360ms var(--ease-out) both; }
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .band-ring { animation: none; stroke-dashoffset: 28; }
+  .swap-in, .hero-rays { animation: none; }
+}
