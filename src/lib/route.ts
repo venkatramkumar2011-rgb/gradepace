@@ -5,11 +5,13 @@
 export type Route =
   | { screen: "home" }
   | { screen: "course"; courseId: string | null }
-  | { screen: "week" };
+  | { screen: "week" }
+  | { screen: "calendar" };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split(/[?]/)[0].split("/").filter(Boolean);
   if (parts[0] === "week") return { screen: "week" };
+  if (parts[0] === "calendar") return { screen: "calendar" };
   if (parts[0] === "course") {
     let id: string | null = null;
     try {
@@ -24,6 +26,7 @@ export function parseRoute(hash: string): Route {
 
 export function routeToHash(r: Route): string {
   if (r.screen === "week") return "#/week";
+  if (r.screen === "calendar") return "#/calendar";
   if (r.screen === "course") return r.courseId ? `#/course/${encodeURIComponent(r.courseId)}` : "#/course";
   return "#/";
 }

@@ -19,6 +19,7 @@ test("routeToHash round-trips", () => {
   const routes: Route[] = [
     { screen: "home" },
     { screen: "week" },
+    { screen: "calendar" },
     { screen: "course", courseId: null },
     { screen: "course", courseId: "x y" },
   ];

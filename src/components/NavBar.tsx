@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarRange, Gauge, House } from "lucide-react";
+import { CalendarDays, CalendarRange, Gauge, House } from "lucide-react";
 import type { Route } from "@/lib/route";
 import { cx } from "./ui";
 
@@ -8,6 +8,7 @@ const ITEMS = [
   { screen: "home", label: "Home", icon: House },
   { screen: "course", label: "Courses", icon: Gauge },
   { screen: "week", label: "This week", icon: CalendarRange },
+  { screen: "calendar", label: "Calendar", icon: CalendarDays },
 ] as const;
 
 /** Bottom tab bar on phones, a slim rail down the left on desktop. */
@@ -37,7 +38,7 @@ export function NavBar({ route, navigate, lastCourseId }: {
             aria-current={active ? "page" : undefined}
             onClick={() => go(screen)}
             className={cx(
-              "press group relative flex min-w-20 flex-col items-center gap-1 rounded-xl px-3 py-1.5 transition-colors",
+              "press group relative flex min-w-[4.5rem] flex-col items-center gap-1 rounded-xl px-3 py-1.5 transition-colors",
               active ? "text-ink" : "text-ink-faint hover:text-ink-soft",
             )}
           >

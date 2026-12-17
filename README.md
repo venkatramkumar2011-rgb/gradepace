@@ -121,6 +121,17 @@ How a picture becomes grades:
 
 `src/app/api/scan-grades` is an optional AI reader (Claude) for the same job. The app doesn't use it; it only works with `ANTHROPIC_API_KEY` set, and costs money per scan. See `docs/ROADMAP.md`.
 
+## Calendar
+
+The Calendar tab shows every assignment's due date, your own events and planned study time in month, week or day view. Classes get a color each (change them under the calendar's ⋯ menu), and anything can be dragged to another day or time (on a phone, press and hold first). Moving one day of a repeating event moves just that day.
+
+"Plan study time" takes the hours from "This week" that you haven't studied yet and places them as 30 to 60 minute blocks on the evenings left this week, around your events, heaviest classes first. Planning again replaces the blocks that haven't started.
+
+All of it is pure logic in `src/lib/calendar.ts` (tested in `calendar.test.ts`), saved with the rest of your data. "Add to Google or Apple Calendar" offers:
+
+- **A calendar file** (`.ics`) for anyone, a one-time copy.
+- **A private subscribe link** for signed-in accounts: `/api/calendar/feed/<token>` serves the same file fresh, so Google or Apple Calendar keeps it updated (Google refreshes subscribed calendars every several hours). The token is random; only its hash maps to the account in KV, and "New link" or "Turn off" makes the old link stop working. It's one-way: changes made in Google don't come back (see `docs/ROADMAP.md`).
+
 ## Layout
 
 | Path | Purpose |

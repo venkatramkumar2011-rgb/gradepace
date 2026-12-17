@@ -9,7 +9,7 @@ import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
 import { finishTimer } from "./study";
 import { gradeReaction, type GradeReaction } from "./insights";
-import type { ActiveTimer, AppState, Assignment, CanvasCourseData, Course, Settings } from "./types";
+import type { ActiveTimer, AppState, Assignment, CalendarEvent, CanvasCourseData, Course, Settings, StudyBlock } from "./types";
 
 
 export const newId = () =>
@@ -19,6 +19,8 @@ export const newId = () =>
 
 export type CourseDraft = Omit<Course, "id" | "createdAt" | "source">;
 export type AssignmentDraft = Omit<Assignment, "id">;
+export type EventDraft = Omit<CalendarEvent, "id">;
+export type BlockDraft = Omit<StudyBlock, "id">;
 
 interface Store {
   /** False until persisted state has been loaded on the client. */
@@ -51,6 +53,17 @@ interface Store {
   /** Logs study time by hand (forgot to start the timer). */
   addSession(courseId: string, minutes: number, startedAt?: Date): void;
   deleteSession(id: string): void;
+  addEvent(draft: EventDraft): string;
+  updateEvent(id: string, patch: Partial<EventDraft>): void;
+  /** Deletes an event; for a repeating one, `onlyDate` takes out just that day. */
+  deleteEvent(id: string, onlyDate?: string): void;
+  /** Moves one day of an event. A repeating event keeps its other days; the moved day becomes its own event. */
+  moveEvent(id: string, fromDate: string, toDate: string, start?: string): void;
+  addStudyBlocks(drafts: BlockDraft[]): void;
+  updateStudyBlock(id: string, patch: Partial<BlockDraft>): void;
+  deleteStudyBlock(id: string): void;
+  /** Removes study blocks planned from today on in this week that haven't started yet. */
+  clearPlannedBlocks(ids: string[]): void;
   resetDemo(): void;
   /** Replaces everything with a restored backup. */
   restore(next: AppState): void;
@@ -148,6 +161,13 @@ export function StoreProvider({
             ...s,
             courses: s.courses.filter((c) => c.id !== id),
             sessions: s.sessions?.filter((x) => x.courseId !== id),
+            studyBlocks: s.studyBlocks?.filter((x) => x.courseId !== id),
+            events: s.events?.map((e) => {
+              if (e.courseId !== id) return e;
+              const rest = { ...e };
+              delete rest.courseId;
+              return rest;
+            }),
           },
           s.timer?.courseId === id,
         )),
@@ -230,6 +250,46 @@ export function StoreProvider({
           sessions: [...(s.sessions ?? []), { id: newId(), courseId, startedAt: startedAt.toISOString(), minutes }],
         })),
       deleteSession: (id) => setState((s) => ({ ...s, sessions: s.sessions?.filter((x) => x.id !== id) })),
+      addEvent: (draft) => {
+        const id = newId();
+        setState((s) => ({ ...s, events: [...(s.events ?? []), { ...draft, id }] }));
+        return id;
+      },
+      updateEvent: (id, patch) =>
+        setState((s) => ({ ...s, events: s.events?.map((e) => (e.id === id ? clean({ ...e, ...patch }) : e)) })),
+      deleteEvent: (id, onlyDate) =>
+        setState((s) => ({
+          ...s,
+          events: (s.events ?? []).flatMap((e) => {
+            if (e.id !== id) return [e];
+            if (onlyDate && e.repeat) return [{ ...e, skip: [...(e.skip ?? []), onlyDate] }];
+            return [];
+          }),
+        })),
+      moveEvent: (id, fromDate, toDate, start) =>
+        setState((s) => ({
+          ...s,
+          events: (s.events ?? []).flatMap((e) => {
+            if (e.id !== id) return [e];
+            const shift = start && e.start && e.end ? minutesBetween(e.start, start) : 0;
+            const times = start && e.start && e.end ? { start, end: shiftTime(e.end, shift) } : {};
+            if (!e.repeat) return [{ ...e, date: toDate, ...times }];
+            const single: CalendarEvent = { ...e, id: newId(), date: toDate, ...times };
+            delete single.repeat;
+            delete single.until;
+            delete single.skip;
+            return [{ ...e, skip: [...(e.skip ?? []), fromDate] }, single];
+          }),
+        })),
+      addStudyBlocks: (drafts) =>
+        setState((s) => ({ ...s, studyBlocks: [...(s.studyBlocks ?? []), ...drafts.map((d) => ({ ...d, id: newId() }))] })),
+      updateStudyBlock: (id, patch) =>
+        setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.map((b) => (b.id === id ? { ...b, ...patch } : b)) })),
+      deleteStudyBlock: (id) => setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.filter((b) => b.id !== id) })),
+      clearPlannedBlocks: (ids) => {
+        const drop = new Set(ids);
+        setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.filter((b) => !drop.has(b.id)) }));
+      },
       resetDemo: () => {
         const today = new Date();
         setNow(today);
@@ -266,4 +326,18 @@ export function useStore(): Store {
   const store = useContext(StoreContext);
   if (!store) throw new Error("useStore must be used inside <StoreProvider>");
   return store;
+}
+
+/** Drops optional event fields set to undefined (from a patch), so saved data stays tidy. */
+function clean(e: CalendarEvent): CalendarEvent {
+  const out = { ...e } as Record<string, unknown>;
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+  return out as unknown as CalendarEvent;
+}
+
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const minutesBetween = (a: string, b: string) => toMin(b) - toMin(a);
+function shiftTime(t: string, by: number): string {
+  const m = Math.max(0, Math.min(23 * 60 + 59, toMin(t) + by));
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }

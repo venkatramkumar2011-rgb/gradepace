@@ -12,9 +12,7 @@ export interface ClassCardData {
   req: TargetRequirements;
 }
 
-/** One hue per class, in course order. Placeholder set until the palette redo. */
-const HUES = [201, 18, 152, 262, 44, 330, 186, 96]; // Venice Blue, Tangerine first
-export const classHue = (index: number) => HUES[index % HUES.length];
+/* Class colors: courseHues() in calendar.ts. */
 
 const W = 240;
 const H = 312;

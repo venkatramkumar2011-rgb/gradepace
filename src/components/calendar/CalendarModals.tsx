@@ -1,0 +1,499 @@
+"use client";
+
+import { Check, Copy, Download, Link2, Play, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { useAccount } from "@/lib/account";
+import {
+  EVENT_HUE, SWATCHES, courseHues, dateKey, defaultHue, formatTime, isTime, toIcs, toMinutes, toTime,
+} from "@/lib/calendar";
+import { useStore } from "@/lib/store";
+import type { CalendarEvent, StudyBlock } from "@/lib/types";
+import { Button, Field, Input, Modal, cx, inputClass } from "../ui";
+
+const SWATCH_NAMES: Record<number, string> = {
+  201: "Blue", 225: "Indigo", 262: "Violet", 290: "Purple", 330: "Pink", 0: "Red",
+  18: "Orange", 44: "Amber", 70: "Yellow", 96: "Lime", 152: "Green", 186: "Teal",
+};
+
+const swatchStyle = (hue: number) => ({ "--h": hue, background: "var(--cal-dot)" }) as CSSProperties;
+
+function Swatches({ value, onChange, auto }: { value: number | undefined; onChange: (h: number | undefined) => void; auto?: number }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
+      {auto !== undefined && (
+        <button
+          type="button"
+          role="radio"
+          aria-checked={value === undefined}
+          onClick={() => onChange(undefined)}
+          className={cx(
+            "press flex h-8 items-center gap-1.5 rounded-full border border-line px-2.5 text-xs font-medium text-ink-soft",
+            value === undefined && "ring-2 ring-accent ring-offset-2 ring-offset-card",
+          )}
+        >
+          <span className="cal-tint size-3.5 rounded-full" style={swatchStyle(auto)} />
+          Auto
+        </button>
+      )}
+      {SWATCHES.map((h) => (
+        <button
+          key={h}
+          type="button"
+          role="radio"
+          aria-checked={value === h}
+          aria-label={SWATCH_NAMES[h] ?? "Color"}
+          onClick={() => onChange(h)}
+          className={cx(
+            "press cal-tint flex size-8 items-center justify-center rounded-full",
+            value === h && "ring-2 ring-accent ring-offset-2 ring-offset-card",
+          )}
+          style={swatchStyle(h)}
+        >
+          {value === h && <Check className="size-4 text-white" strokeWidth={3} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------- your own events ----------
+
+export function EventModal({ event, date, start, onClose }: {
+  event: CalendarEvent | null;
+  /** The day it was opened from (for a repeating event, the day that was tapped). */
+  date: string;
+  start?: number;
+  onClose: () => void;
+}) {
+  const store = useStore();
+  const courses = store.state.courses;
+  const [title, setTitle] = useState(event?.title ?? "");
+  const [day, setDay] = useState(event ? (event.repeat ? event.date : event.date) : date);
+  const [allDay, setAllDay] = useState(event ? !event.start : start === undefined);
+  const [from, setFrom] = useState(event?.start ?? toTime(start ?? 16 * 60));
+  const [to, setTo] = useState(event?.end ?? toTime((start ?? 16 * 60) + 60));
+  const [repeat, setRepeat] = useState<"" | "daily" | "weekly">(event?.repeat ?? "");
+  const [until, setUntil] = useState(event?.until ?? "");
+  const [courseId, setCourseId] = useState(event?.courseId ?? "");
+  const [hue, setHue] = useState<number | undefined>(event?.hue);
+  const [notes, setNotes] = useState(event?.notes ?? "");
+
+  const autoHue = courseId ? (courseHues(courses).get(courseId) ?? EVENT_HUE) : EVENT_HUE;
+  const missing =
+    !title.trim() ? "Give it a name."
+    : !day ? "Pick a day."
+    : !allDay && (!isTime(from) || !isTime(to)) ? "Set a start and end time."
+    : !allDay && toMinutes(to) <= toMinutes(from) ? "It has to end after it starts."
+    : repeat && until && until < day ? "The last day can't be before the first."
+    : null;
+
+  const save = () => {
+    if (missing) return;
+    const draft: Omit<CalendarEvent, "id"> = {
+      title: title.trim(),
+      date: day,
+      start: allDay ? undefined : from,
+      end: allDay ? undefined : to,
+      repeat: repeat || undefined,
+      until: repeat && until ? until : undefined,
+      skip: repeat ? event?.skip : undefined,
+      courseId: courseId || undefined,
+      hue,
+      notes: notes.trim() || undefined,
+    };
+    if (event) store.updateEvent(event.id, draft);
+    else store.addEvent(Object.fromEntries(Object.entries(draft).filter(([, v]) => v !== undefined)) as Omit<CalendarEvent, "id">);
+    onClose();
+  };
+
+  return (
+    <Modal
+      title={event ? "Edit event" : "New event"}
+      subtitle={event?.repeat ? "Changes apply to every time it repeats." : undefined}
+      onClose={onClose}
+      footer={
+        <>
+          {event && (
+            <div className="mr-auto flex gap-2">
+              {event.repeat && (
+                <Button variant="danger" onClick={() => (store.deleteEvent(event.id, date), onClose())}>
+                  Delete this day
+                </Button>
+              )}
+              <Button variant="danger" onClick={() => (store.deleteEvent(event.id), onClose())}>
+                <Trash2 className="size-4" />
+                {event.repeat ? "All" : "Delete"}
+              </Button>
+            </div>
+          )}
+          {missing && <span className="text-xs text-ink-faint">{missing}</span>}
+          <Button variant="primary" disabled={Boolean(missing)} onClick={save}>
+            {event ? "Save" : "Add event"}
+          </Button>
+        </>
+      }
+    >
+      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), save())}>
+        <Field label="Name">
+          <Input autoFocus={!event} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Soccer practice" />
+        </Field>
+        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          <Field label={repeat ? "Starts on" : "Day"}>
+            <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          </Field>
+          <label className="flex h-9 items-center gap-2 text-sm text-ink">
+            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            All day
+          </label>
+        </div>
+        {!allDay && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="From">
+              <Input type="time" step={300} value={from} onChange={(e) => setFrom(e.target.value)} />
+            </Field>
+            <Field label="To">
+              <Input type="time" step={300} value={to} onChange={(e) => setTo(e.target.value)} />
+            </Field>
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Repeats">
+            <select value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)} className={inputClass}>
+              <option value="">Doesn&apos;t repeat</option>
+              <option value="daily">Every day</option>
+              <option value="weekly">Every week</option>
+            </select>
+          </Field>
+          {repeat && (
+            <Field label="Until" hint="Leave empty to keep going">
+              <Input type="date" value={until} min={day} onChange={(e) => setUntil(e.target.value)} />
+            </Field>
+          )}
+        </div>
+        <Field label="Class" hint="Optional: a review session, tutoring, a club for that class">
+          <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputClass}>
+            <option value="">None</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </Field>
+        <div>
+          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">Color</span>
+          <Swatches value={hue} onChange={setHue} auto={autoHue} />
+        </div>
+        <Field label="Notes">
+          <textarea
+            value={notes}
+            maxLength={1000}
+            rows={2}
+            onChange={(e) => setNotes(e.target.value)}
+            className={cx(inputClass, "h-auto py-2")}
+            placeholder="Where, what to bring…"
+          />
+        </Field>
+      </form>
+    </Modal>
+  );
+}
+
+// ---------- planned study time ----------
+
+const LENGTHS = [15, 30, 45, 60, 75, 90, 120, 150, 180];
+
+export function StudyModal({ block, date, start, onClose }: {
+  block: StudyBlock | null;
+  date: string;
+  start?: number;
+  onClose: () => void;
+}) {
+  const store = useStore();
+  const courses = store.state.courses;
+  const [courseId, setCourseId] = useState(block?.courseId ?? courses[0]?.id ?? "");
+  const [day, setDay] = useState(block?.date ?? date);
+  const [from, setFrom] = useState(block?.start ?? toTime(start ?? 16 * 60));
+  const [minutes, setMinutes] = useState(block?.minutes ?? 45);
+  const name = courses.find((c) => c.id === courseId)?.name ?? "";
+  const missing = !courseId ? "Pick a class." : !day ? "Pick a day." : !isTime(from) ? "Set a start time." : null;
+
+  const save = () => {
+    if (missing) return;
+    const draft = { courseId, date: day, start: from, minutes };
+    if (block) store.updateStudyBlock(block.id, draft);
+    else store.addStudyBlocks([draft]);
+    onClose();
+  };
+
+  return (
+    <Modal
+      title={block ? `Study ${name}` : "Plan study time"}
+      subtitle={block ? `${formatTime(block.start)}, ${minutes} min` : undefined}
+      onClose={onClose}
+      footer={
+        <>
+          {block && (
+            <Button variant="danger" className="mr-auto" onClick={() => (store.deleteStudyBlock(block.id), onClose())}>
+              <Trash2 className="size-4" />
+              Delete
+            </Button>
+          )}
+          {missing && <span className="text-xs text-ink-faint">{missing}</span>}
+          <Button variant="primary" disabled={Boolean(missing)} onClick={save}>
+            {block ? "Save" : "Add"}
+          </Button>
+        </>
+      }
+    >
+      <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), save())}>
+        {block && block.date === dateKey(new Date()) && (
+          <button
+            type="button"
+            onClick={() => (store.startTimer(block.courseId), onClose())}
+            className="press flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-on-accent hover:bg-accent-strong"
+          >
+            <Play className="size-4 fill-current" />
+            Start studying now
+          </button>
+        )}
+        <Field label="Class">
+          <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputClass}>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </Field>
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Day" className="col-span-3 sm:col-span-1">
+            <Input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+          </Field>
+          <Field label="Starts" className="col-span-3 sm:col-span-1">
+            <Input type="time" step={300} value={from} onChange={(e) => setFrom(e.target.value)} />
+          </Field>
+          <Field label="For" className="col-span-3 sm:col-span-1">
+            <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={inputClass}>
+              {[...new Set([...LENGTHS, minutes])].sort((a, b) => a - b).map((m) => (
+                <option key={m} value={m}>{m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// ---------- plan the week ----------
+
+export function PlanModal({ minutesLeft, replacing, onPlan, onClose }: {
+  /** Study time still to place this week. */
+  minutesLeft: number;
+  /** Study blocks already planned for the rest of the week, replaced by a new plan. */
+  replacing: number;
+  onPlan: (window: { start: number; end: number }) => number;
+  onClose: () => void;
+}) {
+  const [from, setFrom] = useState("16:00");
+  const [to, setTo] = useState("21:30");
+  const [done, setDone] = useState<number | null>(null);
+  const ok = isTime(from) && isTime(to) && toMinutes(to) - toMinutes(from) >= 60;
+  const hours = Math.round((minutesLeft / 60) * 10) / 10;
+  return (
+    <Modal
+      title="Plan my study time"
+      subtitle="Puts the rest of this week's study hours on your calendar, around everything else."
+      onClose={onClose}
+      footer={
+        done === null ? (
+          <Button variant="primary" disabled={!ok || minutesLeft <= 0} onClick={() => setDone(onPlan({ start: toMinutes(from), end: toMinutes(to) }))}>
+            Plan it
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={onClose}>Done</Button>
+        )
+      }
+    >
+      {done === null ? (
+        <div className="space-y-4">
+          <p className="text-[15px] text-ink">
+            {minutesLeft > 0 ? (
+              <>
+                <b className="tabular">{hours} {hours === 1 ? "hour" : "hours"}</b> left to plan this week, split into 30–60 minute blocks, heaviest classes first.
+              </>
+            ) : (
+              "You've studied (or planned) every hour this week. Nice."
+            )}
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Earliest">
+              <Input type="time" step={900} value={from} onChange={(e) => setFrom(e.target.value)} />
+            </Field>
+            <Field label="Latest">
+              <Input type="time" step={900} value={to} onChange={(e) => setTo(e.target.value)} />
+            </Field>
+          </div>
+          {!ok && <p className="text-xs text-bad">Leave at least an hour between them.</p>}
+          {replacing > 0 && (
+            <p className="text-[13px] text-ink-soft">
+              This replaces the {replacing} study {replacing === 1 ? "block" : "blocks"} already planned for later this week.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="text-[15px] text-ink">
+          {done > 0
+            ? `Added ${done} study ${done === 1 ? "block" : "blocks"}. Drag any of them to move it, or tap one to change it.`
+            : "There wasn't any free time left in that window this week. Try a wider window."}
+        </p>
+      )}
+    </Modal>
+  );
+}
+
+// ---------- class colors ----------
+
+export function ColorsModal({ onClose }: { onClose: () => void }) {
+  const store = useStore();
+  const courses = store.state.courses;
+  return (
+    <Modal title="Class colors" subtitle="Used on the calendar and your class cards." onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+      <ul className="space-y-5">
+        {courses.map((c, i) => (
+          <li key={c.id}>
+            <p className="mb-2 truncate text-[15px] font-semibold">{c.name}</p>
+            <Swatches value={c.hue} auto={defaultHue(i)} onChange={(h) => store.updateCourse(c.id, { hue: h })} />
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
+// ---------- Google and Apple Calendar ----------
+
+type Link = { url: string | null; loading: boolean; error: string | null };
+
+export function SyncModal({ onClose }: { onClose: () => void }) {
+  const { state } = useStore();
+  const account = useAccount();
+  const signedIn = Boolean(account.user);
+  const [link, setLink] = useState<Link>({ url: null, loading: signedIn, error: null });
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    let gone = false;
+    fetch("/api/calendar/link")
+      .then((r) => r.json())
+      .then((d: { token?: string | null }) => !gone && setLink({ url: d.token ? feedUrl(d.token) : null, loading: false, error: null }))
+      .catch(() => !gone && setLink({ url: null, loading: false, error: "Couldn't check your calendar link." }));
+    return () => {
+      gone = true;
+    };
+  }, [signedIn]);
+
+  const call = async (method: "POST" | "DELETE") => {
+    setLink((l) => ({ ...l, loading: true, error: null }));
+    try {
+      const r = await fetch("/api/calendar/link", { method });
+      const d = (await r.json()) as { token?: string | null; error?: string };
+      if (!r.ok) throw new Error(d.error);
+      setLink({ url: d.token ? feedUrl(d.token) : null, loading: false, error: null });
+    } catch (e) {
+      setLink((l) => ({ ...l, loading: false, error: e instanceof Error && e.message ? e.message : "That didn't work. Try again." }));
+    }
+  };
+
+  const download = () => {
+    const blob = new Blob([toIcs(state, new Date())], { type: "text/calendar" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gradepace.ics";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const copy = async () => {
+    if (!link.url) return;
+    await navigator.clipboard.writeText(link.url);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <Modal title="Add to Google or Apple Calendar" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+      <div className="space-y-5">
+        <section>
+          <h3 className="text-[15px] font-semibold">Keep it updated</h3>
+          {!signedIn ? (
+            <p className="mt-1 text-sm text-ink-soft">
+              Sign in to get a private link your calendar app follows, so new assignments, events and study time show up there on their own.
+            </p>
+          ) : link.url ? (
+            <>
+              <p className="mt-1 text-sm text-ink-soft">
+                Your calendar app checks this link for changes. Google updates it every several hours; Apple lets you pick how often.
+                Keep it private: anyone with it can see your calendar.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <Input readOnly value={link.url} onFocus={(e) => e.target.select()} className="font-mono text-xs" aria-label="Calendar link" />
+                <Button onClick={copy} aria-label="Copy link">
+                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                </Button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a
+                  href={link.url.replace(/^https?:/, "webcal:")}
+                  className="press inline-flex h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-strong"
+                >
+                  <Link2 className="size-4" />
+                  Open in Apple Calendar
+                </a>
+                <a
+                  href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(link.url.replace(/^https?:/, "webcal:"))}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="press inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink hover:bg-line-soft"
+                >
+                  <Link2 className="size-4" />
+                  Add to Google Calendar
+                </a>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+                <button type="button" disabled={link.loading} onClick={() => call("POST")} className="inline-flex items-center gap-1 text-ink-soft hover:text-ink">
+                  <RefreshCw className="size-3.5" />
+                  New link (the old one stops working)
+                </button>
+                <button type="button" disabled={link.loading} onClick={() => call("DELETE")} className="text-bad hover:underline">
+                  Turn off
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 text-sm text-ink-soft">
+                Make a private link your calendar app follows, so new assignments, events and study time show up there on their own.
+              </p>
+              <Button variant="primary" className="mt-3" disabled={link.loading} onClick={() => call("POST")}>
+                <Link2 className="size-4" />
+                {link.loading ? "Working…" : "Make my calendar link"}
+              </Button>
+            </>
+          )}
+          {link.error && <p className="mt-2 text-sm text-bad">{link.error}</p>}
+        </section>
+        <section className="border-t border-line-soft pt-4">
+          <h3 className="text-[15px] font-semibold">Or add a copy</h3>
+          <p className="mt-1 text-sm text-ink-soft">
+            A calendar file with everything on it now. Open it to add it to Apple Calendar, or import it in Google Calendar (Settings, Import). It won&apos;t update later.
+          </p>
+          <Button className="mt-3" onClick={download}>
+            <Download className="size-4" />
+            Download calendar file
+          </Button>
+        </section>
+      </div>
+    </Modal>
+  );
+}
+
+const feedUrl = (token: string) => `${window.location.origin}/api/calendar/feed/${token}`;

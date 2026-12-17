@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  addDays, addMonths, courseHues, dateKey, defaultHue, isDateKey, itemsByDay, layoutDay, monthGrid,
+  occursOn, planStudyBlocks, sanitizeCalendar, toIcs, toMinutes, toTime, weekStart, type CalItem,
+} from "./calendar.ts";
+import type { AppState, CalendarEvent, Course } from "./types.ts";
+
+const course = (id: string, extra: Partial<Course> = {}): Course => ({
+  id,
+  name: `Class ${id}`,
+  targetGrade: 90,
+  difficulty: 3,
+  categories: [{ id: `${id}-c`, name: "Tests", weight: 100, dropLowest: 0 }],
+  assignments: [],
+  createdAt: "2026-01-01T00:00:00.000Z",
+  ...extra,
+});
+
+test("date keys, weeks and months", () => {
+  assert.equal(dateKey(new Date(2026, 11, 16)), "2026-12-16");
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+  assert.equal(addDays("2026-03-01", -1), "2026-02-28");
+  assert.equal(weekStart("2026-12-16"), "2026-12-14"); // Wednesday → Monday
+  assert.equal(weekStart("2026-12-20"), "2026-12-14"); // Sunday stays in the same week
+  const grid = monthGrid("2026-12-16");
+  assert.equal(grid.length, 42);
+  assert.equal(grid[0], "2026-11-30");
+  assert.ok(grid.includes("2026-12-31"));
+  assert.equal(addMonths("2026-01-31", 1), "2026-02-01");
+  assert.equal(isDateKey("2026-02-30"), false);
+  assert.equal(toTime(toMinutes("16:45")), "16:45");
+});
+
+test("repeating events", () => {
+  const ev: CalendarEvent = { id: "e", title: "Practice", date: "2026-12-01", repeat: "weekly", until: "2026-12-22", skip: ["2026-12-15"] };
+  assert.equal(occursOn(ev, "2026-12-08"), true);
+  assert.equal(occursOn(ev, "2026-12-09"), false);
+  assert.equal(occursOn(ev, "2026-12-15"), false, "skipped");
+  assert.equal(occursOn(ev, "2026-12-29"), false, "after until");
+  assert.equal(occursOn(ev, "2026-11-24"), false, "before it starts");
+  assert.equal(occursOn({ ...ev, repeat: "daily" }, "2026-12-09"), true);
+});
+
+test("what's on each day, all-day first then by time", () => {
+  const state: Pick<AppState, "courses" | "events" | "studyBlocks"> = {
+    courses: [
+      course("a", {
+        assignments: [
+          { id: "t1", categoryId: "a-c", title: "Unit Test", dueDate: "2026-12-17", pointsEarned: null, pointsPossible: 50, status: "upcoming" },
+          { id: "t2", categoryId: "a-c", title: "Quiz", dueDate: null, pointsEarned: null, pointsPossible: 50, status: "upcoming" },
+        ],
+      }),
+      course("b", { hue: 300 }),
+    ],
+    events: [
+      { id: "p", title: "Practice", date: "2026-12-03", start: "18:00", end: "19:30", repeat: "weekly" },
+      { id: "x", title: "Trip", date: "2026-12-17" },
+    ],
+    studyBlocks: [
+      { id: "s", courseId: "b", date: "2026-12-17", start: "16:00", minutes: 45 },
+      { id: "gone", courseId: "deleted", date: "2026-12-17", start: "16:00", minutes: 45 },
+    ],
+  };
+  const days = itemsByDay(state, "2026-12-14", "2026-12-20", new Date(2026, 11, 16));
+  const thu = days.get("2026-12-17")!;
+  assert.deepEqual(thu.map((i) => `${i.kind}:${i.title}`), ["event:Trip", "due:Unit Test", "study:Class b", "event:Practice"]);
+  const due = thu.find((i) => i.kind === "due")!;
+  assert.equal(due.kind === "due" && due.weight, 50);
+  assert.equal(due.hue, defaultHue(0));
+  assert.equal(thu.find((i) => i.kind === "study")!.hue, 300, "a class's own color");
+  assert.equal(days.size, 1, "practice is on Thursdays only; the quiz has no date");
+  assert.equal(courseHues(state.courses).get("b"), 300);
+});
+
+test("overlapping things sit side by side", () => {
+  const laid = layoutDay([
+    { id: 1, start: 600, end: 660 },
+    { id: 2, start: 630, end: 700 },
+    { id: 3, start: 700, end: 720 },
+  ]);
+  const by = new Map(laid.map((l) => [l.item.id, l]));
+  assert.deepEqual([by.get(1)!.col, by.get(2)!.col, by.get(1)!.cols], [0, 1, 2]);
+  assert.deepEqual([by.get(3)!.col, by.get(3)!.cols], [0, 1], "starts after both end");
+});
+
+test("plans the week's study time into free evenings", () => {
+  const now = new Date(2026, 11, 18, 9, 0); // Friday morning: Fri, Sat, Sun left
+  const practice: CalItem = { kind: "event", id: "p", title: "Practice", date: "2026-12-18", start: 16 * 60, end: 18 * 60, hue: 0, repeating: false };
+  const blocks = planStudyBlocks({
+    remaining: new Map([["a", 180], ["b", 90]]),
+    now,
+    busy: new Map([["2026-12-18", [practice]]]),
+  });
+  const total = blocks.reduce((s, b) => s + b.minutes, 0);
+  assert.equal(total, 270, "all of it is planned");
+  assert.deepEqual([...new Set(blocks.map((b) => b.date))], ["2026-12-18", "2026-12-19", "2026-12-20"]);
+  for (const b of blocks) {
+    assert.ok(b.minutes >= 30 && b.minutes <= 60, `block length ${b.minutes}`);
+    const s = toMinutes(b.start);
+    assert.ok(s >= 16 * 60 && s + b.minutes <= 21 * 60 + 30, "inside the evening");
+    if (b.date === "2026-12-18") assert.ok(s >= 18 * 60 + 15, "not during practice");
+  }
+  const friday = blocks.filter((b) => b.date === "2026-12-18");
+  assert.ok(friday.every((b, i) => i === 0 || b.courseId !== friday[i - 1].courseId), "no class back to back");
+});
+
+test("plans nothing before now, and nothing when there's nothing left", () => {
+  const late = planStudyBlocks({ remaining: new Map([["a", 60]]), now: new Date(2026, 11, 20, 21, 0), busy: new Map() });
+  assert.deepEqual(late, [], "Sunday night: no time left this week");
+  assert.deepEqual(planStudyBlocks({ remaining: new Map([["a", 0]]), now: new Date(2026, 11, 16, 9), busy: new Map() }), []);
+});
+
+test(".ics file", () => {
+  const ics = toIcs(
+    {
+      courses: [course("a", { name: "AP Bio, Period 3", assignments: [{ id: "t1", categoryId: "a-c", title: "Unit Test", dueDate: "2026-12-17", pointsEarned: null, pointsPossible: 50, status: "upcoming" }] })],
+      events: [{ id: "p", title: "Practice", date: "2026-12-03", start: "18:00", end: "19:30", repeat: "weekly", skip: ["2026-12-10"], notes: "Bring cleats" }],
+      studyBlocks: [{ id: "s", courseId: "a", date: "2026-12-17", start: "16:00", minutes: 45 }],
+    },
+    new Date(Date.UTC(2026, 11, 16, 12)),
+  );
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\n"));
+  assert.ok(ics.includes("DTSTART;VALUE=DATE:20261217\r\nDTEND;VALUE=DATE:20261218"));
+  assert.ok(ics.includes("SUMMARY:Due: Unit Test (AP Bio\\, Period 3)"));
+  assert.ok(ics.includes("RRULE:FREQ=WEEKLY"));
+  assert.ok(ics.includes("EXDATE:20261210T180000"));
+  assert.ok(ics.includes("DTSTART:20261217T160000\r\nDTEND:20261217T164500"));
+  assert.ok(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75), "long lines folded");
+  assert.equal(ics.match(/BEGIN:VEVENT/g)!.length, 3);
+});
+
+test("cleans saved calendar data", () => {
+  const out = sanitizeCalendar(
+    {
+      events: [
+        { id: "ok", title: " Practice ", date: "2026-12-03", start: "18:00", end: "19:30", repeat: "weekly", until: "2027-01-01", skip: ["2026-12-10", "nope"], hue: 400, courseId: "a" },
+        { id: "bad", title: "No date", date: "12/3" },
+        { id: "half", title: "Half a time", date: "2026-12-03", start: "18:00", courseId: "gone" },
+      ],
+      studyBlocks: [
+        { id: "s", courseId: "a", date: "2026-12-17", start: "16:00", minutes: 45 },
+        { id: "x", courseId: "gone", date: "2026-12-17", start: "16:00", minutes: 45 },
+      ],
+    },
+    new Set(["a"]),
+  );
+  assert.deepEqual(out.events, [
+    { id: "ok", title: "Practice", date: "2026-12-03", start: "18:00", end: "19:30", repeat: "weekly", until: "2027-01-01", skip: ["2026-12-10"], hue: 40, courseId: "a" },
+    { id: "half", title: "Half a time", date: "2026-12-03" },
+  ]);
+  assert.deepEqual(out.studyBlocks?.map((b) => b.id), ["s"]);
+  assert.deepEqual(sanitizeCalendar({}, new Set()), {});
+});

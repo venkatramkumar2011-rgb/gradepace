@@ -1,3 +1,4 @@
+import { sanitizeCalendar, sanitizeHue } from "./calendar.ts";
 import { sanitizeStudy } from "./study.ts";
 import type { AppState, Assignment, Category, Course, Settings } from "./types.ts";
 
@@ -75,6 +76,7 @@ export function sanitizeState(data: unknown): AppState {
           syncedAt: str(c.source.syncedAt),
         }
       : undefined;
+    const hue = sanitizeHue(c.hue);
     return {
       id: str(c.id) || crypto.randomUUID(),
       name: str(c.name) || "Untitled course",
@@ -84,6 +86,7 @@ export function sanitizeState(data: unknown): AppState {
       assignments,
       createdAt: str(c.createdAt) || new Date().toISOString(),
       ...(source ? { source } : {}),
+      ...(hue !== undefined ? { hue } : {}),
     };
   });
 
@@ -97,6 +100,7 @@ export function sanitizeState(data: unknown): AppState {
     weeklyStudyBudget: Math.min(80, Math.max(1, num(data.weeklyStudyBudget, 15))),
     courses,
     ...sanitizeStudy(data, new Set(courses.map((c) => c.id))),
+    ...sanitizeCalendar(data, new Set(courses.map((c) => c.id))),
     ...(Object.keys(settings).length ? { settings } : {}),
   };
 }

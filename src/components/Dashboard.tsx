@@ -29,6 +29,7 @@ import { CourseScreen } from "./screens/CourseScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import type { ModalState, ScreenProps } from "./screens/types";
 import { WeekScreen } from "./screens/WeekScreen";
+import { CalendarScreen } from "./screens/CalendarScreen";
 import type { MenuItem } from "./ui";
 
 export function Dashboard() {
@@ -125,6 +126,7 @@ export function Dashboard() {
       />
     );
   } else if (route.screen === "week") screen = <WeekScreen {...props} />;
+  else if (route.screen === "calendar") screen = <CalendarScreen {...props} />;
   else screen = <HomeScreen {...props} />;
 
   return (

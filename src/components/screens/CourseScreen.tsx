@@ -4,7 +4,7 @@ import { ChevronDown, FlaskConical, PenLine, Plus, Settings2 } from "lucide-reac
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { settingsOf, type Course } from "@/lib/types";
 import { useStore } from "@/lib/store";
-import { classHue } from "@/lib/classCards";
+import { courseHues } from "@/lib/calendar";
 import { ClassCarousel } from "../ClassCarousel";
 import { ClassGlowCard } from "../ClassGlowCard";
 import { GradeMoment } from "../GradeMoment";
@@ -46,7 +46,8 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
     requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
 
-  const cards = courses.map((c, i) => ({ id: c.id, name: c.name, hue: classHue(i), req: requirements.get(c.id)! }));
+  const hues = courseHues(courses);
+  const cards = courses.map((c) => ({ id: c.id, name: c.name, hue: hues.get(c.id)!, req: requirements.get(c.id)! }));
   const shown = showAll ? items : items.slice(0, 3);
   const graded = course.assignments.filter((a) => a.status === "completed").length;
 
@@ -56,7 +57,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
       <GradeMoment course={course} onSeePlan={() => p.navigate({ screen: "week" })} />
 
       <section className="rise mx-auto mt-6 max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
-        <ClassGlowCard key={course.id} hue={classHue(Math.max(0, courses.findIndex((c) => c.id === course.id)))}>
+        <ClassGlowCard key={course.id} hue={hues.get(course.id) ?? 0}>
         <div className="p-5 sm:p-6">
           <p className="max-w-[60ch] text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
           <div className="mt-4 flex items-center gap-2">

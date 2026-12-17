@@ -37,6 +37,10 @@ const k = {
   canvas: (id: string) => `gradepace:user:${id}:canvas`,
   watches: (id: string) => `gradepace:user:${id}:watches`,
   failures: (id: string) => `gradepace:user:${id}:login-failures`,
+  /** The account's private calendar link token. */
+  calendar: (id: string) => `gradepace:user:${id}:calendar`,
+  /** Which account a calendar link belongs to, by the link token's hash. */
+  calendarFeed: (hash: string) => `gradepace:calendar-feed:${hash}`,
 };
 export const userKeys = k;
 
@@ -91,7 +95,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-const sha256 = (s: string) => createHash("sha256").update(s).digest("base64url");
+export const sha256 = (s: string) => createHash("sha256").update(s).digest("base64url");
 
 /** e.g. "K7Q2M-9XA4P-TB3LD-W8RZN": 100 random bits, easy to write down. */
 export function newRecoveryCode(): string {
@@ -188,6 +192,8 @@ export async function redeemRecoveryCode(
 
 export async function deleteUser(kv: KV, user: User): Promise<void> {
   await revokeAllSessions(kv, user.id);
+  const feed = await kv.get<{ token: string }>(k.calendar(user.id));
+  if (feed) await kv.del(k.calendarFeed(sha256(feed.token)), k.calendar(user.id));
   await kv.del(k.user(user.id), k.email(user.email), k.state(user.id), k.canvas(user.id), k.failures(user.id), k.userSessions(user.id));
 }
 

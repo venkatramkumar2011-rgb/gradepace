@@ -49,6 +49,40 @@ export interface Course {
   assignments: Assignment[];
   createdAt: string;
   source?: CourseSource;
+  /** The class's color on the calendar, as a hue 0–359. Left out: picked from its place in the list. */
+  hue?: number;
+}
+
+/** Something of your own on the calendar: practice, work, plans. */
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  /** First (or only) day, `YYYY-MM-DD`. */
+  date: string;
+  /** "HH:MM", 24-hour. Both left out for an all-day event. */
+  start?: string;
+  end?: string;
+  repeat?: "daily" | "weekly";
+  /** Last day a repeating event happens, `YYYY-MM-DD`. */
+  until?: string;
+  /** Days taken out of a repeating event (deleted or moved on their own). */
+  skip?: string[];
+  /** A color of its own, as a hue. Left out: the linked class's color, or the default. */
+  hue?: number;
+  /** A class it belongs to (a review session, a club for that class). */
+  courseId?: string;
+  notes?: string;
+}
+
+/** Study time for a class, planned on the calendar. */
+export interface StudyBlock {
+  id: string;
+  courseId: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  /** "HH:MM", 24-hour. */
+  start: string;
+  minutes: number;
 }
 
 /** One stretch of studying for a class, from the timer or added by hand. */
@@ -86,6 +120,10 @@ export interface AppState {
   timer?: ActiveTimer;
   /** Left out until changed from the defaults. */
   settings?: Partial<Settings>;
+  /** Your own calendar events. Left out when there are none. */
+  events?: CalendarEvent[];
+  /** Study time planned on the calendar. Left out when there is none. */
+  studyBlocks?: StudyBlock[];
 }
 
 export const settingsOf = (state: Pick<AppState, "settings">): Settings => ({ ...DEFAULT_SETTINGS, ...state.settings });
