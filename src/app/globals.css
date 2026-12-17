@@ -3,7 +3,8 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-britney), var(--font-geist-sans), sans-serif;
+  --font-wordmark: var(--font-tanker), var(--font-britney), sans-serif;
 
   /* Merino / Rock Blue / Venice Blue with a Tangerine Dream accent.
      The actual values live in :root / [data-theme="dark"] below so the
@@ -38,6 +39,13 @@
   /* Merino paper, Venice Blue ink, Rock Blue lines, Tangerine Dream accent. */
   --paper: #f5eedd; /* Merino */
   --card: #fbf7ec;
+  /* The logo's sun gradient. Every brand glow, ring and ray reads these, so a new palette is four lines. */
+  --sun-1: #f3946b; /* tangerine */
+  --sun-2: #f5c6a8; /* peach */
+  --sun-3: #84b3ce; /* sky */
+  --sun-4: #16587b; /* deep blue */
+  --rays: #f6c19f;
+  --focus-bg: #0c2533;
   --field: #fffcf5;
   --line: #d8cfba;
   --line-soft: #e8e0cc;
@@ -64,6 +72,8 @@
   --glow: 0 10px 30px -6px rgb(243 148 107 / 0.55);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A gentle spring-like overshoot. */
+  --spring: cubic-bezier(0.34, 1.32, 0.5, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
@@ -311,19 +321,70 @@ body {
   margin-top: 0.4rem;
 }
 
-/* Big headlines: Fraunces at full weight, fully soft, display optical size. */
+/* Big headlines and big numbers: Britney, the "Pace" face from the logo. */
 .display {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-variation-settings: "SOFT" 100, "opsz" 144;
-  letter-spacing: -0.012em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum";
 }
-/* The one emphasised word in a headline: same face, coloured by the caller. */
+/* The one emphasised word in a headline: same face, heavier, coloured by the caller. */
 .display-em {
   font-family: var(--font-display);
   font-weight: 800;
-  font-variation-settings: "SOFT" 100, "opsz" 144;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum";
+}
+
+/* The GradePace wordmark, set like the logo: GRADE in Tanker, Pace in Britney. */
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.08em;
+  line-height: 1;
+  color: var(--ink);
+}
+.wordmark-grade {
+  font-family: var(--font-wordmark);
+  font-size: 1.04em;
+  letter-spacing: 0.01em;
+}
+.wordmark-pace {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.06em;
+  letter-spacing: -0.01em;
+}
+
+/* Sheets: frosted, lit from the top edge. */
+.sheet-surface {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--card) 86%, white 14%) 0%, var(--card) 140px);
+  border: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
+    var(--shadow-pop);
+  will-change: transform;
+}
+:root[data-theme="dark"] .sheet-surface {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--card) 88%, white 6%) 0%, var(--card) 140px);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 12%, transparent), var(--shadow-pop);
+}
+
+/* Theme morph: the new theme grows out of the tapped control as a circle. */
+html.theme-vt * {
+  view-transition-name: none !important;
+}
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-vt::view-transition-old(root) {
+  z-index: 1;
+}
+html.theme-vt::view-transition-new(root) {
+  z-index: 2;
 }
 
 /* Small wide-tracked caps used on the dial ring and tab bar. */
@@ -382,17 +443,25 @@ body {
 }
 
 /* ---------- Screen transitions (View Transitions API) ---------- */
+/* Screens glide sideways toward the tab you tapped, with a little depth and blur. */
+::view-transition-group(screen) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
 ::view-transition-old(screen) {
-  animation: screen-out 180ms var(--ease-out) both;
+  animation: screen-out 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 ::view-transition-new(screen) {
-  animation: screen-in 320ms var(--ease-out) both;
+  animation: screen-in 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 @keyframes screen-out {
-  to { opacity: 0; transform: translateY(-6px); filter: blur(3px); }
+  to { opacity: 0; transform: translateX(calc(var(--nav-dir, 1) * -28px)) scale(0.985); filter: blur(4px); }
 }
 @keyframes screen-in {
-  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  from { opacity: 0; transform: translateX(calc(var(--nav-dir, 1) * 40px)); filter: blur(6px); }
+}
+:root[data-nav="back"] {
+  --nav-dir: -1;
 }
 .screen {
   view-transition-name: screen;
@@ -533,4 +602,158 @@ body {
 @media (prefers-reduced-transparency: reduce) {
   .theme-slider, .theme-slider-thumb { backdrop-filter: none; }
   .theme-slider-thumb { background: var(--card); }
+}
+
+
+/* ---------- Glass panels (frosted cards with a lit top edge) ---------- */
+.glass-panel {
+  position: relative;
+  border-radius: 28px;
+  background: color-mix(in oklab, var(--card) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line) 75%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
+    0 1px 2px rgb(15 46 64 / 0.04),
+    0 18px 40px -28px rgb(15 46 64 / 0.25);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+:root[data-theme="dark"] .glass-panel {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 20px 44px -26px rgb(0 0 0 / 0.6);
+}
+
+/* Strictness cards: the chosen one lifts and gets a warm wash. */
+.strict-card {
+  background: color-mix(in oklab, var(--paper) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  transition: box-shadow 260ms var(--ease-out), background-color 260ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.strict-card.is-on {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--sun-1) 16%, transparent), transparent 60%),
+    var(--card);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--sun-1) 70%, var(--line)), 0 10px 24px -16px color-mix(in oklab, var(--sun-1) 70%, transparent);
+}
+
+/* The big start button: the logo gradient, slowly drifting, with a soft glow. */
+.start-button {
+  color: var(--on-accent);
+  background: linear-gradient(110deg, var(--sun-1), var(--sun-2) 45%, var(--sun-1) 70%, var(--sun-3));
+  background-size: 220% 100%;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), var(--glow);
+  animation: start-drift 8s ease-in-out infinite alternate;
+}
+@keyframes start-drift {
+  to { background-position: 100% 0; }
+}
+
+/* Running session: a night sky with the sun rising behind the ring. */
+.focus-overlay {
+  background: radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--sun-4) 70%, var(--focus-bg)), var(--focus-bg) 70%);
+  animation: focus-in 700ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes focus-in {
+  from { opacity: 0; transform: scale(1.04); filter: blur(8px); }
+}
+.focus-sun {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(120vw, 720px);
+  aspect-ratio: 1;
+  translate: -50% -52%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--sun-1) 45%, transparent), color-mix(in oklab, var(--sun-3) 18%, transparent) 60%, transparent);
+  filter: blur(30px);
+  animation: sun-breathe 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes sun-breathe {
+  from { scale: 0.92; opacity: 0.75; }
+  to { scale: 1.06; opacity: 1; }
+}
+
+/* Hold to confirm: slow, linear fill while pressed; fast snap back on release. */
+.hold-fill {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 200ms var(--ease-out);
+}
+.hold-button[data-holding="true"] .hold-fill {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path var(--hold) linear;
+}
+
+/* ---------- Floating tab bar ---------- */
+.tabbar {
+  background: color-mix(in oklab, var(--card) 72%, transparent);
+  border: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
+    0 18px 40px -18px rgb(15 46 64 / 0.35);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+}
+:root[data-theme="dark"] .tabbar {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -14px rgb(0 0 0 / 0.7);
+}
+.tab-indicator {
+  width: calc(100% / var(--n));
+  height: 100%;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 520ms var(--spring);
+  view-transition-name: tab-pill;
+}
+@media (min-width: 1024px) {
+  .tab-indicator {
+    width: 100%;
+    height: calc((100% - (var(--n) - 1) * 0.25rem) / var(--n));
+    transform: translateY(calc(var(--i) * (100% + 0.25rem)));
+  }
+}
+::view-transition-group(tab-pill) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--spring);
+  z-index: 40;
+}
+.tab-pill {
+  background: linear-gradient(135deg, var(--sun-1), color-mix(in oklab, var(--sun-1) 70%, var(--sun-2)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px -6px color-mix(in oklab, var(--sun-1) 80%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-button, .focus-sun { animation: none; }
+  .focus-overlay { animation: scrim-in 150ms ease-out both; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel, .tabbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--card); }
+}
+
+/* Everyday cards: a softer cousin of .glass-panel (no blur, so long lists stay fast). */
+.surface {
+  border-radius: 22px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, white 8%), var(--card) 64px);
+  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
+    0 1px 2px rgb(15 46 64 / 0.04),
+    0 14px 30px -26px rgb(15 46 64 / 0.3);
+}
+:root[data-theme="dark"] .surface {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--card) 94%, white 4%), var(--card) 64px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 34px -24px rgb(0 0 0 / 0.55);
+}
+
+/* Home's Focus shortcut: a warm sunrise wash over the card. */
+.focus-cta {
+  background:
+    radial-gradient(90% 160% at 0% 50%, color-mix(in oklab, var(--sun-1) 22%, transparent), transparent 60%),
+    radial-gradient(70% 140% at 100% 0%, color-mix(in oklab, var(--sun-3) 18%, transparent), transparent 70%),
+    var(--card);
+  border: 1px solid color-mix(in oklab, var(--sun-1) 35%, var(--line));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 50%, transparent), 0 14px 30px -24px color-mix(in oklab, var(--sun-1) 80%, transparent);
+}
+.focus-cta-sun {
+  color: var(--on-accent);
+  background: radial-gradient(circle at 30% 30%, var(--sun-2), var(--sun-1) 70%);
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--sun-1) 16%, transparent), 0 8px 20px -6px color-mix(in oklab, var(--sun-1) 70%, transparent);
 }

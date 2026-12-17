@@ -1,0 +1,388 @@
+"use client";
+
+import { Check, Flame, Lock, Minus, Plus, ShieldCheck, Smartphone, Timer } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import {
+  DISTRACTIONS, STRICTNESS, endRule, focusedMinutes, parseFocusState, remainingMs, streakDays,
+  type FocusSession, type FocusState,
+} from "@/lib/focus";
+import { newId, useStore } from "@/lib/store";
+import { cx } from "../ui";
+import type { ScreenProps } from "./types";
+
+// WebGL sun rays behind a running session; loaded only when a session starts.
+const LightRays = dynamic(() => import("../bits/LightRays"), { ssr: false });
+
+const KEY = "gradepace-focus";
+const PRESETS = [25, 45, 60, 90];
+
+function load(): FocusState {
+  return parseFocusState(typeof window === "undefined" ? null : localStorage.getItem(KEY));
+}
+
+export function FocusScreen(p: ScreenProps) {
+  const store = useStore();
+  const [state, setState] = useState<FocusState>(load);
+  const [courseId, setCourseId] = useState<string | null>(p.courses[0]?.id ?? null);
+  const [now, setNow] = useState(() => Date.now());
+  const active = state.sessions.find((s) => s.endedAt === null) ?? null;
+  const [finished, setFinished] = useState<FocusSession | null>(null);
+
+  const save = (next: FocusState) => {
+    setState(next);
+    localStorage.setItem(KEY, JSON.stringify(next));
+  };
+  const stateRef = useRef(state);
+
+  const finish = (completed: boolean) => {
+    const cur = stateRef.current;
+    const run = cur.sessions.find((s) => s.endedAt === null);
+    if (!run) return;
+    const endedAt = completed ? run.startedAt + run.plannedMin * 60_000 : Date.now();
+    const done = { ...run, endedAt, completed };
+    save({ ...cur, sessions: cur.sessions.map((s) => (s.id === run.id ? done : s)) });
+    const minutes = Math.round((endedAt - run.startedAt) / 60_000);
+    if (run.courseId && minutes >= 1) store.addSession(run.courseId, minutes, new Date(run.startedAt));
+    setFinished(done);
+  };
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    stateRef.current = state;
+    finishRef.current = finish;
+  });
+
+  // Tick once a second while a session runs; finish it when time is up.
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (remainingMs(active, t) === 0) finishRef.current(true);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [active]);
+
+  const start = () => {
+    const session: FocusSession = {
+      id: newId(),
+      startedAt: Date.now(),
+      plannedMin: state.minutes,
+      endedAt: null,
+      completed: false,
+      strictness: state.strictness,
+      blocked: state.blocked,
+      courseId,
+    };
+    setNow(Date.now());
+    save({ ...state, sessions: [...state.sessions, session] });
+  };
+
+  const today = new Date(now);
+  const todayMin = focusedMinutes(state.sessions, today);
+  const streak = streakDays(state.sessions, today);
+  const toggleApp = (id: string) =>
+    save({ ...state, blocked: state.blocked.includes(id) ? state.blocked.filter((x) => x !== id) : [...state.blocked, id] });
+
+  return (
+    <div className="pt-4 sm:pt-10">
+      <section className="rise relative">
+        <h1 className="display text-[52px] leading-[0.98] sm:text-[88px]">
+          Lock <span className="display-em text-accent-mark">in.</span>
+        </h1>
+        <p className="mt-3 max-w-md text-[17px] leading-snug text-ink-soft">
+          Pick how long, how strict, and what to block. Your phone stays quiet until you&apos;re done.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 ring-1 ring-line">
+            <Timer className="size-4 text-ink-faint" /> <b className="font-semibold tabular-nums">{todayMin}</b> min today
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 ring-1 ring-line">
+            <Flame className={cx("size-4", streak ? "text-accent-mark" : "text-ink-faint")} />
+            <b className="font-semibold tabular-nums">{streak}</b> day streak
+          </span>
+        </div>
+      </section>
+
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        {/* How long */}
+        <section className="rise glass-panel p-5 sm:p-6" style={{ "--i": 1 } as CSSProperties}>
+          <h2 className="text-sm font-medium text-ink-soft">How long</h2>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <button type="button" aria-label="5 minutes less" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
+              onClick={() => save({ ...state, minutes: Math.max(5, state.minutes - 5) })}>
+              <Minus className="size-4" />
+            </button>
+            <p className="display text-center text-[72px] leading-none tabular-nums" aria-live="polite">
+              {state.minutes}
+              <span className="ml-1 font-sans text-lg font-medium text-ink-faint">min</span>
+            </p>
+            <button type="button" aria-label="5 minutes more" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
+              onClick={() => save({ ...state, minutes: Math.min(240, state.minutes + 5) })}>
+              <Plus className="size-4" />
+            </button>
+          </div>
+          <div className="mt-4 grid grid-cols-4 gap-2">
+            {PRESETS.map((m) => (
+              <button key={m} type="button" onClick={() => save({ ...state, minutes: m })}
+                className={cx("press h-10 rounded-full text-sm font-medium transition-colors",
+                  state.minutes === m ? "bg-ink text-paper" : "bg-line-soft/70 text-ink-soft hover:text-ink")}>
+                {m}
+              </button>
+            ))}
+          </div>
+          {p.courses.length > 0 && (
+            <label className="mt-5 block">
+              <span className="text-sm font-medium text-ink-soft">Studying for</span>
+              <select value={courseId ?? ""} onChange={(e) => setCourseId(e.target.value || null)}
+                className="mt-1.5 h-11 w-full rounded-xl bg-field px-3 text-[15px] text-ink ring-1 ring-line">
+                {p.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <option value="">Nothing in particular</option>
+              </select>
+              <span className="mt-1 block text-xs text-ink-faint">Finished time is logged as study time for this class.</span>
+            </label>
+          )}
+        </section>
+
+        {/* How strict */}
+        <section className="rise glass-panel p-5 sm:p-6" style={{ "--i": 2 } as CSSProperties}>
+          <h2 className="text-sm font-medium text-ink-soft">How strict</h2>
+          <div role="radiogroup" aria-label="Strictness" className="mt-3 grid gap-2">
+            {STRICTNESS.map((s, i) => {
+              const on = state.strictness === s.value;
+              return (
+                <button key={s.value} type="button" role="radio" aria-checked={on}
+                  onClick={() => save({ ...state, strictness: s.value })}
+                  className={cx("press strict-card relative w-full rounded-2xl p-4 text-left", on && "is-on")}>
+                  <span className="flex items-center gap-3">
+                    <StrictMeter level={i} on={on} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold text-ink">{s.label}</span>
+                      <span className="block text-sm text-ink-soft">{s.line}</span>
+                    </span>
+                    <span className={cx("grid size-6 place-items-center rounded-full transition-all duration-300", on ? "scale-100 bg-ink text-paper" : "scale-75 opacity-0")}>
+                      <Check className="size-3.5" strokeWidth={3} />
+                    </span>
+                  </span>
+                  <span className="disclosure mt-0" data-open={on}>
+                    <span className="block overflow-hidden">
+                      <span className="block pt-2 text-[13px] leading-relaxed text-ink-faint">{s.detail}</span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* What to block */}
+        <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" style={{ "--i": 3 } as CSSProperties}>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-sm font-medium text-ink-soft">Block during focus</h2>
+            <span className="text-sm tabular-nums text-ink-faint">{state.blocked.length} selected</span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {DISTRACTIONS.map((a) => {
+              const on = state.blocked.includes(a.id);
+              return (
+                <button key={a.id} type="button" aria-pressed={on} onClick={() => toggleApp(a.id)}
+                  className={cx("press inline-flex h-10 items-center gap-2 rounded-full pl-3 pr-4 text-sm font-medium ring-1 transition-[background-color,color,box-shadow] duration-200",
+                    on ? "bg-ink text-paper ring-ink" : "bg-card text-ink-soft ring-line hover:text-ink")}>
+                  <span className={cx("grid size-5 place-items-center rounded-full transition-colors", on ? "bg-accent text-on-accent" : "bg-line-soft")}>
+                    {on ? <Lock className="size-3" strokeWidth={2.5} /> : <Plus className="size-3" />}
+                  </span>
+                  {a.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-4 flex gap-2.5 rounded-xl bg-line-soft/60 p-3 text-[13px] leading-relaxed text-ink-soft">
+            <Smartphone className="mt-0.5 size-4 shrink-0 text-ink-faint" />
+            <span>
+              Blocking other apps needs the GradePace phone app, which is on the way. Here on the web, Focus runs your
+              timer, keeps your streak, and logs the time to your class.
+            </span>
+          </p>
+        </section>
+      </div>
+
+      <div className="sticky bottom-[76px] z-10 -mx-4 mt-4 bg-gradient-to-t from-paper from-40% to-transparent px-4 pb-3 pt-10 sm:-mx-6 sm:px-6 lg:bottom-0 lg:pb-6">
+        <button type="button" onClick={start}
+          className="press start-button mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-lg font-semibold">
+          <ShieldCheck className="size-5" />
+          Start {state.minutes} min focus
+        </button>
+      </div>
+
+      {(active || finished) &&
+        createPortal(
+          <FocusOverlay
+            session={active ?? finished!}
+            now={now}
+            done={!active}
+            courseName={p.courses.find((c) => c.id === (active ?? finished)!.courseId)?.name}
+            onEnd={() => finish(false)}
+            onClose={() => setFinished(null)}
+          />,
+          document.body,
+        )}
+    </div>
+  );
+}
+
+function StrictMeter({ level, on }: { level: number; on: boolean }) {
+  return (
+    <span aria-hidden className="flex h-7 items-end gap-[3px]">
+      {[0, 1, 2].map((b) => (
+        <span key={b}
+          className={cx("w-[5px] rounded-full transition-colors duration-300", b <= level ? (on ? "bg-accent-mark" : "bg-ink-faint/60") : "bg-line")}
+          style={{ height: `${10 + b * 7}px` }} />
+      ))}
+    </span>
+  );
+}
+
+function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
+  session: FocusSession;
+  now: number;
+  done: boolean;
+  courseName?: string;
+  onEnd: () => void;
+  onClose: () => void;
+}) {
+  const total = session.plannedMin * 60_000;
+  const left = done ? Math.max(0, total - ((session.endedAt ?? now) - session.startedAt)) : remainingMs(session, now);
+  const progress = 1 - left / total;
+  const mm = Math.floor(left / 60_000);
+  const ss = Math.floor((left % 60_000) / 1000);
+  const rule = endRule(session.strictness);
+  const label = STRICTNESS.find((s) => s.value === session.strictness)!.label;
+  const minutes = session.endedAt ? Math.round((session.endedAt - session.startedAt) / 60_000) : 0;
+  const R = 46;
+  const C = 2 * Math.PI * R;
+  const [rays] = useState(
+    () => getComputedStyle(document.documentElement).getPropertyValue("--rays").trim() || "#f6c19f",
+  );
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  return (
+    <div className="focus-overlay fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-6" role="dialog" aria-modal="true" aria-label="Focus session">
+      <div className="absolute inset-0 opacity-90">
+        <LightRays raysOrigin="top-center" raysColor={rays} raysSpeed={0.6} lightSpread={0.9} rayLength={2.4} glow={0.5} haze={0.3} intro />
+      </div>
+      <div className="focus-sun" aria-hidden />
+
+      <div className="relative flex w-full max-w-sm flex-col items-center text-center">
+        <p className="text-sm font-medium text-white/70">
+          {done ? (session.completed ? "Session complete" : "Session ended") : `${label} focus${courseName ? ` · ${courseName}` : ""}`}
+        </p>
+
+        <div className="relative mt-6 aspect-square w-[min(78vw,340px)]">
+          <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
+            <defs>
+              <linearGradient id="focus-ring" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="var(--sun-1)" />
+                <stop offset="55%" stopColor="var(--sun-3)" />
+                <stop offset="100%" stopColor="var(--sun-4)" />
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r={R} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="3" />
+            <circle cx="50" cy="50" r={R} fill="none" stroke="url(#focus-ring)" strokeWidth="3" strokeLinecap="round"
+              strokeDasharray={C} strokeDashoffset={C * (1 - progress)}
+              className="transition-[stroke-dashoffset] duration-1000 ease-linear" />
+          </svg>
+          <div className="absolute inset-0 grid place-items-center">
+            {done ? (
+              <div>
+                <p className="display text-[84px] leading-none text-white tabular-nums">+{minutes}</p>
+                <p className="mt-1 text-white/70">{minutes === 1 ? "minute" : "minutes"} focused</p>
+              </div>
+            ) : (
+              <p className="display text-[76px] leading-none text-white tabular-nums" aria-live="off">
+                {mm}:{String(ss).padStart(2, "0")}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {!done && session.blocked.length > 0 && (
+          <div className="mt-8 flex flex-wrap justify-center gap-1.5">
+            {session.blocked.map((id) => (
+              <span key={id} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/75 ring-1 ring-white/15 backdrop-blur">
+                <Lock className="size-3" /> {DISTRACTIONS.find((d) => d.id === id)?.label ?? id}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-10 w-full">
+          {done ? (
+            <button type="button" onClick={onClose} className="press h-14 w-full rounded-full bg-white text-base font-semibold text-[var(--focus-bg)]">
+              Done
+            </button>
+          ) : rule.kind === "tap" ? (
+            <button type="button" onClick={onEnd} className="press h-14 w-full rounded-full bg-white/12 text-base font-semibold text-white ring-1 ring-white/20 backdrop-blur">
+              End session
+            </button>
+          ) : rule.kind === "hold" ? (
+            <HoldButton ms={rule.ms} onDone={onEnd} label="Hold to end early" />
+          ) : (
+            <div>
+              <p className="mb-3 text-sm text-white/70">Locked until the timer ends.</p>
+              <HoldButton ms={rule.emergencyHoldMs} onDone={onEnd} label="Emergency unlock (hold 10s)" quiet />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Press and hold to confirm: a fill sweeps across slowly; letting go snaps it back fast. */
+function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => void; label: string; quiet?: boolean }) {
+  const timer = useRef<number | null>(null);
+  const [holding, setHolding] = useState(false);
+  const stop = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+    setHolding(false);
+  };
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Fine without capture.
+        }
+        setHolding(true);
+        timer.current = window.setTimeout(() => {
+          stop();
+          navigator.vibrate?.(30);
+          onDone();
+        }, ms);
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      className={cx(
+        "press hold-button relative h-14 w-full select-none overflow-hidden rounded-full text-base font-semibold ring-1 backdrop-blur",
+        quiet ? "bg-white/5 text-white/70 ring-white/15" : "bg-white/12 text-white ring-white/20",
+      )}
+      style={{ "--hold": `${ms}ms` } as CSSProperties}
+      data-holding={holding}
+    >
+      <span aria-hidden className="hold-fill absolute inset-0 bg-white/25" />
+      <span className="relative">{label}</span>
+    </button>
+  );
+}

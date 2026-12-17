@@ -202,7 +202,7 @@ function Today({ plan, studied }: { plan: ScreenProps["plan"]; studied: Map<stri
   const total = blocks.reduce((s, b) => s + b.minutes, 0);
   const weekday = now.toLocaleDateString(undefined, { weekday: "long" });
   return (
-    <div className="rise relative mt-3 max-w-md rounded-2xl bg-card px-4 py-4 ring-1 ring-line sm:px-5" style={{ "--i": 2 } as CSSProperties}>
+    <div className="rise relative mt-3 max-w-md surface px-4 py-4 sm:px-5" style={{ "--i": 2 } as CSSProperties}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[13px] text-ink-soft">Today, {weekday}</h2>
         <span className="text-[13px] text-ink-faint">

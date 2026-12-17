@@ -15,3 +15,13 @@ export function Logo({ className }: { className?: string }) {
     <img src="/brand/logo.svg" alt="GradePace" width={96} height={96} className={join(className)} />
   );
 }
+
+/** "GRADEPace" set in the logo's own faces. Server-safe (no client helpers). */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={["wordmark", className].filter(Boolean).join(" ")} aria-label="GradePace">
+      <span aria-hidden className="wordmark-grade">GRADE</span>
+      <span aria-hidden className="wordmark-pace">Pace</span>
+    </span>
+  );
+}

@@ -1,13 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-// Display face: heavy, high-contrast, soft ball terminals.
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["SOFT", "opsz"] });
+// Brand faces from the logo, self-hosted from Fontshare (ITF Free Font License):
+// Britney for headlines and big numbers, Tanker for the GRADE half of the wordmark.
+const britney = localFont({
+  src: "../fonts/Britney-Variable.woff2",
+  variable: "--font-britney",
+  weight: "300 900",
+  display: "swap",
+});
+const tanker = localFont({ src: "../fonts/Tanker-Regular.woff2", variable: "--font-tanker", display: "swap" });
 
 export const metadata: Metadata = {
   title: "GradePace",
@@ -32,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${britney.variable} ${tanker.variable} h-full antialiased`}
       // The theme script sets data-theme before React loads.
       suppressHydrationWarning
     >

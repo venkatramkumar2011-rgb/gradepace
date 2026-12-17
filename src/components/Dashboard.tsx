@@ -10,7 +10,7 @@ import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { useRoute } from "@/lib/useRoute";
 import { openWelcome } from "@/lib/welcome";
-import { LogoMark } from "./LogoMark";
+import { LogoMark, Wordmark } from "./LogoMark";
 import { AccountMenu } from "./AccountMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { MoveLocalCourses } from "./MoveLocalCourses";
@@ -31,6 +31,7 @@ import { HomeScreen } from "./screens/HomeScreen";
 import type { ModalState, ScreenProps } from "./screens/types";
 import { WeekScreen } from "./screens/WeekScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
+import { FocusScreen } from "./screens/FocusScreen";
 import type { MenuItem } from "./ui";
 
 export function Dashboard() {
@@ -128,6 +129,7 @@ export function Dashboard() {
     );
   } else if (route.screen === "week") screen = <WeekScreen {...props} />;
   else if (route.screen === "calendar") screen = <CalendarScreen {...props} />;
+  else if (route.screen === "focus") screen = <FocusScreen {...props} />;
   else screen = <HomeScreen {...props} />;
 
   return (
@@ -141,7 +143,7 @@ export function Dashboard() {
             aria-label="GradePace, back to the welcome page"
           >
             <LogoMark className="size-9" />
-            <span className="text-[17px] font-semibold tracking-[-0.02em]">GradePace</span>
+            <Wordmark className="text-[19px]" />
           </button>
           <div className="flex items-center gap-0.5">
             {hydrated && state.courses.length > 0 && (

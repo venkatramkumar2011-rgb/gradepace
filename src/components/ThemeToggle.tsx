@@ -41,9 +41,43 @@ export function useThemePreference(): ThemePreference {
   return pref;
 }
 
-export function setThemePreference(pref: ThemePreference) {
-  applyThemePreference(pref);
-  window.dispatchEvent(new Event(CHANGE_EVENT));
+const resolved = (pref: ThemePreference) =>
+  pref === "system"
+    ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+    : pref;
+
+/**
+ * Saves the theme and morphs the whole page into it: the new theme grows out of
+ * `origin` (the control that was tapped) as a soft-edged circle. Falls back to an
+ * instant switch without View Transitions or with reduced motion.
+ */
+export function setThemePreference(pref: ThemePreference, origin?: { x: number; y: number }) {
+  const apply = () => {
+    applyThemePreference(pref);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  };
+  const root = document.documentElement;
+  const before = root.dataset.theme ?? resolved(readThemePreference());
+  const changes = resolved(pref) !== before;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!changes || reduce || typeof document.startViewTransition !== "function") {
+    apply();
+    return;
+  }
+  const x = origin?.x ?? window.innerWidth / 2;
+  const y = origin?.y ?? 0;
+  const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+  root.classList.add("theme-vt");
+  const vt = document.startViewTransition(apply);
+  vt.ready
+    .then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 720, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" },
+      );
+    })
+    .catch(() => {});
+  vt.finished.finally(() => root.classList.remove("theme-vt"));
 }
 
 /** Cycles system → light → dark. */
@@ -57,8 +91,9 @@ export function ThemeToggle() {
     <IconButton
       label={LABEL[current]}
       className="size-9 text-ink-soft"
-      onClick={() => {
-        setThemePreference(NEXT[current]);
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setThemePreference(NEXT[current], { x: r.left + r.width / 2, y: r.top + r.height / 2 });
       }}
     >
       <Icon className="size-[18px]" />

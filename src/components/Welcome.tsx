@@ -7,7 +7,7 @@ import { Blob } from "./Blob";
 import { GradeDial } from "./GradeDial";
 import { ThemeToggle } from "./ThemeToggle";
 import { cx } from "./ui";
-import { LogoMark } from "./LogoMark";
+import { LogoMark, Wordmark } from "./LogoMark";
 
 // Sample classes for the live dial demo on this page (not real data).
 const DEMO = [
@@ -46,7 +46,7 @@ export function Welcome({
         <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <span className="flex items-center gap-2.5">
             <LogoMark className="size-9" />
-            <span className="text-[17px] font-semibold tracking-[-0.02em]">GradePace</span>
+            <Wordmark className="text-[19px]" />
           </span>
           <ThemeToggle />
         </header>

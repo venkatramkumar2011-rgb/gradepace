@@ -225,7 +225,7 @@ export function CalendarScreen(p: ScreenProps) {
 
       <div className="rise relative mt-6" style={{ "--i": 2 } as CSSProperties}>
         {view === "month" && (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
             <MonthView anchor={selected} selected={selected} today={today} byDay={byDay} drag={drag} onSelect={setSelected} onOpen={open} />
             <div className="lg:sticky lg:top-4">
               <Agenda
@@ -260,7 +260,7 @@ export function CalendarScreen(p: ScreenProps) {
           />
         )}
         {view === "day" && (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
             <div className="order-2 lg:order-1">
               <TimeGrid
                 days={days}

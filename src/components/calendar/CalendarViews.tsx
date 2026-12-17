@@ -41,7 +41,7 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
   const days = monthGrid(anchor);
   const names = days.slice(0, 7).map((d) => parseKey(d).toLocaleDateString(undefined, { weekday: "short" }));
   return (
-    <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-line">
+    <div className="overflow-hidden surface">
       <div className="grid grid-cols-7 border-b border-line-soft">
         {names.map((n) => (
           <div key={n} className="py-2 text-center text-[11px] font-medium uppercase tracking-[0.06em] text-ink-faint">
@@ -136,7 +136,7 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
 }) {
   const day = parseKey(date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
-    <section aria-label={`What's on ${day}`} className="rounded-2xl bg-card p-4 ring-1 ring-line">
+    <section aria-label={`What's on ${day}`} className="surface p-4">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-[17px] font-semibold tracking-[-0.02em]">{date === today ? `Today, ${day}` : day}</h2>
@@ -239,7 +239,7 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
   const hasAllDay = allDay.some((l) => l.length);
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-line">
+    <div className="overflow-hidden surface">
       <div ref={scroller} className="max-h-[min(70dvh,760px)] overflow-auto overscroll-contain">
         <div className={cx(wide && "min-w-[460px]")}>
           {/* Day names and all-day things stay at the top while scrolling. */}

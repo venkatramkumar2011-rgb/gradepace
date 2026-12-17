@@ -109,11 +109,11 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         </div>
 
         {items.length === 0 ? (
-          <p className="rounded-2xl bg-card px-5 py-6 text-sm text-ink-soft ring-1 ring-line">
+          <p className="surface px-5 py-6 text-sm text-ink-soft">
             {fromCanvas ? "Nothing coming up in Canvas." : "Nothing left on the list. Add an assignment to plan for it."}
           </p>
         ) : (
-          <ul ref={listRef} className="overflow-hidden rounded-2xl bg-card py-1 ring-1 ring-line">
+          <ul ref={listRef} className="overflow-hidden surface py-1">
             {shown.map((u) => {
               const auto = logTarget?.id === u.assignment.id;
               return (

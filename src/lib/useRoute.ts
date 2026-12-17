@@ -14,6 +14,8 @@ function subscribe(onChange: () => void) {
 }
 
 type ViewTransition = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
+const SCREEN_ORDER: Route["screen"][] = ["home", "course", "week", "calendar", "focus"];
+
 type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => ViewTransition };
 
 /** The current screen and a navigate function that animates between screens. */
@@ -39,6 +41,10 @@ export function useRoute(): [Route, Navigate] {
     // Only animate between screens; switching course on the dial animates the dial itself.
     const sameScreen = parseRoute(window.location.hash).screen === r.screen;
     if (doc.startViewTransition && !reduce && !sameScreen) {
+      // Tabs slide toward the one you tapped: later tabs come in from the right.
+      const from = SCREEN_ORDER.indexOf(parseRoute(window.location.hash).screen);
+      const to = SCREEN_ORDER.indexOf(r.screen);
+      document.documentElement.dataset.nav = to >= from ? "forward" : "back";
       // A transition can be skipped (e.g. the window resizes mid-way); the navigation still happens.
       const t = doc.startViewTransition(go);
       const ignore = () => {};

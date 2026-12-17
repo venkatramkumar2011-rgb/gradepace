@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LogoMark } from "./LogoMark";
+import { LogoMark, Wordmark } from "./LogoMark";
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: ReactNode }) {
   const contact = process.env.GRADEPACE_CONTACT_EMAIL;
@@ -10,7 +10,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       <header className="flex items-center justify-between gap-4 py-4">
         <Link href="/" className="flex items-center gap-2.5">
           <LogoMark className="size-9" />
-          <span className="text-[17px] font-semibold tracking-[-0.015em]">GradePace</span>
+          <Wordmark className="text-[19px]" />
         </Link>
         <Link href="/" className="flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink">
           <ArrowLeft className="size-4" /> Back to the app

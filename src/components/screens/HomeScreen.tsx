@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Plus } from "lucide-react";
+import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { describeDue } from "@/lib/gradeEngine";
 import { dueAcrossCourses } from "@/lib/insights";
@@ -59,7 +59,7 @@ export function HomeScreen(p: ScreenProps) {
       </section>
 
       <section className="rise mt-8 grid grid-cols-[auto_minmax(0,1fr)] gap-3" style={{ "--i": 1 } as CSSProperties}>
-        <div className="flex items-start rounded-2xl bg-card px-4 py-4 ring-1 ring-line sm:px-5">
+        <div className="flex items-start surface px-4 py-4 sm:px-5">
           <div>
             <div className="text-[13px] text-ink-soft">GPA</div>
             <AnimatedNumber value={summary.gpa} decimals={2} className="mt-1 block text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
@@ -67,6 +67,22 @@ export function HomeScreen(p: ScreenProps) {
         </div>
         <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} onOpen={() => p.navigate({ screen: "week" })} />
       </section>
+
+      <button
+        type="button"
+        onClick={() => p.navigate({ screen: "focus" })}
+        className="press rise focus-cta group mt-3 flex w-full items-center gap-4 overflow-hidden rounded-[22px] px-5 py-4 text-left"
+        style={{ "--i": 1 } as CSSProperties}
+      >
+        <span className="focus-cta-sun grid size-11 shrink-0 place-items-center rounded-full">
+          <ShieldCheck className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-ink">Lock in for a study session</span>
+          <span className="block text-sm text-ink-soft">Block TikTok, Instagram and the rest until you&apos;re done.</span>
+        </span>
+        <ArrowUpRight className="size-5 shrink-0 text-ink-faint transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </button>
 
       <DueSoon {...p} />
 
@@ -93,7 +109,7 @@ export function HomeScreen(p: ScreenProps) {
                 <button
                   type="button"
                   onClick={() => p.navigate({ screen: "course", courseId: c.id })}
-                  className="press group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 rounded-2xl bg-card px-5 py-4 text-left ring-1 ring-line transition-[box-shadow,background-color] hover:ring-ink/25 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
+                  className="press group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 surface px-5 py-4 text-left transition-[box-shadow,background-color] hover:ring-ink/25 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-[19px] font-semibold tracking-[-0.02em] sm:text-[22px]">{c.name}</span>
@@ -140,7 +156,7 @@ export function Budget({
 }) {
   const fill = (budget - 5) / 35;
   return (
-    <div className="min-w-0 rounded-2xl bg-card px-4 py-4 ring-1 ring-line sm:px-5">
+    <div className="min-w-0 surface px-4 py-4 sm:px-5">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor="budget" className="text-[13px] text-ink-soft">
           Study budget
@@ -185,7 +201,7 @@ function DueSoon(p: ScreenProps) {
       <h2 className="mb-4 text-[26px] font-semibold tracking-[-0.035em]">
         Coming up <span className="tabular text-ink-faint">{items.length}</span>
       </h2>
-      <ul className="overflow-hidden rounded-2xl bg-card py-1 ring-1 ring-line">
+      <ul className="overflow-hidden surface py-1">
         {shown.map((u) => {
           const d = u.daysUntil as number;
           return (

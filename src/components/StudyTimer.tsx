@@ -169,7 +169,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
   );
 
   return (
-    <div className="rounded-2xl bg-card p-5 ring-1 ring-line">
+    <div className="surface p-5">
       <div className="flex items-end justify-between gap-4">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Studying</h2>

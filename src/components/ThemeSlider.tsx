@@ -25,7 +25,9 @@ export function ThemeSlider() {
 
   const choose = (i: number) => {
     const clamped = Math.max(0, Math.min(OPTIONS.length - 1, i));
-    if (OPTIONS[clamped].value !== pref) setThemePreference(OPTIONS[clamped].value);
+    if (OPTIONS[clamped].value === pref) return;
+    const b = buttons.current[clamped]?.getBoundingClientRect();
+    setThemePreference(OPTIONS[clamped].value, b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : undefined);
   };
 
   const posFromPointer = (e: PointerEvent) => {
