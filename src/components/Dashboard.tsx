@@ -1,5 +1,6 @@
 "use client";
 
+import { FinalCalcModal } from "./FinalCalcModal";
 import { Lean } from "./Lean";
 import { Camera, ClipboardPaste, FileUp, Link2, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -175,6 +176,7 @@ export function Dashboard() {
       {modal.kind === "backup" && <BackupModal onClose={close} />}
       {modal.kind === "alerts" && <NotificationsModal onClose={close} />}
       {modal.kind === "scan" && <ScanGradesModal onClose={close} />}
+      {modal.kind === "finals" && <FinalCalcModal courseId={modal.courseId} onClose={close} />}
       {modal.kind === "settings" && <SettingsModal onClose={close} onAlerts={() => setModal({ kind: "alerts" })} />}
       {modal.kind === "course" && <CourseFormModal course={modal.course} onClose={close} />}
       {modal.kind === "assignment" && modalCourse && (

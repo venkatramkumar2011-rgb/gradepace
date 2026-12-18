@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { allocateWeeklyStudyHours } from "./gradeEngine.ts";
-import { daysLeftInWeek, dueAcrossCourses, formatMinutes, gradeReaction, todaysBlocks } from "./insights.ts";
+import { daysLeftInWeek, dueAcrossCourses, formatMinutes, gradeReaction, pastDue, todaysBlocks, weekRecap } from "./insights.ts";
 import type { Assignment, Course } from "./types.ts";
 
 const now = new Date(2026, 11, 16, 12); // Wednesday
@@ -66,4 +66,33 @@ test("minutes read naturally", () => {
   assert.equal(formatMinutes(45), "45 min");
   assert.equal(formatMinutes(60), "1 hr");
   assert.equal(formatMinutes(90), "1 hr 30 min");
+});
+
+test("past-due work is ungraded work whose date has passed, oldest first", () => {
+  const items = pastDue([course("a", [asg("late", day(-3)), asg("later", day(-1)), asg("soon", day(2)), asg("graded", day(-2), 90)])], now);
+  assert.deepEqual(items.map((i) => i.assignment.id), ["late", "later"]);
+});
+
+test("the weekly recap counts this week's work, grades and study time", () => {
+  // Week of Mon Dec 14 to Sun Dec 20, 2026.
+  const c = course("a", [asg("mon", day(-2), 95), asg("fri", day(2)), asg("lastweek", day(-7), 50), asg("tue", day(-1), 80)]);
+  const sessions = [
+    { id: "1", courseId: "a", startedAt: new Date(2026, 11, 15, 18).toISOString(), minutes: 60 },
+    { id: "2", courseId: "a", startedAt: new Date(2026, 11, 9, 18).toISOString(), minutes: 30 },
+  ];
+  const r = weekRecap([c], sessions, now);
+  assert.equal(r.weekKey, "2026-12-14");
+  assert.equal(r.studiedMinutes, 60);
+  assert.equal(r.lastWeekMinutes, 30);
+  assert.equal(r.dueThisWeek, 3);
+  assert.equal(r.doneThisWeek, 2);
+  assert.equal(r.allDone, false);
+  assert.equal(r.gradedCount, 2);
+  assert.equal(r.averagePercent, 87.5);
+  assert.deepEqual(r.best, { title: "mon", courseName: "A", percent: 95 });
+});
+
+test("the week counts as all done only when there was work and all of it is in", () => {
+  assert.equal(weekRecap([course("a", [asg("x", day(-1), 90)])], [], now).allDone, true);
+  assert.equal(weekRecap([course("a", [])], [], now).allDone, false);
 });

@@ -875,3 +875,33 @@ html.theme-vt::view-transition-new(root) {
   transform: skewX(var(--lean));
   transform-origin: 0 78%; /* about the baseline, so words don't drift sideways */
 }
+
+/* Week cleared: confetti falls once, then the pieces fade out where they land. */
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  opacity: 0;
+  animation: confetti-fall var(--dur) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay) forwards;
+}
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 92vh, 0) rotate(var(--spin)); }
+}
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+
+/* Home: past-due work sits on a faint warning wash. */
+.late-card {
+  background: color-mix(in oklab, var(--color-bad) 7%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--color-bad) 22%, var(--line));
+  border-radius: 22px;
+}
+.cleared-card {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--sun-1) 26%, transparent), transparent 60%),
+    radial-gradient(120% 140% at 0% 100%, color-mix(in oklab, var(--sun-3) 22%, transparent), transparent 60%),
+    var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}

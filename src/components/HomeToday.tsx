@@ -1,0 +1,179 @@
+"use client";
+
+import { AlertCircle, ArrowUpRight, GraduationCap, PenLine, Play, Square } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { dueAcrossCourses, pastDue, todaysBlocks, weekRecap } from "@/lib/insights";
+import { play } from "@/lib/sounds";
+import { useStore } from "@/lib/store";
+import { studiedMinutesThisWeek } from "@/lib/study";
+import { Confetti } from "./Confetti";
+import { Lean } from "./Lean";
+import type { ScreenProps } from "./screens/types";
+import { AnimatedDuration, AnimatedNumber, cx } from "./ui";
+
+/** Work whose due date passed with no grade logged: the first thing on Home when there is any. */
+export function PastDue(p: ScreenProps) {
+  const { now } = useStore();
+  const items = pastDue(p.courses, now);
+  if (items.length === 0) return null;
+  const shown = items.slice(0, 4);
+  return (
+    <section className="rise late-card mt-6 px-5 py-4" style={{ "--i": 1 } as CSSProperties} aria-labelledby="past-due">
+      <h2 id="past-due" className="flex items-center gap-2 text-[15px] font-semibold text-bad">
+        <AlertCircle className="size-4" />
+        Past due <AnimatedNumber value={items.length} decimals={0} className="text-bad/70" />
+      </h2>
+      <p className="mt-0.5 text-[13px] text-ink-soft">No grade yet. Turn it in, or log the grade if it&apos;s back.</p>
+      <ul className="mt-2 divide-y divide-line-soft">
+        {shown.map((u) => {
+          const late = -(u.daysUntil as number);
+          return (
+            <li key={u.assignment.id} className="flex items-center gap-3 py-2.5">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-medium">{u.assignment.title}</span>
+                <span className="block truncate text-xs text-ink-faint">
+                  {u.courseName} · {late === 1 ? "1 day late" : `${late} days late`} · {u.weight.toFixed(1)}% of grade
+                </span>
+              </span>
+              {!u.assignment.externalId && (
+                <button
+                  type="button"
+                  onClick={() => p.openModal({ kind: "assignment", courseId: u.courseId, assignment: u.assignment })}
+                  className="press inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-line hover:bg-line-soft"
+                >
+                  <PenLine className="size-3.5" /> Grade
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {items.length > shown.length && (
+        <p className="pt-1 text-xs text-ink-faint">and {items.length - shown.length} more in your classes</p>
+      )}
+    </section>
+  );
+}
+
+/** Today, in order: what's due first, then how long to study each class. */
+export function TodayPlan(p: ScreenProps) {
+  const store = useStore();
+  const { now } = store;
+  const timer = store.state.timer;
+  const studied = studiedMinutesThisWeek(store.state.sessions ?? [], now);
+  const due = dueAcrossCourses(p.courses, now, 1).filter((u) => (u.daysUntil as number) >= 0);
+  const blocks = todaysBlocks(p.plan.allocations, studied, now);
+  const total = blocks.reduce((s, b) => s + b.minutes, 0);
+  const weekday = now.toLocaleDateString(undefined, { weekday: "long" });
+
+  return (
+    <section className="rise today-card relative mt-6 overflow-hidden px-5 py-5" style={{ "--i": 1 } as CSSProperties} aria-labelledby="today">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="today" className="display text-[28px] leading-none"><Lean>Today</Lean></h2>
+        <span className="text-[13px] text-ink-faint">{weekday}</span>
+      </div>
+
+      {due.length === 0 && blocks.length === 0 ? (
+        <p className="mt-3 text-[15px] text-ink-soft">Nothing due and no study left for today. Enjoy the afternoon.</p>
+      ) : (
+        <ol className="mt-3 space-y-1">
+          {due.map((u) => (
+            <li key={u.assignment.id}>
+              <button
+                type="button"
+                onClick={() => p.navigate({ screen: "course", courseId: u.courseId })}
+                className="flex w-full items-center gap-3 rounded-xl py-2 text-left"
+              >
+                <span className={cx("w-12 shrink-0 text-[13px] font-medium", u.daysUntil === 0 ? "text-warn" : "text-ink-faint")}>
+                  {u.daysUntil === 0 ? "Due" : "Tmrw"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{u.assignment.title}</span>
+                  <span className="block truncate text-xs text-ink-faint">{u.courseName}</span>
+                </span>
+                <ArrowUpRight className="size-4 shrink-0 text-ink-faint" />
+              </button>
+            </li>
+          ))}
+          {blocks.map((b) => {
+            const running = timer?.courseId === b.courseId;
+            return (
+              <li key={b.courseId} className="flex items-center gap-3 py-2">
+                <span className="w-12 shrink-0 text-[13px] font-medium text-ink-faint">Study</span>
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{b.courseName}</span>
+                <AnimatedDuration minutes={b.minutes} className="shrink-0 text-sm text-ink-soft" />
+                <button
+                  type="button"
+                  aria-label={running ? `Stop timer for ${b.courseName}` : `Start studying ${b.courseName}`}
+                  onClick={() => (running ? store.stopTimer() : store.startTimer(b.courseId))}
+                  className={cx(
+                    "press flex size-9 shrink-0 items-center justify-center rounded-full",
+                    running ? "bg-ink text-paper" : "bg-accent text-on-accent hover:bg-accent-strong",
+                  )}
+                >
+                  {running ? <Square className="size-3 fill-current" /> : <Play className="size-3 fill-current" />}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {total > 0 && (
+        <p className="mt-2 text-xs text-ink-faint">
+          About <AnimatedDuration minutes={total} /> of studying, your share of this week&apos;s hours left.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** A quiet shortcut to the final exam calculator. */
+export function FinalsShortcut({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="press rise group mt-3 flex w-full items-center gap-4 surface px-5 py-4 text-left"
+      style={{ "--i": 1 } as CSSProperties}
+    >
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-line-soft text-ink">
+        <GraduationCap className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-ink">What do I need on the final?</span>
+        <span className="block text-sm text-ink-soft">The score for an A, B or C in any class.</span>
+      </span>
+      <ArrowUpRight className="size-5 shrink-0 text-ink-faint transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </button>
+  );
+}
+
+const CELEBRATED = "gradepace-week-cleared";
+
+/** Every piece of work due this week is in: say so, and celebrate once a week. */
+export function WeekCleared(p: ScreenProps) {
+  const store = useStore();
+  const recap = weekRecap(p.courses, store.state.sessions ?? [], store.now);
+  if (!recap.allDone) return null;
+  // Keyed by week, so it remounts (and can burst) the moment a week is cleared.
+  return <Cleared key={recap.weekKey} weekKey={recap.weekKey} count={recap.dueThisWeek} />;
+}
+
+function Cleared({ weekKey, count }: { weekKey: string; count: number }) {
+  const [burst] = useState(() => typeof window !== "undefined" && localStorage.getItem(CELEBRATED) !== weekKey);
+  useEffect(() => {
+    if (!burst) return;
+    localStorage.setItem(CELEBRATED, weekKey);
+    play("celebrate");
+    navigator.vibrate?.([20, 40, 20]);
+  }, [burst, weekKey]);
+  return (
+    <section className="rise cleared-card mt-6 px-5 py-4" aria-live="polite">
+      {burst && <Confetti />}
+      <h2 className="display text-[28px] leading-none"><Lean>Week <span className="display-em text-accent-ink">cleared.</span></Lean></h2>
+      <p className="mt-1.5 text-[15px] text-ink-soft">
+        {count === 1 ? "The one thing due this week is done." : `All ${count} things due this week are done.`} That&apos;s the whole list.
+      </p>
+    </section>
+  );
+}

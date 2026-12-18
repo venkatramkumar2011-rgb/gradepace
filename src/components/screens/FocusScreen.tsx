@@ -6,11 +6,14 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  DISTRACTIONS, STRICTNESS, endRule, focusedMinutes, parseFocusState, remainingMs, streakDays,
+  DISTRACTIONS, POMODORO_REST, POMODORO_WORK, STRICTNESS, endRule, focusedMinutes, parseFocusState,
+  pomodoroPhase, pomodoroTotalMin, remainingMs, sessionFocusMinutes, streakDays,
   type FocusSession, type FocusState,
 } from "@/lib/focus";
+import { formatMinutes } from "@/lib/insights";
+import { play } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
-import { AnimatedNumber, Countdown, cx } from "../ui";
+import { AnimatedDuration, AnimatedNumber, Countdown, cx } from "../ui";
 import type { ScreenProps } from "./types";
 
 // WebGL sun rays behind a running session; loaded only when a session starts.
@@ -44,8 +47,9 @@ export function FocusScreen(p: ScreenProps) {
     const endedAt = completed ? run.startedAt + run.plannedMin * 60_000 : Date.now();
     const done = { ...run, endedAt, completed };
     save({ ...cur, sessions: cur.sessions.map((s) => (s.id === run.id ? done : s)) });
-    const minutes = Math.round((endedAt - run.startedAt) / 60_000);
+    const minutes = Math.round(sessionFocusMinutes(done));
     if (run.courseId && minutes >= 1) store.addSession(run.courseId, minutes, new Date(run.startedAt));
+    if (completed) play("complete");
     setFinished(done);
   };
   const finishRef = useRef(finish);
@@ -57,19 +61,33 @@ export function FocusScreen(p: ScreenProps) {
   // Tick once a second while a session runs; finish it when time is up.
   useEffect(() => {
     if (!active) return;
+    const phaseKey = (t: number) => {
+      if (!active.pomodoro) return "";
+      const ph = pomodoroPhase(active.pomodoro, t - active.startedAt);
+      return `${ph.phase}-${ph.round}`;
+    };
+    let last = phaseKey(Date.now());
     const id = window.setInterval(() => {
       const t = Date.now();
       setNow(t);
-      if (remainingMs(active, t) === 0) finishRef.current(true);
+      if (remainingMs(active, t) === 0) return finishRef.current(true);
+      const key = phaseKey(t);
+      if (key !== last) {
+        last = key;
+        play("phase");
+        navigator.vibrate?.(40);
+      }
     }, 1000);
     return () => window.clearInterval(id);
   }, [active]);
 
+  const pomodoro = state.mode === "pomodoro" ? { rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST } : null;
   const start = () => {
     const session: FocusSession = {
       id: newId(),
       startedAt: Date.now(),
-      plannedMin: state.minutes,
+      plannedMin: pomodoro ? pomodoroTotalMin(pomodoro) : state.minutes,
+      ...(pomodoro ? { pomodoro } : {}),
       endedAt: null,
       completed: false,
       strictness: state.strictness,
@@ -109,7 +127,43 @@ export function FocusScreen(p: ScreenProps) {
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         {/* How long */}
         <section className="rise glass-panel p-5 sm:p-6" style={{ "--i": 1 } as CSSProperties}>
-          <h2 className="text-sm font-medium text-ink-soft">How long</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-medium text-ink-soft">How long</h2>
+            <div className="seg relative flex w-[13.5rem] rounded-full p-1" role="tablist" aria-label="Focus style"
+              style={{ "--i": state.mode === "block" ? 0 : 1, "--n": 2 } as CSSProperties}>
+              <span aria-hidden className="seg-pill" />
+              {(["block", "pomodoro"] as const).map((m) => (
+                <button key={m} type="button" role="tab" aria-selected={state.mode === m} onClick={() => save({ ...state, mode: m })}
+                  className={cx("relative z-10 h-8 rounded-full text-[13px] font-medium transition-colors",
+                    state.mode === m ? "text-ink" : "text-ink-faint hover:text-ink")}>
+                  {m === "block" ? "One block" : "Pomodoro"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {state.mode === "pomodoro" ? (
+            <>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <button type="button" aria-label="One round less" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
+                  onClick={() => save({ ...state, rounds: Math.max(1, state.rounds - 1) })}>
+                  <Minus className="size-4" />
+                </button>
+                <p className="display text-center text-[72px] leading-none tabular-nums" aria-live="polite"><Lean>
+                  <AnimatedNumber value={state.rounds} decimals={0} />
+                  <span className="ml-1 font-sans text-lg font-medium text-ink-faint">{state.rounds === 1 ? "round" : "rounds"}</span>
+                </Lean></p>
+                <button type="button" aria-label="One round more" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
+                  onClick={() => save({ ...state, rounds: Math.min(8, state.rounds + 1) })}>
+                  <Plus className="size-4" />
+                </button>
+              </div>
+              <p className="mt-4 text-center text-sm text-ink-soft">
+                {POMODORO_WORK} min focus, {POMODORO_REST} min break, repeat. About{" "}
+                <AnimatedDuration minutes={pomodoroTotalMin({ rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST })} className="font-medium text-ink" /> in all.
+              </p>
+            </>
+          ) : (
+          <>
           <div className="mt-2 flex items-center justify-between gap-3">
             <button type="button" aria-label="5 minutes less" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
               onClick={() => save({ ...state, minutes: Math.max(5, state.minutes - 5) })}>
@@ -133,6 +187,8 @@ export function FocusScreen(p: ScreenProps) {
               </button>
             ))}
           </div>
+          </>
+          )}
           {p.courses.length > 0 && (
             <label className="mt-5 block">
               <span className="text-sm font-medium text-ink-soft">Studying for</span>
@@ -212,7 +268,11 @@ export function FocusScreen(p: ScreenProps) {
         <button type="button" onClick={start}
           className="press start-button mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-lg font-semibold">
           <ShieldCheck className="size-5" />
-          Start <AnimatedNumber value={state.minutes} decimals={0} /> min focus
+          {pomodoro ? (
+            <>Start <AnimatedNumber value={state.rounds} decimals={0} /> {state.rounds === 1 ? "round" : "rounds"}</>
+          ) : (
+            <>Start <AnimatedNumber value={state.minutes} decimals={0} /> min focus</>
+          )}
         </button>
       </div>
 
@@ -253,11 +313,13 @@ function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
   onClose: () => void;
 }) {
   const total = session.plannedMin * 60_000;
-  const left = done ? Math.max(0, total - ((session.endedAt ?? now) - session.startedAt)) : remainingMs(session, now);
-  const progress = 1 - left / total;
+  const phase = session.pomodoro && !done ? pomodoroPhase(session.pomodoro, now - session.startedAt) : null;
+  const left = done ? Math.max(0, total - ((session.endedAt ?? now) - session.startedAt))
+    : phase ? phase.phaseLeftMs : remainingMs(session, now);
+  const progress = phase ? 1 - phase.phaseLeftMs / phase.phaseTotalMs : 1 - left / total;
   const rule = endRule(session.strictness);
   const label = STRICTNESS.find((s) => s.value === session.strictness)!.label;
-  const minutes = session.endedAt ? Math.round((session.endedAt - session.startedAt) / 60_000) : 0;
+  const minutes = session.endedAt ? Math.round(sessionFocusMinutes(session)) : 0;
   const R = 46;
   const C = 2 * Math.PI * R;
   const [rays] = useState(
@@ -281,7 +343,11 @@ function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
 
       <div className="relative flex w-full max-w-sm flex-col items-center text-center">
         <p className="text-sm font-medium text-white/70">
-          {done ? (session.completed ? "Session complete" : "Session ended") : `${label} focus${courseName ? ` · ${courseName}` : ""}`}
+          {done ? (session.completed ? "Session complete" : "Session ended")
+            : phase ? (phase.phase === "break"
+              ? `Break · round ${phase.round} of ${session.pomodoro!.rounds} done`
+              : `Round ${phase.round} of ${session.pomodoro!.rounds}${courseName ? ` · ${courseName}` : ""}`)
+            : `${label} focus${courseName ? ` · ${courseName}` : ""}`}
         </p>
 
         <div className="relative mt-6 aspect-square w-[min(78vw,340px)]">
@@ -305,9 +371,16 @@ function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
                 <p className="mt-1 text-white/70">{minutes === 1 ? "minute" : "minutes"} focused</p>
               </div>
             ) : (
-              <p className="display text-[76px] leading-none text-white tabular-nums" aria-live="off"><Lean>
-                <Countdown ms={left} />
-              </Lean></p>
+              <div>
+                <p className="display text-[76px] leading-none text-white tabular-nums" aria-live="off"><Lean>
+                  <Countdown ms={left} />
+                </Lean></p>
+                {phase && (
+                  <p className="mt-2 text-sm text-white/70">
+                    {phase.phase === "break" ? "Stretch, drink water, no scrolling" : `${formatMinutes(session.pomodoro!.work)} of focus`}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>

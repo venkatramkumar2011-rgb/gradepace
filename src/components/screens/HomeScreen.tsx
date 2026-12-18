@@ -1,5 +1,6 @@
 "use client";
 
+import { FinalsShortcut, PastDue, TodayPlan, WeekCleared } from "../HomeToday";
 import { Lean } from "../Lean";
 import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 import { useState, type CSSProperties } from "react";
@@ -59,7 +60,11 @@ export function HomeScreen(p: ScreenProps) {
         </p>
       </section>
 
-      <section className="rise mt-8 grid grid-cols-[auto_minmax(0,1fr)] gap-3" style={{ "--i": 1 } as CSSProperties}>
+      <WeekCleared {...p} />
+      <PastDue {...p} />
+      <TodayPlan {...p} />
+
+      <section className="rise mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-3" style={{ "--i": 1 } as CSSProperties}>
         <div className="flex items-start surface px-4 py-4 sm:px-5">
           <div>
             <div className="text-[13px] text-ink-soft">GPA</div>
@@ -84,6 +89,8 @@ export function HomeScreen(p: ScreenProps) {
         </span>
         <ArrowUpRight className="size-5 shrink-0 text-ink-faint transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </button>
+
+      <FinalsShortcut onOpen={() => p.openModal({ kind: "finals" })} />
 
       <DueSoon {...p} />
 
@@ -194,7 +201,8 @@ export function Budget({
 function DueSoon(p: ScreenProps) {
   const { now } = useStore();
   const [all, setAll] = useState(false);
-  const items = dueAcrossCourses(p.courses, now);
+  // Past-due work and today/tomorrow already sit at the top of Home.
+  const items = dueAcrossCourses(p.courses, now).filter((u) => (u.daysUntil as number) >= 2);
   if (items.length === 0) return null;
   const shown = all ? items : items.slice(0, 5);
   return (

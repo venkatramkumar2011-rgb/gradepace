@@ -2,6 +2,7 @@
 
 import { BellRing, Link2, PenLine } from "lucide-react";
 import type { ReactNode } from "react";
+import { setSoundsEnabled, useSoundsEnabled } from "@/lib/sounds";
 import { useStore } from "@/lib/store";
 import { settingsOf, type Settings } from "@/lib/types";
 import { ThemeSlider } from "./ThemeSlider";
@@ -97,7 +98,33 @@ export function SettingsModal({ onClose, onAlerts }: { onClose: () => void; onAl
             Phone notifications
           </Button>
         </div>
+
+        <SoundSwitch />
       </div>
     </Modal>
+  );
+}
+
+function SoundSwitch() {
+  const on = useSoundsEnabled();
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px] font-medium text-ink-soft">Sounds</p>
+      <label className="flex cursor-pointer items-start justify-between gap-4">
+        <span>
+          <span className="block font-medium">Play a soft chime on big moments</span>
+          <span className="mt-0.5 block text-sm text-ink-soft">
+            When a focus session or Pomodoro round ends, and when the whole week&apos;s work is done. Nothing else.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          onChange={(e) => setSoundsEnabled(e.target.checked)}
+          className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
+        />
+      </label>
+    </div>
   );
 }

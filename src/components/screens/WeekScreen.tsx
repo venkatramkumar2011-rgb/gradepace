@@ -4,7 +4,8 @@ import { Lean } from "../Lean";
 import { ArrowUpRight, ChevronDown, Play, Square } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { PRIORITY_WEIGHTS, UPCOMING_WINDOW_DAYS } from "@/lib/gradeEngine";
-import { daysLeftInWeek, todaysBlocks } from "@/lib/insights";
+import { daysLeftInWeek, todaysBlocks, weekRecap } from "@/lib/insights";
+import { parseFocusState, streakDays } from "@/lib/focus";
 import { useStore } from "@/lib/store";
 import { formatHours } from "@/lib/study";
 import { Blob } from "../Blob";
@@ -45,6 +46,8 @@ export function WeekScreen(p: ScreenProps) {
         </div>
         <Today plan={plan} studied={studied} onFocus={() => p.navigate({ screen: "focus" })} />
       </section>
+
+      <Recap courses={p.courses} />
 
       <h2 className="display mt-12 text-[30px] leading-none sm:text-[38px]"><Lean>
         Where the hours <span className="display-em text-accent-ink">go</span>
@@ -258,4 +261,63 @@ function Today({ plan, studied, onFocus }: { plan: ScreenProps["plan"]; studied:
       )}
     </div>
   );
+}
+
+/** A gentle look back at the week so far: time, work done, grades in, a streak and one win. */
+function Recap({ courses }: { courses: ScreenProps["courses"] }) {
+  const store = useStore();
+  const r = weekRecap(courses, store.state.sessions ?? [], store.now);
+  const [streak] = useState(() =>
+    typeof window === "undefined" ? 0 : streakDays(parseFocusState(localStorage.getItem("gradepace-focus")).sessions, new Date()),
+  );
+  const diff = r.studiedMinutes - r.lastWeekMinutes;
+  return (
+    <section className="mt-12" aria-labelledby="recap">
+      <h2 id="recap" className="display text-[30px] leading-none sm:text-[38px]"><Lean>
+        Your week <span className="display-em text-accent-ink">so far</span>
+      </Lean></h2>
+      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label="Studied">
+          <AnimatedDuration minutes={r.studiedMinutes} />
+          <TileNote>
+            {r.lastWeekMinutes === 0 && r.studiedMinutes === 0 ? "Start a timer to log time"
+              : r.lastWeekMinutes === 0 ? "First week logged"
+              : diff >= 0 ? `${formatHours(diff)} hrs more than last week` : `${formatHours(-diff)} hrs under last week`}
+          </TileNote>
+        </Tile>
+        <Tile label="Work done">
+          <span><AnimatedNumber value={r.doneThisWeek} decimals={0} /> <span className="text-ink-faint">of {r.dueThisWeek}</span></span>
+          <TileNote>{r.dueThisWeek === 0 ? "Nothing due this week" : r.allDone ? "All of it. Nice." : "due this week"}</TileNote>
+        </Tile>
+        <Tile label="Grades in">
+          <AnimatedNumber value={r.gradedCount} decimals={0} />
+          <TileNote>{r.averagePercent === null ? "None yet this week" : `averaging ${r.averagePercent.toFixed(1)}%`}</TileNote>
+        </Tile>
+        <Tile label="Focus streak">
+          <span><AnimatedNumber value={streak} decimals={0} /> <span className="text-ink-faint">{streak === 1 ? "day" : "days"}</span></span>
+          <TileNote>{streak ? "Keep it going today" : "One session starts it"}</TileNote>
+        </Tile>
+      </div>
+      {r.best && r.best.percent >= 85 && (
+        <p className="mt-3 rounded-2xl bg-accent-soft/50 px-4 py-3 text-[15px] text-ink">
+          <span className="font-semibold">One win:</span> {Math.round(r.best.percent)}% on {r.best.title} in {r.best.courseName}.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Tile({ label, children }: { label: string; children: React.ReactNode }) {
+  const [value, note] = Array.isArray(children) ? children : [children, null];
+  return (
+    <div className="surface px-4 py-4">
+      <div className="text-[13px] text-ink-soft">{label}</div>
+      <div className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em]">{value}</div>
+      {note}
+    </div>
+  );
+}
+
+function TileNote({ children }: { children: React.ReactNode }) {
+  return <div className="mt-1 text-xs text-ink-faint">{children}</div>;
 }

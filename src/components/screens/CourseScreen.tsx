@@ -1,7 +1,7 @@
 "use client";
 
 import { Lean } from "../Lean";
-import { ChevronDown, FlaskConical, PenLine, Plus, Settings2 } from "lucide-react";
+import { ChevronDown, FlaskConical, PenLine, Plus, Settings2, GraduationCap } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { settingsOf, type Course } from "@/lib/types";
 import { useStore } from "@/lib/store";
@@ -75,7 +75,10 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
                 {items[0] && <span className="min-w-0 truncate text-sm text-ink-faint">for {items[0].assignment.title}</span>}
               </>
             )}
-            <IconButton label="Edit course" className="ml-auto" onClick={() => p.openModal({ kind: "course", course })}>
+            <IconButton label="What do I need on the final?" className="ml-auto" onClick={() => p.openModal({ kind: "finals", courseId: course.id })}>
+              <GraduationCap className="size-4" />
+            </IconButton>
+            <IconButton label="Edit course" onClick={() => p.openModal({ kind: "course", course })}>
               <Settings2 className="size-4" />
             </IconButton>
           </div>

@@ -64,13 +64,66 @@ export type FocusSession = {
   strictness: Strictness;
   blocked: string[];
   courseId: string | null;
+  /** Set for a Pomodoro run: rounds of focus with short breaks between them. */
+  pomodoro?: Pomodoro;
 };
+
+export type Pomodoro = { rounds: number; work: number; rest: number };
+export const POMODORO_WORK = 25;
+export const POMODORO_REST = 5;
+
+/** Whole length of a Pomodoro run: no break after the last round. */
+export function pomodoroTotalMin(p: Pomodoro): number {
+  return p.rounds * p.work + Math.max(0, p.rounds - 1) * p.rest;
+}
+
+export interface PomodoroPhase {
+  phase: "focus" | "break";
+  /** 1-based. */
+  round: number;
+  phaseTotalMs: number;
+  phaseLeftMs: number;
+}
+
+/** Where a Pomodoro run is after `elapsedMs`. */
+export function pomodoroPhase(p: Pomodoro, elapsedMs: number): PomodoroPhase {
+  const work = p.work * 60_000;
+  const rest = p.rest * 60_000;
+  const cycle = work + rest;
+  const t = Math.max(0, Math.min(elapsedMs, pomodoroTotalMin(p) * 60_000));
+  const round = Math.min(p.rounds, Math.floor(t / cycle) + 1);
+  const into = t - (round - 1) * cycle;
+  if (into < work || round === p.rounds) {
+    return { phase: "focus", round, phaseTotalMs: work, phaseLeftMs: Math.max(0, work - into) };
+  }
+  return { phase: "break", round, phaseTotalMs: rest, phaseLeftMs: cycle - into };
+}
+
+/** Minutes actually spent in focus rounds (breaks don't count as study time). */
+export function pomodoroFocusMinutes(p: Pomodoro, elapsedMs: number): number {
+  const work = p.work * 60_000;
+  const cycle = work + p.rest * 60_000;
+  const t = Math.max(0, Math.min(elapsedMs, pomodoroTotalMin(p) * 60_000));
+  const full = Math.floor(t / cycle);
+  const into = t - full * cycle;
+  return Math.round((full * work + Math.min(into, work)) / 60_000);
+}
+
+/** Minutes of real focus in a finished session. */
+export function sessionFocusMinutes(s: FocusSession): number {
+  if (s.endedAt === null) return 0;
+  const elapsed = s.endedAt - s.startedAt;
+  return s.pomodoro ? pomodoroFocusMinutes(s.pomodoro, elapsed) : elapsed / 60_000;
+}
 
 export type FocusState = {
   sessions: FocusSession[];
   strictness: Strictness;
   blocked: string[];
   minutes: number;
+  /** One long block, or Pomodoro rounds. */
+  mode: "block" | "pomodoro";
+  rounds: number;
 };
 
 export const DEFAULT_FOCUS: FocusState = {
@@ -78,6 +131,8 @@ export const DEFAULT_FOCUS: FocusState = {
   strictness: "firm",
   blocked: ["tiktok", "instagram", "youtube", "snapchat"],
   minutes: 45,
+  mode: "block",
+  rounds: 4,
 };
 
 export function remainingMs(s: FocusSession, now: number): number {
@@ -95,7 +150,7 @@ export function focusedMinutes(sessions: FocusSession[], day: Date): number {
   return Math.round(
     sessions
       .filter((s) => s.endedAt !== null && dayKey(s.startedAt) === key)
-      .reduce((sum, s) => sum + ((s.endedAt as number) - s.startedAt) / 60_000, 0),
+      .reduce((sum, s) => sum + sessionFocusMinutes(s), 0),
   );
 }
 
@@ -129,6 +184,8 @@ export function parseFocusState(raw: string | null): FocusState {
       strictness: isStrictness(v.strictness) ? v.strictness : DEFAULT_FOCUS.strictness,
       blocked: Array.isArray(v.blocked) ? v.blocked.filter((x: unknown) => typeof x === "string") : DEFAULT_FOCUS.blocked,
       minutes: typeof v.minutes === "number" && v.minutes >= 5 && v.minutes <= 240 ? v.minutes : DEFAULT_FOCUS.minutes,
+      mode: v.mode === "pomodoro" ? "pomodoro" : "block",
+      rounds: Number.isInteger(v.rounds) && v.rounds >= 1 && v.rounds <= 8 ? v.rounds : DEFAULT_FOCUS.rounds,
     };
   } catch {
     return { ...DEFAULT_FOCUS };

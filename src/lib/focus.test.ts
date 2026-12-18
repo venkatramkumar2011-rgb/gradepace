@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  STRICTNESS, endRule, focusedMinutes, parseFocusState, remainingMs, streakDays, type FocusSession,
+  STRICTNESS, endRule, focusedMinutes, parseFocusState, pomodoroFocusMinutes, pomodoroPhase, pomodoroTotalMin,
+  remainingMs, streakDays, type FocusSession,
 } from "./focus.ts";
 
 const at = (d: string) => new Date(d).getTime();
@@ -60,4 +61,33 @@ test("saved state survives junk", () => {
   assert.equal(good.sessions.length, 1);
   assert.equal(good.strictness, "locked");
   assert.equal(parseFocusState(JSON.stringify({ strictness: "evil" })).strictness, "firm");
+});
+
+const pomo = { rounds: 4, work: 25, rest: 5 };
+const min = (m: number) => m * 60_000;
+
+test("a Pomodoro run is rounds of focus with breaks only between them", () => {
+  assert.equal(pomodoroTotalMin(pomo), 4 * 25 + 3 * 5);
+  assert.deepEqual(pomodoroPhase(pomo, min(10)), { phase: "focus", round: 1, phaseTotalMs: min(25), phaseLeftMs: min(15) });
+  assert.deepEqual(pomodoroPhase(pomo, min(27)), { phase: "break", round: 1, phaseTotalMs: min(5), phaseLeftMs: min(3) });
+  assert.equal(pomodoroPhase(pomo, min(31)).round, 2);
+  const last = pomodoroPhase(pomo, min(114));
+  assert.equal(last.phase, "focus");
+  assert.equal(last.round, 4);
+  assert.equal(last.phaseLeftMs, min(1));
+});
+
+test("only focus rounds count as study time", () => {
+  assert.equal(pomodoroFocusMinutes(pomo, min(115)), 100);
+  assert.equal(pomodoroFocusMinutes(pomo, min(28)), 25);
+  assert.equal(pomodoroFocusMinutes(pomo, min(40)), 35);
+  const s = { ...session("2026-12-16T10:00:00", 115), pomodoro: pomo };
+  assert.equal(focusedMinutes([s], new Date("2026-12-16T12:00:00")), 100);
+});
+
+test("Pomodoro settings survive a reload and bad values fall back", () => {
+  assert.equal(parseFocusState(JSON.stringify({ mode: "pomodoro", rounds: 3 })).rounds, 3);
+  assert.equal(parseFocusState(JSON.stringify({ mode: "pomodoro", rounds: 3 })).mode, "pomodoro");
+  assert.equal(parseFocusState(JSON.stringify({ mode: "weird", rounds: 99 })).rounds, 4);
+  assert.equal(parseFocusState(null).mode, "block");
 });

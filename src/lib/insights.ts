@@ -6,8 +6,9 @@ import {
   calculateTargetRequirements, calculateUpcomingWeights, type StudyAllocation,
   type TargetRequirements, type UpcomingWeight,
 } from "./gradeEngine.ts";
+import { assignmentPercent, parseLocalDate } from "./gradeEngine.ts";
 import { startOfWeek } from "./study.ts";
-import type { Course } from "./types.ts";
+import type { Course, StudySession } from "./types.ts";
 
 export interface DueItem extends UpcomingWeight {
   courseId: string;
@@ -108,4 +109,80 @@ export function formatMinutes(min: number): string {
   const m = min % 60;
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+}
+
+/** Ungraded work whose due date has passed, most overdue first. */
+export function pastDue(courses: Course[], now: Date): DueItem[] {
+  const out: DueItem[] = [];
+  for (const c of courses) {
+    for (const u of calculateUpcomingWeights(c, now)) {
+      if (u.daysUntil !== null && u.daysUntil < 0) out.push({ ...u, courseId: c.id, courseName: c.name });
+    }
+  }
+  return out.sort((a, b) => (a.daysUntil as number) - (b.daysUntil as number) || b.weight - a.weight);
+}
+
+export interface WeekRecap {
+  /** Monday of this week, `YYYY-MM-DD` (a key for "already celebrated"). */
+  weekKey: string;
+  studiedMinutes: number;
+  lastWeekMinutes: number;
+  /** Work due this week (Monday to Sunday) and how much of it is graded or done. */
+  dueThisWeek: number;
+  doneThisWeek: number;
+  allDone: boolean;
+  /** Grades on work due this week. */
+  gradedCount: number;
+  averagePercent: number | null;
+  best: { title: string; courseName: string; percent: number } | null;
+}
+
+const ymd = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** A gentle look at the week: time studied, work done, grades in, one win. */
+export function weekRecap(courses: Course[], sessions: StudySession[], now: Date): WeekRecap {
+  const start = startOfWeek(now);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+  const lastStart = new Date(start);
+  lastStart.setDate(lastStart.getDate() - 7);
+
+  let studiedMinutes = 0;
+  let lastWeekMinutes = 0;
+  for (const x of sessions) {
+    const t = Date.parse(x.startedAt);
+    if (t >= start.getTime() && t < end.getTime()) studiedMinutes += x.minutes;
+    else if (t >= lastStart.getTime() && t < start.getTime()) lastWeekMinutes += x.minutes;
+  }
+
+  let dueThisWeek = 0;
+  let doneThisWeek = 0;
+  const grades: number[] = [];
+  let best: WeekRecap["best"] = null;
+  for (const c of courses) {
+    for (const a of c.assignments) {
+      const due = a.dueDate ? parseLocalDate(a.dueDate) : null;
+      if (!due || due < start || due >= end || !(a.pointsPossible > 0)) continue;
+      dueThisWeek++;
+      const pct = assignmentPercent(a);
+      if (a.status === "completed" || pct !== null) doneThisWeek++;
+      if (pct !== null) {
+        grades.push(pct);
+        if (!best || pct > best.percent) best = { title: a.title, courseName: c.name, percent: pct };
+      }
+    }
+  }
+
+  return {
+    weekKey: ymd(start),
+    studiedMinutes,
+    lastWeekMinutes,
+    dueThisWeek,
+    doneThisWeek,
+    allDone: dueThisWeek > 0 && doneThisWeek === dueThisWeek,
+    gradedCount: grades.length,
+    averagePercent: grades.length ? grades.reduce((s, g) => s + g, 0) / grades.length : null,
+    best,
+  };
 }

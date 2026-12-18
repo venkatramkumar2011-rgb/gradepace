@@ -33,9 +33,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - [x] Drag things to move them (press and hold on a phone); tap a day to see what's due and what it's worth.
   - [x] "Plan study time" places this week's study hours on free evenings, rearrangeable.
   - [x] Google and Apple Calendar: a private subscribe link for signed-in accounts (one-way, refreshes on its own) and a downloadable calendar file for everyone.
-- [ ] Two-way Google Calendar sync (events made in Google show up in GradePace). Needs a Google Cloud app with the Calendar API, OAuth consent screen and Google's verification review, which Krishav would set up.
-- [ ] Busy times from your other calendars when planning study time (also needs the Google sign-in above).
-- [ ] A small celebration when every assignment in a week is done.
+- [x] A small celebration when every assignment in a week is done ("Week cleared" on Home, confetti and a chime once a week).
 - [ ] Optional "Smart scan" with AI (`src/app/api/scan-grades`, already built) only as a fallback when on-device reading fails, or as a paid extra. It costs per scan, so not for everyone by default.
 
 ## A student's whole week (high school and college)
@@ -45,34 +43,34 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 ### Grades, now and next
 - [x] The grade you need on what's left, per class, with honest math.
 - [x] Canvas import, MiStar paste and camera scan, syllabus import.
-- [ ] Final exam calculator front and center: "what do I need on the final for an A / B / C?" as its own quick tool.
+- [x] Final exam calculator: "what do I need on the final for an A / B / C?" from Home or any class, or by hand.
 - [ ] Weighted vs unweighted GPA, with honors / AP / IB / dual-enrollment boosts per school.
 - [ ] Semester and cumulative GPA history, and a "what if I get these grades this term" projection.
 - [ ] College: credit hours per class, so GPA weights by credits.
-- [ ] Missing-work radar: anything past due and not turned in, at the top of Home.
+- [x] Missing-work radar: anything past due with no grade, at the top of Home.
 - [ ] Grade-change alerts that say what changed ("Midterm 2 posted: 84%, class now 88.1%").
 
 ### Planning the week
 - [x] Calendar with classes, own events, drag to move, study plan placed on free evenings.
-- [ ] Class schedule (periods / lecture times and rooms) so the calendar knows when you're in class.
-- [ ] Block or A/B day schedules for high schools that rotate.
-- [ ] Today view: what's due, what to study, how long, in order, ready at 3 pm.
-- [ ] Break big assignments into steps with mini due dates (essay: outline, draft, edit).
-- [ ] Test prep countdown: study sessions spread over the days before a test, not crammed the night before.
-- [ ] Sports, work and club schedules imported or repeating, so the plan works around them.
+- [x] Today view on Home: what's due today and tomorrow, then how long to study each class, with a start button.
+- [ ] **Planning, all inside the Calendar** (one feature, not separate screens; not started yet):
+  - [ ] Class schedule (periods or lecture times and rooms), including block or A/B days that rotate, so the calendar knows when you're in class.
+  - [ ] Sports, work and club schedules, imported or repeating, so the plan works around them.
+  - [ ] Break big assignments into steps with mini due dates (essay: outline, draft, edit).
+  - [ ] Test prep countdown: study sessions spread over the days before a test, not crammed the night before.
+  - [ ] Sleep guard: warn when planned study runs past a bedtime you set.
+  - [ ] Busy times from your other calendars, and two-way Google Calendar sync (needs a Google Cloud app with the Calendar API, OAuth consent screen and Google's verification review, which Krishav would set up).
 
 ### Focus and habits
 - [x] Focus sessions with strictness levels, app list, streaks and study logging.
 - [ ] Real app blocking in the phone app (see Native app).
-- [ ] Pomodoro mode (25 / 5 cycles) inside Focus.
+- [x] Pomodoro mode (25 / 5 rounds) inside Focus; breaks don't count as study time.
 - [ ] Study with friends: a shared focus room where everyone's timer shows, no chat.
-- [ ] Gentle weekly recap: hours studied, grades moved, streak, one thing that went well.
-- [ ] Sleep guard: warn when the plan pushes study past a bedtime you set.
+- [x] Gentle weekly recap on the Week tab: hours studied vs last week, work done, grades in, focus streak, one win.
 
 ### School life
 - [ ] Teacher / professor contacts and office hours per class.
 - [ ] Notes and links per class (study guides, Quizlet, Google Docs).
-- [ ] Extracurriculars and volunteer hours log (for college apps and NHS).
 - [ ] College students: tuition / scholarship GPA minimums with a warning when a class threatens it.
 - [ ] Shared class codes so friends in the same class can share the syllabus setup.
 
@@ -80,6 +78,6 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 - [ ] Onboarding that sets up the first class in under a minute, with the demo data clearly labeled.
 - [ ] Offline-first everywhere (works in a dead-zone classroom), syncs when back.
 - [ ] Accessibility pass: screen reader labels on the dial and calendar, larger text, color-blind-safe status colors.
-- [ ] UI sounds from bencho.dev on a few moments only (session done, all work done), with an off switch.
+- [x] UI sounds on a few moments only (session or Pomodoro round done, week cleared), with an off switch in Settings. Our own Web Audio tones for now: Bencho sounds need a Pro plan to download; swap them in through `src/lib/sounds.ts` if that changes.
 - [ ] Haptics on the phone app for hold-to-end, tab switches and finishing a session.
 - [ ] Final color palette (the team plans to change it): every color is a token in `src/app/globals.css`, the logo gradient is `--sun-1` to `--sun-4`.
