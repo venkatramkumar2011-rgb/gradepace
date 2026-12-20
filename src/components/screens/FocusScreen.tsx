@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  DISTRACTIONS, POMODORO_REST, POMODORO_WORK, STRICTNESS, endRule, focusedMinutes, parseFocusState,
+  DISTRACTIONS, dueSchedule, skipKey, POMODORO_REST, POMODORO_WORK, STRICTNESS, endRule, focusedMinutes, parseFocusState,
   pomodoroPhase, pomodoroTotalMin, remainingMs, sessionFocusMinutes, streakDays,
   type FocusSession, type FocusState,
 } from "@/lib/focus";
@@ -17,11 +17,12 @@ import { AnimatedDuration, AnimatedNumber, Countdown, cx } from "../ui";
 import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
 import { StudyRoom } from "../StudyRoom";
+import { DueFocusBanner, FOCUS_KEY, ScheduleEditor, scheduledSession, useMinuteClock } from "../ScheduledFocus";
 
 // WebGL sun rays behind a running session; loaded only when a session starts.
 const LightRays = dynamic(() => import("../bits/LightRays"), { ssr: false });
 
-const KEY = "gradepace-focus";
+const KEY = FOCUS_KEY;
 const PRESETS = [25, 45, 60, 90];
 
 function load(): FocusState {
@@ -100,6 +101,24 @@ export function FocusScreen(p: ScreenProps) {
     save({ ...state, sessions: [...state.sessions, session] });
   };
 
+  // Scheduled focus: offer (or auto-start) when a repeating focus time opens.
+  const clockNow = useMinuteClock(!active);
+  const due = active ? null : dueSchedule(state, clockNow);
+  const startScheduled = () => {
+    if (!due || load().sessions.some((x) => x.endedAt === null)) return;
+    setNow(Date.now());
+    haptic("medium");
+    save({ ...state, sessions: [...state.sessions, scheduledSession(state, due, courseId)] });
+  };
+  const autoRef = useRef(startScheduled);
+  useEffect(() => {
+    autoRef.current = startScheduled;
+  });
+  const autoId = due?.schedule.auto ? `${due.schedule.id}@${due.endsAt}` : null;
+  useEffect(() => {
+    if (autoId) autoRef.current();
+  }, [autoId]);
+
   const today = new Date(now);
   const todayMin = focusedMinutes(state.sessions, today);
   const streak = streakDays(state.sessions, today);
@@ -129,6 +148,11 @@ export function FocusScreen(p: ScreenProps) {
           </span>
         </div>
       </section>
+
+      {due && !due.schedule.auto && (
+        <DueFocusBanner due={due} onStart={startScheduled}
+          onSkip={() => save({ ...state, skipped: skipKey(due.schedule.id, clockNow) })} />
+      )}
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         {/* How long */}
@@ -268,6 +292,8 @@ export function FocusScreen(p: ScreenProps) {
             </span>
           </p>
         </section>
+
+        <ScheduleEditor state={state} save={save} now={clockNow} />
 
         <StudyRoom endsAt={roomEndsAt} phase={roomPhase} />
       </div>

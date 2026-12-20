@@ -15,9 +15,9 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - [ ] iPhone: Screen Time API (FamilyControls to pick apps, ManagedSettings to shield them, DeviceActivity to start and stop on schedule). Needs Apple's Family Controls entitlement, requested from Apple before App Store release.
   - [ ] Android: Usage Access plus an overlay (or an Accessibility service) that covers a blocked app with a "you're focusing" screen.
   - [ ] Map the ids in `src/lib/focus.ts` (`DISTRACTIONS`) to bundle ids / package names, and let people pick any installed app.
-  - [ ] Scheduled focus: repeat on school nights (for example 7 to 9 pm, Sunday to Thursday) and start on its own.
+  - [x] Scheduled focus: repeat on school nights (for example 7 to 9 pm, Sunday to Thursday) and start on its own. Done on the web (offer or auto-start while the app is open, in `ScheduledFocus.tsx`); the phone app will use the same `schedules` to block apps on time.
   - [ ] Strictness on the phone: Gentle shows a reminder screen, Firm adds the 3-second hold, Locked can't be undone until the timer ends (emergency unlock breaks the streak).
-  - [ ] Focus stats: hours focused per class per week, next to the study plan.
+  - ~~Focus stats~~ (dropped: not needed).
 
 ## Website and accounts
 
@@ -34,7 +34,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - [x] "Plan study time" places this week's study hours on free evenings, rearrangeable.
   - [x] Google and Apple Calendar: a private subscribe link for signed-in accounts (one-way, refreshes on its own) and a downloadable calendar file for everyone.
 - [x] A small celebration when every assignment in a week is done ("Week cleared" on Home, confetti and a chime once a week).
-- [ ] Optional "Smart scan" with AI (`src/app/api/scan-grades`, already built) only as a fallback when on-device reading fails, or as a paid extra. It costs per scan, so not for everyone by default.
+- ~~Optional "Smart scan" with AI (`src/app/api/scan-grades`, already built) only as a fallback when on-device reading fails, or as a paid extra. It costs per scan, so not for everyone by default.~~ Dropped: no paid scans.
 
 ## A student's whole week (high school and college)
 

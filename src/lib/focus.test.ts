@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   STRICTNESS, endRule, focusedMinutes, parseFocusState, pomodoroFocusMinutes, pomodoroPhase, pomodoroTotalMin,
   remainingMs, streakDays, type FocusSession,
+  DEFAULT_FOCUS, dueSchedule, nextScheduledStart, scheduleWindow, skipKey, type FocusSchedule,
 } from "./focus.ts";
 
 const at = (d: string) => new Date(d).getTime();
@@ -90,4 +91,42 @@ test("Pomodoro settings survive a reload and bad values fall back", () => {
   assert.equal(parseFocusState(JSON.stringify({ mode: "pomodoro", rounds: 3 })).mode, "pomodoro");
   assert.equal(parseFocusState(JSON.stringify({ mode: "weird", rounds: 99 })).rounds, 4);
   assert.equal(parseFocusState(null).mode, "block");
+});
+
+const nights: FocusSchedule = { id: "n", days: [0, 1, 2, 3, 4], start: "19:00", end: "21:00", on: true, auto: false };
+// Dec 21 2026 is a Monday, Dec 25 a Friday.
+const local = (s: string) => new Date(s).getTime();
+
+test("a schedule runs only on its days and inside its hours", () => {
+  const w = scheduleWindow(nights, new Date("2026-12-21T12:00"));
+  assert.deepEqual(w, { startsAt: local("2026-12-21T19:00"), endsAt: local("2026-12-21T21:00") });
+  assert.equal(scheduleWindow(nights, new Date("2026-12-25T19:30")), null);
+  assert.equal(scheduleWindow({ ...nights, end: "18:00" }, new Date("2026-12-21T19:30")), null);
+});
+
+test("scheduled focus is offered once per night, for what's left of the window", () => {
+  const state = { ...DEFAULT_FOCUS, schedules: [nights] };
+  assert.equal(dueSchedule(state, local("2026-12-21T18:59")), null);
+  const due = dueSchedule(state, local("2026-12-21T19:40"));
+  assert.equal(due?.minutes, 80);
+  assert.equal(dueSchedule(state, local("2026-12-21T20:57")), null, "under 5 minutes left");
+  assert.equal(dueSchedule({ ...state, skipped: skipKey("n", local("2026-12-21T19:40")) }, local("2026-12-21T20:00")), null);
+  const started = { ...state, sessions: [session("2026-12-21T19:05", 30)] };
+  assert.equal(dueSchedule(started, local("2026-12-21T20:00")), null, "already focused in this window");
+  assert.equal(dueSchedule({ ...state, schedules: [{ ...nights, on: false }] }, local("2026-12-21T19:40")), null);
+});
+
+test("next scheduled start skips days off", () => {
+  assert.equal(nextScheduledStart([nights], local("2026-12-21T20:00")), local("2026-12-22T19:00"));
+  assert.equal(nextScheduledStart([nights], local("2026-12-24T22:00")), local("2026-12-27T19:00"));
+  assert.equal(nextScheduledStart([], local("2026-12-24T22:00")), null);
+});
+
+test("saved schedules are cleaned up", () => {
+  const s = parseFocusState(JSON.stringify({ schedules: [
+    { id: "a", days: [1, 1, 9, 3], start: "19:00", end: "21:00", auto: true },
+    { id: "b", days: [1], start: "22:00", end: "21:00" },
+    { nope: true },
+  ] }));
+  assert.deepEqual(s.schedules, [{ id: "a", days: [1, 3], start: "19:00", end: "21:00", on: true, auto: true }]);
 });

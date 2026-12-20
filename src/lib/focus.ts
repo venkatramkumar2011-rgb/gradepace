@@ -124,7 +124,115 @@ export type FocusState = {
   /** One long block, or Pomodoro rounds. */
   mode: "block" | "pomodoro";
   rounds: number;
+  /** Repeating focus times, like 7 to 9 pm on school nights. */
+  schedules: FocusSchedule[];
+  /** `${scheduleId}@${day}` for a scheduled focus the student skipped today. */
+  skipped?: string;
 };
+
+/**
+ * A focus time that repeats every week. Inside the window the app offers to start
+ * (or starts on its own, with `auto`) a session that runs to the window's end.
+ * The phone app will use the same schedules to block apps on time.
+ */
+export type FocusSchedule = {
+  id: string;
+  /** 0 = Sunday ... 6 = Saturday. */
+  days: number[];
+  /** "HH:MM", local time; end is later the same day. */
+  start: string;
+  end: string;
+  on: boolean;
+  auto: boolean;
+};
+
+const toMin = (hhmm: string) => {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  if (!m) return NaN;
+  const h = Number(m[1]), mm = Number(m[2]);
+  return h < 24 && mm < 60 ? h * 60 + mm : NaN;
+};
+
+const atMinute = (day: Date, minute: number) => {
+  const d = new Date(day);
+  d.setHours(0, minute, 0, 0);
+  return d.getTime();
+};
+
+/** The window of `s` on the day of `now`, or null when it doesn't run that day. */
+export function scheduleWindow(s: FocusSchedule, now: Date): { startsAt: number; endsAt: number } | null {
+  const a = toMin(s.start), b = toMin(s.end);
+  if (!s.days.includes(now.getDay()) || !(b > a)) return null;
+  return { startsAt: atMinute(now, a), endsAt: atMinute(now, b) };
+}
+
+export const SCHOOL_NIGHTS = [0, 1, 2, 3, 4];
+
+export function newSchedule(id: string): FocusSchedule {
+  return { id, days: [...SCHOOL_NIGHTS], start: "19:00", end: "21:00", on: true, auto: false };
+}
+
+export interface DueFocus {
+  schedule: FocusSchedule;
+  endsAt: number;
+  /** Minutes left in the window, which is how long the session runs. */
+  minutes: number;
+}
+
+/**
+ * The scheduled focus to offer right now: inside an on schedule's window, with at
+ * least 5 minutes left, not skipped today, and no session started in the window yet.
+ */
+export function dueSchedule(state: FocusState, now: number): DueFocus | null {
+  const today = new Date(now);
+  for (const s of state.schedules) {
+    if (!s.on) continue;
+    const w = scheduleWindow(s, today);
+    if (!w || now < w.startsAt || now >= w.endsAt) continue;
+    const minutes = Math.floor((w.endsAt - now) / 60_000);
+    if (minutes < 5) continue;
+    if (state.skipped === `${s.id}@${dayKey(now)}`) continue;
+    if (state.sessions.some((x) => x.startedAt >= w.startsAt && x.startedAt < w.endsAt)) continue;
+    return { schedule: s, endsAt: w.endsAt, minutes };
+  }
+  return null;
+}
+
+/** Marks today's run of a schedule as skipped. */
+export function skipKey(scheduleId: string, now: number): string {
+  return `${scheduleId}@${dayKey(now)}`;
+}
+
+/** When the next scheduled focus starts after `now` (looks a week ahead), or null. */
+export function nextScheduledStart(schedules: FocusSchedule[], now: number): number | null {
+  let best: number | null = null;
+  for (let i = 0; i < 8; i++) {
+    const day = new Date(now);
+    day.setDate(day.getDate() + i);
+    for (const s of schedules) {
+      if (!s.on) continue;
+      const w = scheduleWindow(s, day);
+      if (w && w.startsAt > now && (best === null || w.startsAt < best)) best = w.startsAt;
+    }
+    if (best !== null) return best;
+  }
+  return best;
+}
+
+function parseSchedules(v: unknown): FocusSchedule[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((s) => s && typeof s === "object" && typeof s.id === "string" && toMin(s.end) > toMin(s.start))
+    .slice(0, 10)
+    .map((s) => ({
+      id: s.id,
+      days: Array.isArray(s.days) ? [...new Set<number>(s.days.filter((d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6))].sort() : [],
+      start: s.start,
+      end: s.end,
+      on: s.on !== false,
+      auto: s.auto === true,
+    }));
+}
 
 export const DEFAULT_FOCUS: FocusState = {
   sessions: [],
@@ -133,6 +241,7 @@ export const DEFAULT_FOCUS: FocusState = {
   minutes: 45,
   mode: "block",
   rounds: 4,
+  schedules: [],
 };
 
 export function remainingMs(s: FocusSession, now: number): number {
@@ -172,7 +281,7 @@ const isStrictness = (v: unknown): v is Strictness => v === "gentle" || v === "f
 export function parseFocusState(raw: string | null): FocusState {
   try {
     const v = JSON.parse(raw ?? "");
-    if (!v || typeof v !== "object") return { ...DEFAULT_FOCUS };
+    if (!v || typeof v !== "object") return { ...DEFAULT_FOCUS, schedules: [] };
     const sessions = Array.isArray(v.sessions)
       ? v.sessions.filter(
           (s: FocusSession) =>
@@ -186,8 +295,10 @@ export function parseFocusState(raw: string | null): FocusState {
       minutes: typeof v.minutes === "number" && v.minutes >= 5 && v.minutes <= 240 ? v.minutes : DEFAULT_FOCUS.minutes,
       mode: v.mode === "pomodoro" ? "pomodoro" : "block",
       rounds: Number.isInteger(v.rounds) && v.rounds >= 1 && v.rounds <= 8 ? v.rounds : DEFAULT_FOCUS.rounds,
+      schedules: parseSchedules(v.schedules),
+      ...(typeof v.skipped === "string" ? { skipped: v.skipped } : {}),
     };
   } catch {
-    return { ...DEFAULT_FOCUS };
+    return { ...DEFAULT_FOCUS, schedules: [] };
   }
 }

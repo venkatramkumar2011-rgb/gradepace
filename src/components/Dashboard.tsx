@@ -23,6 +23,7 @@ import { BackupModal } from "./BackupModal";
 import { CanvasAutoSync } from "./CanvasAutoSync";
 import { AppPreferences } from "./AppPreferences";
 import { OfflineBadge } from "./OfflineBadge";
+import { ScheduledFocusNudge } from "./ScheduledFocus";
 import { DemoBanner, QuickStartClass } from "./Onboarding";
 import { CanvasImportModal } from "./CanvasImportModal";
 import { CourseFormModal } from "./CourseFormModal";
@@ -174,6 +175,7 @@ export function Dashboard() {
         {hydrated && <MoveLocalCourses />}
         {hydrated && <AppPreferences />}
         {hydrated && <OfflineBadge />}
+        {hydrated && route.screen !== "focus" && <ScheduledFocusNudge onFocus={() => navigate({ screen: "focus" })} />}
         <main key={route.screen === "course" ? "course" : route.screen} className="screen">
           {hydrated && route.screen === "home" && <DemoBanner />}
           {screen}
