@@ -8,7 +8,7 @@
  * reader (about 7 MB); after that the browser has it cached.
  */
 import type { Worker } from "tesseract.js";
-import { cleanForOcr, estimateSkew, ocrScale } from "./ocrImage";
+import { cleanForOcr, estimateSkew, grayForOcr, isScreenshot, ocrScale } from "./ocrImage";
 import { layoutText, type OcrWord } from "./ocrLayout";
 
 export type OcrStage = "loading" | "reading";
@@ -48,8 +48,10 @@ function getWorker(): Promise<Worker> {
 }
 
 /**
- * Loads the picture, scales it to a good size for OCR, straightens it if it
- * was taken at a slight angle, and cleans it up to black text on white.
+ * Loads the picture and scales it to a good size for OCR. A screenshot is only
+ * turned to greyscale (its text is already crisp; a hard black-and-white pass
+ * loses decimal points). A photo is straightened if it was taken at a slight
+ * angle and cleaned up to black text on white, which copes with glare and shadow.
  */
 async function prepare(image: Blob): Promise<HTMLCanvasElement> {
   const bitmap = await createImageBitmap(image);
@@ -59,6 +61,7 @@ async function prepare(image: Blob): Promise<HTMLCanvasElement> {
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.imageSmoothingQuality = "high";
+  let screenshot: boolean | null = null;
   const draw = (degrees: number) => {
     ctx.save();
     ctx.fillStyle = "#fff";
@@ -68,13 +71,17 @@ async function prepare(image: Blob): Promise<HTMLCanvasElement> {
     ctx.drawImage(bitmap, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
     ctx.restore();
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    pixels.data.set(cleanForOcr(pixels.data, canvas.width, canvas.height));
+    screenshot ??= isScreenshot(pixels.data, canvas.width, canvas.height);
+    const prep = screenshot ? grayForOcr : cleanForOcr;
+    pixels.data.set(prep(pixels.data, canvas.width, canvas.height));
     ctx.putImageData(pixels, 0, 0);
     return pixels;
   };
   const first = draw(0);
-  const tilt = estimateSkew(first.data, canvas.width, canvas.height);
-  if (Math.abs(tilt) >= 0.3) draw(tilt);
+  if (!screenshot) {
+    const tilt = estimateSkew(first.data, canvas.width, canvas.height);
+    if (Math.abs(tilt) >= 0.3) draw(tilt);
+  }
   bitmap.close();
   return canvas;
 }

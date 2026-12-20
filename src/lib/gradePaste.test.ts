@@ -86,3 +86,13 @@ test("works out points possible misread as 0 from the score and percent", () => 
   const p = parsePastedGrades("Assignment\tScore\tPossible\t%\nUnit 2 Test\t47\t0\t94.0", new Date(2026, 11, 16));
   assert.deepEqual(p.assignments.map((a) => [a.pointsEarned, a.pointsPossible]), [[47, 50]]);
 });
+
+test("the class name leaves out the grade printed beside it", () => {
+  const text = [
+    "Algebra II - Smith\t\tCurrent Grade: 89.40% B+",
+    "Assignment\tScore\tPossible",
+    "Quiz 1\t9\t10",
+  ].join("\n");
+  assert.equal(parsePastedGrades(text, now).courseName, "Algebra II - Smith");
+  assert.equal(parsePastedGrades("Biology - Period 3   Grade: A (92%)\nQuiz 1\t9/10", now).courseName, "Biology - Period 3");
+});

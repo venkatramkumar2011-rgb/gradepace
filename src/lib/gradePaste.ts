@@ -53,6 +53,8 @@ const BLANK_RE = /^(|-+|—|\*+|ng|not graded|pending|tbd|ungraded)$/i;
 const LETTER_RE = /^[A-F][+-]?$/;
 const WEIGHT_LINE_RE = /^(.+?)[\s:–—-]+(\d+(?:\.\d+)?)\s*%(?:\s*(?:of (?:the )?(?:final )?grade|weight))?$/i;
 
+const GRADE_SUFFIX_RE = /\s*\b(?:current|overall|term|total|final)?\s*(?:grade|average|avg|overall)\b\s*:?.*$/i;
+
 const cellsOf = (line: string) =>
   (line.includes("\t") ? line.split("\t") : line.split(/\s{2,}/)).map((c) => c.trim());
 
@@ -188,12 +190,15 @@ export function parsePastedGrades(text: string, now: Date = new Date()): PastedG
     weight: weightsFound ? weightFor(name)! : Math.round((100 / names.length) * 10) / 10,
   }));
 
+  // The class name, without the grade a portal prints beside it ("Current Grade: 89.40% B+").
   const courseName =
-    leadingText.find(
-      (l) =>
-        l.length <= 80 && /[a-z]/i.test(l) && !WEIGHT_LINE_RE.test(l) &&
-        !usedSections.has(l.replace(/:$/, "")),
-    ) ?? null;
+    leadingText
+      .map((l) => l.replace(GRADE_SUFFIX_RE, "").trim())
+      .find(
+        (l) =>
+          l.length <= 80 && /[a-z]/i.test(l) && !WEIGHT_LINE_RE.test(l) &&
+          !usedSections.has(l.replace(/:$/, "")),
+      ) ?? null;
 
   return { courseName, categories, weightsFound, assignments, skipped };
 }

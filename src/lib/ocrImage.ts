@@ -101,3 +101,60 @@ export function estimateSkew(binary: Uint8ClampedArray, width: number, height: n
   for (let d = 0.05; d < 0.25; d += 0.05) fine.push(rough + d, rough - d);
   return Math.round(best(fine) * 100) / 100;
 }
+
+/**
+ * True for a screenshot, false for a photo. A screenshot's background is one exact
+ * colour across a big part of the picture; a photo of a screen never repeats a
+ * colour that much (lighting drifts, the sensor adds noise, JPEG blurs it).
+ * Measured: screenshots 0.75 or more in one colour, phone photos under 0.1.
+ */
+export function isScreenshot(rgba: Uint8ClampedArray, width: number, height: number): boolean {
+  const step = Math.max(1, Math.floor(Math.sqrt((width * height) / 40_000)));
+  const counts = new Map<number, number>();
+  let n = 0;
+  let top = 0;
+  for (let y = 0; y < height; y += step)
+    for (let x = 0; x < width; x += step) {
+      const o = (y * width + x) * 4;
+      const key = (rgba[o] << 16) | (rgba[o + 1] << 8) | rgba[o + 2];
+      const c = (counts.get(key) ?? 0) + 1;
+      counts.set(key, c);
+      if (c > top) top = c;
+      n++;
+    }
+  return n > 0 && top / n >= 0.25;
+}
+
+/**
+ * Prepares a screenshot: greyscale, dark mode flipped, contrast stretched, but
+ * no black-and-white threshold. Screenshot text is already crisp; a hard threshold
+ * on it drops decimal points and thin strokes ("87.50" read as "87 50", 9 as 8),
+ * while the OCR engine reads the grey anti-aliased edges well.
+ */
+export function grayForOcr(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const n = width * height;
+  const gray = new Float64Array(n);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    gray[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+    total += gray[i];
+  }
+  if (total / n < 110) for (let i = 0; i < n; i++) gray[i] = 255 - gray[i];
+  // Stretch so the page (the median shade) is white and the darkest text black.
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) hist[Math.round(gray[i])]++;
+  const level = (q: number) => {
+    let c = 0;
+    for (let v = 0; v < 256; v++) if ((c += hist[v]) >= q * n) return v;
+    return 255;
+  };
+  const lo = Math.min(level(0.002), 254);
+  const hi = Math.max(level(0.5), lo + 1);
+  const out = new Uint8ClampedArray(n * 4);
+  for (let i = 0; i < n; i++) {
+    const v = ((gray[i] - lo) / (hi - lo)) * 255;
+    out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = v;
+    out[i * 4 + 3] = 255;
+  }
+  return out;
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanForOcr, ocrScale } from "./ocrImage.ts";
+import { cleanForOcr, grayForOcr, isScreenshot, ocrScale } from "./ocrImage.ts";
 
 /** A w×h picture filled by `shade(x, y)`, with a dark 4×4 "letter" in the middle. */
 function picture(w: number, h: number, shade: (x: number, y: number) => number, ink: number) {
@@ -61,4 +61,23 @@ test("measures how far a photo is tilted", async () => {
   const angle = estimateSkew(px, w, h);
   assert.ok(Math.abs(angle - 2) <= 0.3, `found ${angle}`);
   assert.ok(Math.abs(estimateSkew(new Uint8ClampedArray(w * h * 4).fill(255), w, h)) < 0.01, "blank page: no tilt");
+});
+
+test("tells a screenshot (one flat background) from a photo (no two pixels quite alike)", () => {
+  assert.equal(isScreenshot(picture(200, 200, () => 255, 20), 200, 200), true);
+  assert.equal(isScreenshot(picture(200, 200, () => 30, 220), 200, 200), true, "dark mode");
+  // A photo: lighting drifts across the page and every pixel carries a little sensor noise.
+  let seed = 7;
+  const noise = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31) * 8;
+  assert.equal(isScreenshot(picture(200, 200, (x, y) => 150 + x / 4 + y / 8 + noise(), 30), 200, 200), false);
+});
+
+test("screenshots keep their grey edges, so small dots and thin digits survive", () => {
+  // A light-grey decimal point on white: a hard threshold drops it, greyscale keeps it visible.
+  const px = picture(40, 40, () => 255, 170);
+  const out = grayForOcr(px, 40, 40);
+  assert.ok(at(out, 40, 20, 20) < 100, "the dot stays clearly darker than the page");
+  assert.equal(at(out, 40, 3, 3), 255);
+  const dark = grayForOcr(picture(40, 40, () => 20, 200), 40, 40);
+  assert.ok(at(dark, 40, 20, 20) < at(dark, 40, 3, 3), "dark mode is flipped to dark on light");
 });
