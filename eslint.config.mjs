@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The on-device OCR engine, copied from node_modules (scripts/copy-ocr.mjs).
     "public/ocr/**",
+    // Native app projects made by Capacitor (see docs/NATIVE_APP.md).
+    "ios/**",
+    "android/**",
   ]),
 ]);
 

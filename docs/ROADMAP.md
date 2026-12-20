@@ -4,14 +4,14 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
 
 ## Native app
 
-- [ ] Wrap GradePace as an iPhone and Android app (Capacitor around the current web app is the shortest path; Expo if it's rebuilt natively).
+- [x] Wrap GradePace as an iPhone and Android app (Capacitor around the current web app is the shortest path; Expo if it's rebuilt natively). Done with Capacitor: `ios/` and `android/` open the live site (see `docs/NATIVE_APP.md`).
 - [ ] **Grade scanning with the phone's own text reader** instead of Tesseract.js. Both are free, run on the device and work offline, and read photos of a screen noticeably better:
   - [ ] iPhone: Apple's Vision framework (`VNRecognizeTextRequest`, accurate mode, English).
   - [ ] Android: Google ML Kit Text Recognition v2 (on-device Latin model).
   - Keep everything after the read the same: map each kit's word boxes to `OcrWord` (`src/lib/ocrLayout.ts`) and the table rebuilding, fixes, parser and review screen all carry over. Keep Tesseract.js for the website.
-- [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts.
-- [ ] A Home Screen widget: what's due next and the grade you need.
-- [ ] **Focus mode that really blocks apps** (like Opal). The Focus tab already has the timer, three strictness levels, the app list, streaks and study logging; the phone app adds the blocking:
+- [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
+- [ ] A Home Screen widget: what's due next and the grade you need. **Blocked:** needs the developer accounts (App Group + WidgetKit extension).
+- [ ] **Focus mode that really blocks apps** (like Opal). The Focus tab already has the timer, three strictness levels, the app list, streaks and study logging; the phone app adds the blocking: **Blocked:** Apple must approve the Family Controls entitlement for the developer account first.
   - [ ] iPhone: Screen Time API (FamilyControls to pick apps, ManagedSettings to shield them, DeviceActivity to start and stop on schedule). Needs Apple's Family Controls entitlement, requested from Apple before App Store release.
   - [ ] Android: Usage Access plus an overlay (or an Accessibility service) that covers a blocked app with a "you're focusing" screen.
   - [ ] Map the ids in `src/lib/focus.ts` (`DISTRACTIONS`) to bundle ids / package names, and let people pick any installed app.
@@ -21,7 +21,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
 
 ## Website and accounts
 
-- [ ] Link Vercel to the GitHub repo so pushes to `main` deploy on their own (the repo owner has to authorize the Vercel GitHub app).
+- [ ] Link Vercel to the GitHub repo so pushes to `main` deploy on their own (the repo owner has to authorize the Vercel GitHub app). **Blocked:** only the repo owner can authorize it.
 - [ ] Test the scanner on real MiStar screenshots and photos from a few different classes and phones; tune `ocrLayout.ts` with anything it misreads (add each case as a test).
 
 ## Ideas
@@ -44,8 +44,8 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 - [x] The grade you need on what's left, per class, with honest math.
 - [x] Canvas import, MiStar paste and camera scan, syllabus import.
 - [x] Final exam calculator: "what do I need on the final for an A / B / C?" from Home or any class, or by hand.
-- [ ] Weighted vs unweighted GPA, with honors / AP / IB / dual-enrollment boosts per school.
-- [ ] Semester and cumulative GPA history, and a "what if I get these grades this term" projection.
+- [x] Weighted vs unweighted GPA, with honors / AP / IB / dual-enrollment boosts per school.
+- [x] Semester and cumulative GPA history, and a "what if I get these grades this term" projection.
 - [ ] College: credit hours per class, so GPA weights by credits.
 - [x] Missing-work radar: anything past due with no grade, at the top of Home.
 - [ ] Grade-change alerts that say what changed ("Midterm 2 posted: 84%, class now 88.1%").
@@ -53,31 +53,31 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 ### Planning the week
 - [x] Calendar with classes, own events, drag to move, study plan placed on free evenings.
 - [x] Today view on Home: what's due today and tomorrow, then how long to study each class, with a start button.
-- [ ] **Planning, all inside the Calendar** (one feature, not separate screens; not started yet):
-  - [ ] Class schedule (periods or lecture times and rooms), including block or A/B days that rotate, so the calendar knows when you're in class.
-  - [ ] Sports, work and club schedules, imported or repeating, so the plan works around them.
-  - [ ] Break big assignments into steps with mini due dates (essay: outline, draft, edit).
-  - [ ] Test prep countdown: study sessions spread over the days before a test, not crammed the night before.
-  - [ ] Sleep guard: warn when planned study runs past a bedtime you set.
-  - [ ] Busy times from your other calendars, and two-way Google Calendar sync (needs a Google Cloud app with the Calendar API, OAuth consent screen and Google's verification review, which Krishav would set up).
+- [ ] **Planning, all inside the Calendar** (one feature, not separate screens; all done except Google sync):
+  - [x] Class schedule (periods or lecture times and rooms), including block or A/B days that rotate, so the calendar knows when you're in class.
+  - [x] Sports, work and club schedules, imported or repeating, so the plan works around them.
+  - [x] Break big assignments into steps with mini due dates (essay: outline, draft, edit).
+  - [x] Test prep countdown: study sessions spread over the days before a test, not crammed the night before.
+  - [x] Sleep guard: warn when planned study runs past a bedtime you set.
+  - [ ] Busy times from your other calendars, and two-way Google Calendar sync (needs a Google Cloud app with the Calendar API, OAuth consent screen and Google's verification review, which Krishav would set up). **Blocked** on the Google Cloud setup.
 
 ### Focus and habits
 - [x] Focus sessions with strictness levels, app list, streaks and study logging.
 - [ ] Real app blocking in the phone app (see Native app).
 - [x] Pomodoro mode (25 / 5 rounds) inside Focus; breaks don't count as study time.
-- [ ] Study with friends: a shared focus room where everyone's timer shows, no chat.
+- [x] Study with friends: a shared focus room where everyone's timer shows, no chat.
 - [x] Gentle weekly recap on the Week tab: hours studied vs last week, work done, grades in, focus streak, one win.
 
 ### School life
-- [ ] Teacher / professor contacts and office hours per class.
-- [ ] Notes and links per class (study guides, Quizlet, Google Docs).
-- [ ] College students: tuition / scholarship GPA minimums with a warning when a class threatens it.
-- [ ] Shared class codes so friends in the same class can share the syllabus setup.
+- [x] Teacher / professor contacts and office hours per class.
+- [x] Notes and links per class (study guides, Quizlet, Google Docs).
+- [x] College students: tuition / scholarship GPA minimums with a warning when a class threatens it.
+- [x] Shared class codes so friends in the same class can share the syllabus setup.
 
 ### Polish and trust
-- [ ] Onboarding that sets up the first class in under a minute, with the demo data clearly labeled.
-- [ ] Offline-first everywhere (works in a dead-zone classroom), syncs when back.
-- [ ] Accessibility pass: screen reader labels on the dial and calendar, larger text, color-blind-safe status colors.
+- [x] Onboarding that sets up the first class in under a minute, with the demo data clearly labeled.
+- [x] Offline-first everywhere (works in a dead-zone classroom), syncs when back.
+- [x] Accessibility pass: screen reader labels on the dial and calendar, larger text, color-blind-safe status colors.
 - [x] UI sounds on a few moments only (session or Pomodoro round done, week cleared), with an off switch in Settings. Our own Web Audio tones for now: Bencho sounds need a Pro plan to download; swap them in through `src/lib/sounds.ts` if that changes.
-- [ ] Haptics on the phone app for hold-to-end, tab switches and finishing a session.
-- [ ] Final color palette (the team plans to change it): every color is a token in `src/app/globals.css`, the logo gradient is `--sun-1` to `--sun-4`.
+- [x] Haptics on the phone app for hold-to-end, tab switches and finishing a session.
+- [ ] Final color palette (the team plans to change it): every color is a token in `src/app/globals.css`, the logo gradient is `--sun-1` to `--sun-4`. The team's call.

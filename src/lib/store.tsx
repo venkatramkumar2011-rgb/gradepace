@@ -9,7 +9,7 @@ import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
 import { finishTimer } from "./study";
 import { gradeReaction, type GradeReaction } from "./insights";
-import type { ActiveTimer, AppState, Assignment, CalendarEvent, CanvasCourseData, Course, Settings, StudyBlock } from "./types";
+import type { ActiveTimer, AppState, Assignment, CalendarEvent, CanvasCourseData, Course, PastTerm, Settings, StudyBlock } from "./types";
 
 
 export const newId = () =>
@@ -64,6 +64,9 @@ interface Store {
   deleteStudyBlock(id: string): void;
   /** Removes study blocks planned from today on in this week that haven't started yet. */
   clearPlannedBlocks(ids: string[]): void;
+  /** Saves a finished term (for cumulative GPA), or replaces one with the same id. */
+  saveTerm(term: PastTerm): void;
+  deleteTerm(id: string): void;
   resetDemo(): void;
   /** Replaces everything with a restored backup. */
   restore(next: AppState): void;
@@ -290,6 +293,18 @@ export function StoreProvider({
         const drop = new Set(ids);
         setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.filter((b) => !drop.has(b.id)) }));
       },
+      saveTerm: (term) =>
+        setState((s) => {
+          const terms = s.terms ?? [];
+          return { ...s, terms: terms.some((t) => t.id === term.id) ? terms.map((t) => (t.id === term.id ? term : t)) : [...terms, term] };
+        }),
+      deleteTerm: (id) =>
+        setState((s) => {
+          const terms = (s.terms ?? []).filter((t) => t.id !== id);
+          const next: AppState = { ...s, terms };
+          if (!terms.length) delete next.terms;
+          return next;
+        }),
       resetDemo: () => {
         const today = new Date();
         setNow(today);

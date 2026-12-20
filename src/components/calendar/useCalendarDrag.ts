@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import type { CalItem } from "@/lib/calendar";
+import { haptic } from "@/lib/haptics";
 
 /** Where something was dropped: a day, and a time when dropped on the time grid. */
 export interface DropTarget {
@@ -17,7 +18,7 @@ const SNAP = 15;
  * Drag calendar items to another day or time. Mouse: press and move. Touch:
  * press and hold, then move (a quick swipe still scrolls). Drop targets are
  * elements with `data-drop-date`; time columns also carry `data-drop-start`
- * (minutes at their top) and `data-drop-hour` (pixels per hour).
+ * (minutes at their top) and `data-drop-hours` (how many hours tall it is).
  */
 export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => void) {
   const state = useRef<{
@@ -44,10 +45,12 @@ export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => v
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-date]") ?? null;
     if (!el) return { el: null, target: null };
     const start = el.dataset.dropStart;
-    const perHour = Number(el.dataset.dropHour);
+    // Measured on screen, so it stays right when Settings makes text larger (page zoom).
+    const rect = el.getBoundingClientRect();
+    const perHour = rect.height / Number(el.dataset.dropHours);
     let minutes: number | null = null;
     if (start !== undefined && perHour > 0) {
-      const raw = Number(start) + ((y - el.getBoundingClientRect().top) / perHour) * 60 - (state.current?.grab ?? 0);
+      const raw = Number(start) + ((y - rect.top) / perHour) * 60 - (state.current?.grab ?? 0);
       minutes = Math.max(0, Math.min(24 * 60 - SNAP, Math.round(raw / SNAP) * SNAP));
     }
     return { el, target: { date: el.dataset.dropDate!, minutes } };
@@ -75,7 +78,7 @@ export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => v
     if (!s || s.active) return;
     s.active = true;
     document.documentElement.classList.add("cal-dragging");
-    navigator.vibrate?.(8);
+    haptic("light");
     const ghost = document.createElement("div");
     ghost.className = "cal-ghost cal-tint rounded-lg px-2.5 py-1.5 text-[13px] font-semibold";
     ghost.style.setProperty("--h", String(s.hue));
@@ -141,10 +144,10 @@ export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => v
         if (e.button !== 0) return;
         finish(false);
         let grab = 0;
-        const column = e.currentTarget.closest<HTMLElement>("[data-drop-hour]");
+        const column = e.currentTarget.closest<HTMLElement>("[data-drop-hours]");
         if (column && "start" in item && item.start !== null) {
           const top = e.currentTarget.getBoundingClientRect().top;
-          grab = ((e.clientY - top) / Number(column.dataset.dropHour)) * 60;
+          grab = ((e.clientY - top) / (column.getBoundingClientRect().height / Number(column.dataset.dropHours))) * 60;
         }
         state.current = {
           item,

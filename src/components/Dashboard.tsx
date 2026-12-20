@@ -1,9 +1,11 @@
 "use client";
 
 import { FinalCalcModal } from "./FinalCalcModal";
+import { GpaModal } from "./GpaModal";
+import { ClassInfoModal, JoinClassModal, ShareClassModal } from "./ClassInfo";
 import { Lean } from "./Lean";
-import { Camera, ClipboardPaste, FileUp, Link2, Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Camera, ClipboardPaste, FileUp, Link2, Plus, Users } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   allocateWeeklyStudyHours, calculateOverallSummary, calculateTargetRequirements,
   calculateUpcomingWeights,
@@ -19,6 +21,9 @@ import { MoveLocalCourses } from "./MoveLocalCourses";
 import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
 import { CanvasAutoSync } from "./CanvasAutoSync";
+import { AppPreferences } from "./AppPreferences";
+import { OfflineBadge } from "./OfflineBadge";
+import { DemoBanner, QuickStartClass } from "./Onboarding";
 import { CanvasImportModal } from "./CanvasImportModal";
 import { CourseFormModal } from "./CourseFormModal";
 import { ImportSyllabusModal } from "./ImportSyllabusModal";
@@ -34,7 +39,7 @@ import type { ModalState, ScreenProps } from "./screens/types";
 import { WeekScreen } from "./screens/WeekScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { FocusScreen } from "./screens/FocusScreen";
-import type { MenuItem } from "./ui";
+import { cx, type MenuItem } from "./ui";
 
 export function Dashboard() {
   const store = useStore();
@@ -89,6 +94,12 @@ export function Dashboard() {
       onSelect: () => setModal({ kind: "import" }),
     },
     {
+      label: "Join with a class code",
+      hint: "Start from a friend's setup",
+      icon: <Users className="size-4" />,
+      onSelect: () => setModal({ kind: "join" }),
+    },
+    {
       label: "Add manually",
       hint: "Set up categories yourself",
       icon: <Plus className="size-4" />,
@@ -119,7 +130,8 @@ export function Dashboard() {
 
   let screen: React.ReactNode;
   if (!hydrated) screen = <Skeleton />;
-  else if (state.courses.length === 0) screen = <EmptyState items={addItems} />;
+  else if (state.courses.length === 0)
+    screen = <EmptyState items={addItems} quick={ownGrades ? <QuickStartClass onAdded={(courseId) => navigate({ screen: "course", courseId })} /> : null} />;
   else if (route.screen === "course") {
     const course = courseFor(route.courseId)!;
     screen = (
@@ -160,7 +172,10 @@ export function Dashboard() {
         </header>
 
         {hydrated && <MoveLocalCourses />}
+        {hydrated && <AppPreferences />}
+        {hydrated && <OfflineBadge />}
         <main key={route.screen === "course" ? "course" : route.screen} className="screen">
+          {hydrated && route.screen === "home" && <DemoBanner />}
           {screen}
         </main>
       </div>
@@ -177,6 +192,10 @@ export function Dashboard() {
       {modal.kind === "alerts" && <NotificationsModal onClose={close} />}
       {modal.kind === "scan" && <ScanGradesModal onClose={close} />}
       {modal.kind === "finals" && <FinalCalcModal courseId={modal.courseId} onClose={close} />}
+      {modal.kind === "gpa" && <GpaModal onClose={close} />}
+      {modal.kind === "schedule" && modal.courseId && <ClassInfoModal courseId={modal.courseId} onClose={close} />}
+      {modal.kind === "share" && <ShareClassModal courseId={modal.courseId} onClose={close} />}
+      {modal.kind === "join" && <JoinClassModal onClose={close} onJoined={(courseId) => navigate({ screen: "course", courseId })} />}
       {modal.kind === "settings" && <SettingsModal onClose={close} onAlerts={() => setModal({ kind: "alerts" })} />}
       {modal.kind === "course" && <CourseFormModal course={modal.course} onClose={close} />}
       {modal.kind === "assignment" && modalCourse && (
@@ -186,7 +205,7 @@ export function Dashboard() {
   );
 }
 
-function EmptyState({ items }: { items: MenuItem[] }) {
+function EmptyState({ items, quick }: { items: MenuItem[]; quick: ReactNode }) {
   return (
     <section className="rise pt-8 sm:pt-14">
       <h2 className="display text-[44px] leading-[1.05] sm:text-[68px]">
@@ -198,7 +217,9 @@ function EmptyState({ items }: { items: MenuItem[] }) {
         GradePace works out the average you need on what&apos;s left, and where your study hours
         should go.
       </p>
-      <div className="mt-7 grid max-w-2xl gap-2 sm:grid-cols-2">
+      {quick}
+      {quick && <p className="mt-7 text-[13px] font-medium text-ink-soft">Or bring it in from somewhere</p>}
+      <div className={cx("grid max-w-2xl gap-2 sm:grid-cols-2", quick ? "mt-2" : "mt-7")}>
         {items.map((item) => (
           <button
             key={item.label}

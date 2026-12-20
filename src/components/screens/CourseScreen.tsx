@@ -11,6 +11,7 @@ import { ClassGlowCard } from "../ClassGlowCard";
 import { GradeMoment } from "../GradeMoment";
 import { GradedList, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
 import { StudyPanel } from "../StudyTimer";
+import { ClassInfoSection } from "../ClassInfo";
 import { AnimatedNumber, Button, Collapse, IconButton, cx, formatPct } from "../ui";
 import type { TargetRequirements } from "@/lib/gradeEngine";
 import type { ScreenProps } from "./types";
@@ -147,6 +148,10 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         <div className="mt-8">
           <StudyPanel course={course} plannedHours={hours} />
         </div>
+
+        <ClassInfoSection course={course}
+          onEdit={() => p.openModal({ kind: "schedule", courseId: course.id })}
+          onShare={() => p.openModal({ kind: "share", courseId: course.id })} />
 
         <div className="mt-10 border-t border-line pt-5">
           <button

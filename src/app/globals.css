@@ -905,3 +905,8 @@ html.theme-vt::view-transition-new(root) {
   border: 1px solid var(--line);
   border-radius: 22px;
 }
+
+/* Settings → Larger text. Zoom scales px and rem sizes alike (the app uses both). */
+html[data-large-text] body {
+  zoom: 1.15;
+}

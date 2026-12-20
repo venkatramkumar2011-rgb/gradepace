@@ -1,10 +1,10 @@
 "use client";
 
 import { Lean } from "../Lean";
-import { BookOpen, CalendarClock, Check, Plus, Repeat } from "lucide-react";
+import { BookOpen, CalendarClock, Check, GraduationCap, ListChecks, Plus, Repeat, Timer } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  formatTime, isTimed, layoutDay, monthGrid, parseKey, toTime, type CalItem,
+  formatTime, isMovable, isTimed, layoutDay, monthGrid, parseKey, toTime, type CalItem,
 } from "@/lib/calendar";
 import { cx } from "../ui";
 import type { useCalendarDrag } from "./useCalendarDrag";
@@ -21,11 +21,19 @@ export function itemDetail(i: CalItem): string {
     const worth = i.weight !== null ? `, ${i.weight < 1 ? i.weight.toFixed(1) : Math.round(i.weight * 10) / 10}% of grade` : "";
     return `${i.done ? "Done" : "Due"} · ${i.courseName}${worth}`;
   }
+  if (i.kind === "step") return `${i.done ? "Done" : "Step"} · ${i.parentTitle}`;
+  if (i.kind === "prep") return i.daysLeft === 1 ? "Test tomorrow" : `Test in ${i.daysLeft} days`;
   const time = isTimed(i) ? `${formatTime(toTime(i.start))} – ${formatTime(toTime(i.end))}` : "All day";
-  return i.kind === "study" ? `Study · ${time}` : `${time}${i.repeating ? " · repeats" : ""}`;
+  if (i.kind === "class") return `Class · ${time}${i.room ? ` · Room ${i.room}` : ""}${i.dayType ? ` · ${i.dayType} day` : ""}`;
+  if (i.kind === "study") return `${i.prepFor ? `Prep for ${i.prepFor}` : "Study"} · ${time}`;
+  return `${time}${i.repeating ? " · repeats" : ""}`;
 }
 
-const label = (i: CalItem) => (i.kind === "study" ? `Study ${i.title}` : i.title);
+const label = (i: CalItem) =>
+  i.kind === "study" ? `Study ${i.title}` : i.kind === "prep" ? `${i.title} in ${i.daysLeft} ${i.daysLeft === 1 ? "day" : "days"}` : i.title;
+const isDone = (i: CalItem) => (i.kind === "due" || i.kind === "step") && i.done;
+/** Drag handlers for things that can move; nothing for class times and countdowns. */
+const handleFor = (drag: Drag, it: CalItem) => (isMovable(it) ? drag.handle(it, label(it)) : {});
 
 // ---------- month ----------
 
@@ -52,7 +60,8 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
       </div>
       <div className="grid grid-cols-7">
         {days.map((d, i) => {
-          const items = byDay.get(d) ?? [];
+          // Class times repeat every school day: they'd crowd the month out, so they show in week and day.
+          const items = (byDay.get(d) ?? []).filter((it) => it.kind !== "class");
           const inMonth = d.startsWith(month);
           const isToday = d === today;
           const isSel = d === selected;
@@ -93,7 +102,8 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
                   <button
                     key={`${it.kind}-${it.id}`}
                     type="button"
-                    {...drag.handle(it, label(it))}
+                    {...handleFor(drag, it)}
+                    aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       if (!drag.justDragged()) onOpen(it);
@@ -102,7 +112,7 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
                       "cal-tint flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[11.5px] font-medium leading-tight",
                       draggable,
                       !inMonth && "opacity-60",
-                      it.kind === "due" && it.done && "line-through opacity-60",
+                      isDone(it) && "line-through opacity-60",
                     )}
                     style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
                     title={`${it.title}: ${itemDetail(it)}`}
@@ -168,7 +178,8 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
             <li key={`${it.kind}-${it.id}`}>
               <button
                 type="button"
-                {...drag.handle(it, label(it))}
+                {...handleFor(drag, it)}
+                aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
                 onClick={() => !drag.justDragged() && onOpen(it)}
                 className={cx(
                   "cal-tint flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-[filter] hover:brightness-[0.97]",
@@ -178,8 +189,8 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
               >
                 <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: "var(--cal-bar)" }} />
                 <span className="min-w-0 flex-1">
-                  <span className={cx("block truncate text-[15px] font-semibold", it.kind === "due" && it.done && "line-through opacity-70")}>
-                    {it.kind === "study" ? `Study ${it.title}` : it.title}
+                  <span className={cx("block truncate text-[15px] font-semibold", isDone(it) && "line-through opacity-70")}>
+                    {label(it)}
                   </span>
                   <span className="block truncate text-[12.5px] opacity-80">{itemDetail(it)}</span>
                 </span>
@@ -197,6 +208,9 @@ function ItemIcon({ item }: { item: CalItem }) {
   const cls = "size-4 shrink-0 opacity-70";
   if (item.kind === "due") return item.done ? <Check className={cls} /> : <CalendarClock className={cls} />;
   if (item.kind === "study") return <BookOpen className={cls} />;
+  if (item.kind === "class") return <GraduationCap className={cls} />;
+  if (item.kind === "step") return item.done ? <Check className={cls} /> : <ListChecks className={cls} />;
+  if (item.kind === "prep") return <Timer className={cls} />;
   return item.repeating ? <Repeat className={cls} /> : null;
 }
 
@@ -287,17 +301,18 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
                       <button
                         key={`${it.kind}-${it.id}`}
                         type="button"
-                        {...drag.handle(it, label(it))}
+                        {...handleFor(drag, it)}
+                        aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
                         onClick={() => !drag.justDragged() && onOpen(it)}
                         title={`${it.title}: ${itemDetail(it)}`}
                         className={cx(
                           "cal-tint truncate rounded-md px-1.5 py-0.5 text-left text-[11.5px] font-medium",
                           draggable,
-                          it.kind === "due" && it.done && "line-through opacity-60",
+                          isDone(it) && "line-through opacity-60",
                         )}
                         style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
                       >
-                        {it.title}
+                        {label(it)}
                       </button>
                     ))}
                   </div>
@@ -325,10 +340,10 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
                   key={d}
                   data-drop-date={d}
                   data-drop-start={FIRST_HOUR * 60}
-                  data-drop-hour={hourPx}
+                  data-drop-hours={HOURS}
                   onClick={(e) => {
-                    const top = e.currentTarget.getBoundingClientRect().top;
-                    const m = FIRST_HOUR * 60 + ((e.clientY - top) / hourPx) * 60;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const m = FIRST_HOUR * 60 + ((e.clientY - rect.top) / (rect.height / HOURS)) * 60;
                     onPickSlot(d, Math.floor(m / 30) * 30);
                   }}
                   className="relative cursor-cell border-l border-line-soft"
@@ -344,7 +359,8 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
                       <button
                         key={`${it.kind}-${it.id}`}
                         type="button"
-                        {...drag.handle(it, label(it))}
+                        {...handleFor(drag, it)}
+                        aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!drag.justDragged()) onOpen(it);

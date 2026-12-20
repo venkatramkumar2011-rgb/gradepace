@@ -1,9 +1,11 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Check, ListChecks, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useStore } from "@/lib/store";
-import type { Assignment, AssignmentStatus, Course } from "@/lib/types";
+import { dateKey } from "@/lib/calendar";
+import { suggestSteps } from "@/lib/school";
+import { newId, useStore } from "@/lib/store";
+import type { Assignment, AssignmentStatus, AssignmentStep, Course } from "@/lib/types";
 import { Button, Field, Input, Modal, cx, inputClass } from "./ui";
 
 export function AssignmentFormModal({
@@ -23,6 +25,7 @@ export function AssignmentFormModal({
     assignment?.pointsEarned != null ? String(assignment.pointsEarned) : "",
   );
   const [possible, setPossible] = useState(String(assignment?.pointsPossible ?? 100));
+  const [steps, setSteps] = useState<AssignmentStep[]>(assignment?.steps ?? []);
 
   const possibleNum = Number(possible);
   const scoreNum = earned.trim() === "" ? null : Number(earned);
@@ -59,7 +62,9 @@ export function AssignmentFormModal({
       status,
       pointsPossible: possibleNum,
       pointsEarned: status === "completed" ? earnedPoints : null,
+      steps: steps.filter((st) => st.title.trim()).map((st) => ({ ...st, title: st.title.trim() })),
     };
+    if (!draft.steps.length) (draft as { steps?: AssignmentStep[] }).steps = undefined;
     if (assignment) updateAssignment(course.id, assignment.id, draft);
     else addAssignment(course.id, draft);
     onClose();
@@ -132,6 +137,14 @@ export function AssignmentFormModal({
             <Input value={possible} onChange={(e) => setPossible(e.target.value)} type="number" min={1} step="any" />
           </Field>
         </div>
+        {status === "upcoming" && (
+          <StepsEditor
+            steps={steps}
+            setSteps={setSteps}
+            dueDate={dueDate}
+            suggest={() => setSteps(suggestSteps({ ...(assignment ?? { id: "", categoryId, pointsEarned: null, pointsPossible: possibleNum, status }), title, dueDate: dueDate || null }, dateKey(new Date()), newId))}
+          />
+        )}
         {status === "completed" && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Segmented
@@ -178,5 +191,47 @@ function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** Break a big assignment into smaller steps, each with its own date on the calendar. */
+function StepsEditor({ steps, setSteps, dueDate, suggest }: {
+  steps: AssignmentStep[];
+  setSteps: (s: AssignmentStep[]) => void;
+  dueDate: string;
+  suggest: () => void;
+}) {
+  const edit = (id: string, patch: Partial<AssignmentStep>) => setSteps(steps.map((st) => (st.id === id ? { ...st, ...patch } : st)));
+  return (
+    <fieldset className="rounded-2xl border border-line p-3">
+      <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold"><ListChecks className="size-4" aria-hidden />Steps</legend>
+      {steps.length === 0 ? (
+        <p className="text-sm text-ink-soft">Big project or test? Split it into smaller steps with their own dates.</p>
+      ) : (
+        <ul className="space-y-2">
+          {steps.map((st, i) => (
+            <li key={st.id} className="flex items-center gap-2">
+              <button type="button" aria-pressed={st.done} aria-label={st.done ? `Mark step ${i + 1} not done` : `Mark step ${i + 1} done`}
+                onClick={() => edit(st.id, { done: !st.done })}
+                className={cx("press flex size-8 shrink-0 items-center justify-center rounded-full ring-1", st.done ? "bg-ok text-paper ring-ok" : "ring-line hover:bg-line-soft")}>
+                {st.done && <Check className="size-4" />}
+              </button>
+              <input className={cx(inputClass, "min-w-0 flex-1", st.done && "text-ink-soft line-through")} value={st.title} aria-label={`Step ${i + 1}`}
+                onChange={(e) => edit(st.id, { title: e.target.value })} />
+              <input type="date" className={cx(inputClass, "w-36 shrink-0")} value={st.date ?? ""} max={dueDate || undefined} aria-label={`Step ${i + 1} date`}
+                onChange={(e) => edit(st.id, { date: e.target.value || null })} />
+              <button type="button" aria-label={`Remove step ${i + 1}`} onClick={() => setSteps(steps.filter((x) => x.id !== st.id))}
+                className="press flex size-8 shrink-0 items-center justify-center rounded-full text-ink-faint hover:bg-line-soft hover:text-ink">
+                <Trash2 className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2 flex flex-wrap gap-1">
+        <Button size="sm" variant="ghost" onClick={() => setSteps([...steps, { id: newId(), title: "", date: null, done: false }])}><Plus className="size-3.5" /> Step</Button>
+        {steps.length === 0 && dueDate && <Button size="sm" variant="ghost" onClick={suggest}><Sparkles className="size-3.5" /> Suggest steps</Button>}
+      </div>
+    </fieldset>
   );
 }

@@ -4,7 +4,7 @@ import { Check, Copy, Download, Link2, Play, RefreshCw, Trash2 } from "lucide-re
 import { useEffect, useState, type CSSProperties } from "react";
 import { useAccount } from "@/lib/account";
 import {
-  EVENT_HUE, SWATCHES, courseHues, dateKey, defaultHue, formatTime, isTime, toIcs, toMinutes, toTime,
+  EVENT_HUE, SWATCHES, courseHues, dateKey, defaultHue, formatTime, isTime, parseIcsEvents, parseKey, toIcs, toMinutes, toTime,
 } from "@/lib/calendar";
 import { useStore } from "@/lib/store";
 import type { CalendarEvent, StudyBlock } from "@/lib/types";
@@ -497,3 +497,68 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
 }
 
 const feedUrl = (token: string) => `${window.location.origin}/api/calendar/feed/${token}`;
+
+/** Bring in a team, club or work schedule from another calendar (.ics). */
+export function ImportModal({ onClose }: { onClose: () => void }) {
+  const store = useStore();
+  const [found, setFound] = useState<Omit<CalendarEvent, "id">[] | null>(null);
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [added, setAdded] = useState<number | null>(null);
+  const read = async (file: File | undefined) => {
+    setError("");
+    if (!file) return;
+    if (file.size > 2_000_000) return setError("That file is too big for a schedule. Try exporting a shorter date range.");
+    const events = parseIcsEvents(await file.text());
+    if (!events.length) return setError("No events found in that file. It should be an .ics calendar file.");
+    setName(file.name);
+    setFound(events);
+  };
+  const repeating = found?.filter((e) => e.repeat).length ?? 0;
+  return (
+    <Modal
+      title="Import a schedule"
+      subtitle="Practice, games, shifts or club meetings, so study time gets planned around them."
+      onClose={onClose}
+      footer={
+        added !== null ? <Button variant="primary" onClick={onClose}>Done</Button>
+          : found ? <>
+            <Button variant="ghost" onClick={() => setFound(null)}>Back</Button>
+            <Button variant="primary" onClick={() => { found.forEach((e) => store.addEvent(e)); setAdded(found.length); }}>Add {found.length} {found.length === 1 ? "event" : "events"}</Button>
+          </> : undefined
+      }
+    >
+      {added !== null ? (
+        <p className="text-[15px]">Added {added} {added === 1 ? "event" : "events"} to your calendar. Repeating ones keep going on their own.</p>
+      ) : found ? (
+        <div className="space-y-3">
+          <p className="text-sm text-ink-soft">{name}: {found.length} {found.length === 1 ? "event" : "events"}{repeating ? `, ${repeating} repeating` : ""}</p>
+          <ul className="max-h-64 space-y-1 overflow-auto rounded-xl border border-line p-2">
+            {found.slice(0, 60).map((e, i) => (
+              <li key={i} className="flex justify-between gap-3 px-1.5 py-1 text-sm">
+                <span className="truncate font-medium">{e.title}</span>
+                <span className="shrink-0 tabular text-ink-soft">
+                  {parseKey(e.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  {e.start ? ` · ${formatTime(e.start)}` : ""}{e.repeat ? ` · ${e.repeat}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {found.length > 60 && <p className="text-xs text-ink-faint">And {found.length - 60} more.</p>}
+        </div>
+      ) : (
+        <div className="space-y-3 text-[15px]">
+          <p className="text-ink-soft">
+            Most team apps and calendars can export or share an <b className="text-ink">.ics</b> file (look for &ldquo;Export&rdquo;, &ldquo;Subscribe&rdquo; or &ldquo;Add to calendar&rdquo;). Download it, then pick it here.
+          </p>
+          <label className="press flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line text-sm font-medium hover:bg-line-soft">
+            <span>Choose an .ics file</span>
+            <span className="text-xs font-normal text-ink-faint">Stays on your device until you add it</span>
+            <input type="file" accept=".ics,text/calendar" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
+          </label>
+          {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+        </div>
+      )}
+    </Modal>
+  );
+}

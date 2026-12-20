@@ -86,7 +86,7 @@ export function GradeDial({
       </svg>
 
       {/* Course names along the ring. Zero-size pivots at the dial centre rotate; the label hangs off each. */}
-      <div role="tablist" aria-label="Courses" onKeyDown={onKey} className="absolute inset-0">
+      <div role="tablist" aria-label="Courses. Use the left and right arrow keys to switch." onKeyDown={onKey} className="absolute inset-0">
         {courses.map((c, i) => {
           const isSel = i === selected;
           return (
@@ -117,12 +117,18 @@ export function GradeDial({
         })}
       </div>
 
+      {/* What the dial shows, for screen readers (the drawing itself is hidden from them). */}
+      <p className="sr-only" aria-live="polite">
+        {courses[selected]?.name}: {current === null ? "no grades yet" : `currently ${Math.round(current * 10) / 10}%`}, goal {target}%.{" "}
+        {needed === null ? "Everything is graded." : `You need ${Math.round(needed * 10) / 10}% on what's left.`}
+      </p>
+
       {/* The answer, in the middle of the dial. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center text-center">
-        <span className={cx("font-semibold leading-none tracking-[-0.045em] text-ink", compact ? "text-[11cqw]" : "text-[13cqw] sm:text-[64px]")}>
+        <span aria-hidden className={cx("font-semibold leading-none tracking-[-0.045em] text-ink", compact ? "text-[11cqw]" : "text-[13cqw] sm:text-[64px]")}>
           {needed === null ? "Done" : <AnimatedNumber value={needed} suffix="%" />}
         </span>
-        <span className={cx("mt-1.5 text-ink-soft", compact ? "text-[11px]" : "text-[13px]")}>
+        <span aria-hidden className={cx("mt-1.5 text-ink-soft", compact ? "text-[11px]" : "text-[13px]")}>
           {needed === null ? "Everything is graded" : "needed on the rest"}
         </span>
       </div>

@@ -12,10 +12,15 @@
     "lint": "eslint",
     "test": "node --test src/lib/*.test.ts src/lib/push/*.test.ts src/lib/server/*.test.ts",
     "setup-notifications": "node scripts/setup-notifications.mjs",
-    "setup-secrets": "node scripts/setup-notifications.mjs"
+    "setup-secrets": "node scripts/setup-notifications.mjs",
+    "app:sync": "cap sync",
+    "app:ios": "cap open ios",
+    "app:android": "cap open android"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
     "@number-flow/react": "^0.6.2",
     "@tesseract.js-data/eng": "^1.0.0",
     "@upstash/redis": "^1.41.1",
@@ -30,6 +35,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -15,6 +15,10 @@ export type ModalState =
   | { kind: "scan" }
   | { kind: "settings" }
   | { kind: "finals"; courseId?: string }
+  | { kind: "gpa" }
+  | { kind: "share"; courseId: string }
+  | { kind: "join" }
+  | { kind: "schedule"; courseId?: string }
   | { kind: "course"; course: Course | null }
   | { kind: "assignment"; courseId: string; assignment: Assignment | null };
 

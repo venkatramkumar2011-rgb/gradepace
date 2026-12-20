@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertCircle, ArrowUpRight, GraduationCap, PenLine, Play, Square } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowUpRight, GraduationCap, PenLine, Play, Square } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { dueAcrossCourses, pastDue, todaysBlocks, weekRecap } from "@/lib/insights";
+import { checkMinimum, cumulativeGpa, currentClasses, gpaOf } from "@/lib/school";
 import { play } from "@/lib/sounds";
 import { useStore } from "@/lib/store";
 import { studiedMinutesThisWeek } from "@/lib/study";
@@ -10,6 +11,7 @@ import { Confetti } from "./Confetti";
 import { Lean } from "./Lean";
 import type { ScreenProps } from "./screens/types";
 import { AnimatedDuration, AnimatedNumber, cx } from "./ui";
+import { haptic } from "@/lib/haptics";
 
 /** Work whose due date passed with no grade logged: the first thing on Home when there is any. */
 export function PastDue(p: ScreenProps) {
@@ -165,7 +167,7 @@ function Cleared({ weekKey, count }: { weekKey: string; count: number }) {
     if (!burst) return;
     localStorage.setItem(CELEBRATED, weekKey);
     play("celebrate");
-    navigator.vibrate?.([20, 40, 20]);
+    haptic("success");
   }, [burst, weekKey]);
   return (
     <section className="rise cleared-card mt-6 px-5 py-4" aria-live="polite">
@@ -175,5 +177,32 @@ function Cleared({ weekKey, count }: { weekKey: string; count: number }) {
         {count === 1 ? "The one thing due this week is done." : `All ${count} things due this week are done.`} That&apos;s the whole list.
       </p>
     </section>
+  );
+}
+
+/** GPA on Home: unweighted big, weighted under it, and a flag when a GPA minimum is close. Opens the GPA sheet. */
+export function GpaTile({ onOpen, fallback }: { onOpen: () => void; fallback: number | null }) {
+  const { state } = useStore();
+  const settings = state.settings ?? {};
+  const current = currentClasses(state.courses);
+  const term = gpaOf(current, settings);
+  const total = state.terms?.length ? cumulativeGpa(state.terms, current, settings) : null;
+  const check = checkMinimum(total ?? term, settings);
+  const weighted = term && Math.abs(term.weighted - term.unweighted) > 0.005 ? term.weighted : null;
+  return (
+    <button type="button" onClick={onOpen} aria-label="Open GPA details"
+      className="press flex flex-col items-start surface px-4 py-4 text-left sm:px-5">
+      <span className="text-[13px] text-ink-soft">GPA</span>
+      <AnimatedNumber value={term?.unweighted ?? fallback} decimals={2} className="mt-1 block text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
+      {weighted !== null && (
+        <span className="mt-1 text-xs text-ink-faint"><AnimatedNumber value={weighted} decimals={2} /> weighted</span>
+      )}
+      {check && check.state !== "safe" && (
+        <span className={cx("mt-1.5 inline-flex items-center gap-1 text-xs font-medium", check.state === "below" ? "text-bad" : "text-warn")}>
+          <AlertTriangle className="size-3.5" aria-hidden />
+          {check.state === "below" ? "Under your minimum" : "Near your minimum"}
+        </span>
+      )}
+    </button>
   );
 }

@@ -2,7 +2,7 @@
 
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 
-import { X } from "lucide-react";
+import { CircleCheck, CircleX, TriangleAlert, X } from "lucide-react";
 import {
   useEffect, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
@@ -10,8 +10,13 @@ import {
 import type { CourseStatus } from "@/lib/gradeEngine";
 import { useSheetDrag } from "@/lib/useSheetDrag";
 
-export const cx = (...parts: (string | false | null | undefined)[]) =>
-  parts.filter(Boolean).join(" ");
+export const cx = (...parts: (string | false | null | undefined)[]) => {
+  const out = parts.filter(Boolean).join(" ");
+  // A width passed after a base class (e.g. cx(inputClass, "w-32")) replaces its w-full;
+  // otherwise CSS order, not class order, would pick the winner.
+  const i = out.indexOf("w-full");
+  return i >= 0 && /(^|\s)w-(?!full\b)\S+/.test(out.slice(i + 6)) ? out.replace(/(^|\s)w-full(?=\s|$)/, "") : out;
+};
 
 export function formatPct(value: number | null, decimals = 1): string {
   return value === null ? "—" : `${value.toFixed(decimals)}%`;
@@ -92,10 +97,11 @@ export function AnimatedDuration({ minutes, className }: { minutes: number; clas
   );
 }
 
-const STATUS_META: Record<CourseStatus, { label: string; chip: string; dot: string }> = {
-  ON_TRACK: { label: "On track", chip: "bg-ok-soft text-ok", dot: "bg-ok" },
-  STRETCH: { label: "Tight", chip: "bg-warn-soft text-warn", dot: "bg-warn" },
-  IMPOSSIBLE: { label: "Out of reach", chip: "bg-bad-soft text-bad", dot: "bg-bad" },
+// Each status has its own icon as well as its color, so it reads without seeing color.
+const STATUS_META: Record<CourseStatus, { label: string; chip: string; dot: string; Icon: typeof CircleCheck }> = {
+  ON_TRACK: { label: "On track", chip: "bg-ok-soft text-ok", dot: "bg-ok", Icon: CircleCheck },
+  STRETCH: { label: "Tight", chip: "bg-warn-soft text-warn", dot: "bg-warn", Icon: TriangleAlert },
+  IMPOSSIBLE: { label: "Out of reach", chip: "bg-bad-soft text-bad", dot: "bg-bad", Icon: CircleX },
 };
 
 export function StatusBadge({ status }: { status: CourseStatus }) {
@@ -103,10 +109,11 @@ export function StatusBadge({ status }: { status: CourseStatus }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
         m.chip,
       )}
     >
+      <m.Icon className="size-3 shrink-0" aria-hidden strokeWidth={2.4} />
       {m.label}
     </span>
   );

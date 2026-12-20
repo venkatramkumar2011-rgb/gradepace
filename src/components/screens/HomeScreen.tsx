@@ -1,6 +1,6 @@
 "use client";
 
-import { FinalsShortcut, PastDue, TodayPlan, WeekCleared } from "../HomeToday";
+import { FinalsShortcut, GpaTile, PastDue, TodayPlan, WeekCleared } from "../HomeToday";
 import { Lean } from "../Lean";
 import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 import { useState, type CSSProperties } from "react";
@@ -65,12 +65,7 @@ export function HomeScreen(p: ScreenProps) {
       <TodayPlan {...p} />
 
       <section className="rise mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-3" style={{ "--i": 1 } as CSSProperties}>
-        <div className="flex items-start surface px-4 py-4 sm:px-5">
-          <div>
-            <div className="text-[13px] text-ink-soft">GPA</div>
-            <AnimatedNumber value={summary.gpa} decimals={2} className="mt-1 block text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
-          </div>
-        </div>
+        <GpaTile onOpen={() => p.openModal({ kind: "gpa" })} fallback={summary.gpa} />
         <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} onOpen={() => p.navigate({ screen: "week" })} />
       </section>
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  lateNights, parseIcsEvents, planTestPrep, planWindow,
   addDays, addMonths, courseHues, dateKey, defaultHue, isDateKey, itemsByDay, layoutDay, monthGrid,
   occursOn, planStudyBlocks, sanitizeCalendar, toIcs, toMinutes, toTime, weekStart, type CalItem,
 } from "./calendar.ts";
@@ -69,7 +70,8 @@ test("what's on each day, all-day first then by time", () => {
   assert.equal(due.kind === "due" && due.weight, 50);
   assert.equal(due.hue, defaultHue(0));
   assert.equal(thu.find((i) => i.kind === "study")!.hue, 300, "a class's own color");
-  assert.equal(days.size, 1, "practice is on Thursdays only; the quiz has no date");
+  assert.equal(days.size, 2, "practice is on Thursdays only; the quiz has no date; the test's countdown is the day before");
+  assert.deepEqual(days.get("2026-12-16")!.map((i) => `${i.kind}:${i.title}`), ["prep:Unit Test"]);
   assert.equal(courseHues(state.courses).get("b"), 300);
 });
 
@@ -151,4 +153,68 @@ test("cleans saved calendar data", () => {
   ]);
   assert.deepEqual(out.studyBlocks?.map((b) => b.id), ["s"]);
   assert.deepEqual(sanitizeCalendar({}, new Set()), {});
+});
+
+test("class meetings, steps and test prep on the calendar", () => {
+  const c = course("a", {
+    categories: [{ id: "a-c", name: "Writing", weight: 100, dropLowest: 0 }],
+    meetings: [{ id: "m", days: [1, 3], start: "09:00", end: "09:50", room: "12" }],
+    assignments: [
+      { id: "e", categoryId: "a-c", title: "Essay", dueDate: "2026-12-18", pointsEarned: null, pointsPossible: 50, status: "upcoming",
+        steps: [{ id: "s1", title: "Outline", date: "2026-12-15", done: true }] },
+    ],
+  });
+  const days = itemsByDay({ courses: [c] }, "2026-12-14", "2026-12-20", new Date(2026, 11, 14));
+  assert.deepEqual(days.get("2026-12-14")!.map((i) => `${i.kind}:${i.title}`), ["class:Class a"]);
+  assert.deepEqual(days.get("2026-12-15")!.map((i) => `${i.kind}:${i.title}`), ["step:Outline"]);
+  assert.equal(days.get("2026-12-16")!.length, 1, "Wednesday class");
+  assert.equal(days.get("2026-12-17"), undefined, "an essay isn't a test: no countdown");
+});
+
+test("test prep: sessions on the three days before, shorter early, around class", () => {
+  const c = course("a", {
+    categories: [{ id: "a-c", name: "Tests", weight: 100, dropLowest: 0 }],
+    assignments: [{ id: "t", categoryId: "a-c", title: "Midterm", dueDate: "2026-12-18", pointsEarned: null, pointsPossible: 100, status: "upcoming" }],
+  });
+  const now = new Date(2026, 11, 14, 8, 0);
+  const busy = itemsByDay({ courses: [c], events: [{ id: "p", title: "Practice", date: "2026-12-15", start: "16:00", end: "18:00" }] }, "2026-12-14", "2026-12-20", now);
+  const blocks = planTestPrep({ courses: [c], now, busy, existing: [] });
+  assert.deepEqual(blocks.map((b) => b.date), ["2026-12-15", "2026-12-16", "2026-12-17"]);
+  assert.ok(blocks.every((b) => b.prepFor === "t"));
+  assert.equal(blocks[0].start, "18:15", "after practice and a gap");
+  assert.equal(blocks.at(-1)!.minutes, 45);
+  const again = planTestPrep({ courses: [c], now, busy, existing: blocks.map((b, i) => ({ ...b, id: String(i) })) });
+  assert.equal(again.length, 0, "not planned twice");
+});
+
+test("bedtime caps planning on school nights and flags late study", () => {
+  assert.deepEqual(planWindow("2026-12-15", { start: 960, end: 1290 }, "22:00"), { start: 960, end: 1290 });
+  assert.deepEqual(planWindow("2026-12-15", { start: 960, end: 1290 }, "21:00"), { start: 960, end: 1230 });
+  assert.deepEqual(planWindow("2026-12-18", { start: 960, end: 1290 }, "21:00"), { start: 960, end: 1290 }, "Friday night");
+  const byDay = itemsByDay({ courses: [course("a")], studyBlocks: [{ id: "s", courseId: "a", date: "2026-12-15", start: "21:30", minutes: 60 }] }, "2026-12-14", "2026-12-20", new Date(2026, 11, 14));
+  assert.equal(lateNights(byDay, "22:00").length, 1);
+  assert.equal(lateNights(byDay, "23:00").length, 0);
+});
+
+test("importing an .ics schedule", () => {
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "SUMMARY:Soccer practice",
+    "DTSTART:20261214T160000",
+    "DTEND:20261214T173000",
+    "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270301T000000Z",
+    "LOCATION:Field 2",
+    "END:VEVENT",
+    "BEGIN:VEVENT",
+    "SUMMARY:Tournament\\, away",
+    "DTSTART;VALUE=DATE:20261219",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  const evs = parseIcsEvents(ics);
+  assert.equal(evs.length, 3);
+  assert.deepEqual(evs[0], { title: "Soccer practice", date: "2026-12-14", start: "16:00", end: "17:30", notes: "Field 2", repeat: "weekly", until: "2027-03-01" });
+  assert.equal(evs[1].date, "2026-12-16");
+  assert.deepEqual(evs[2], { title: "Tournament, away", date: "2026-12-19" });
 });

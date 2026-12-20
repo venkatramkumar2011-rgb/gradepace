@@ -15,6 +15,8 @@ const CACHE = "gradepace:cache:state";
 interface Cached {
   state: AppState;
   updatedAt: string | null;
+  /** Edits made here that the server doesn't have yet (offline, or the tab closed mid-save). */
+  dirty?: boolean;
 }
 
 function readCache(): Cached | null {
@@ -51,7 +53,7 @@ export function createServerAdapter(onSignedOut: () => void): StorageAdapter {
       const data = (await res.json().catch(() => ({}))) as { updatedAt?: string; state?: AppState; conflict?: boolean };
       if (res.ok && data.updatedAt) {
         base = data.updatedAt;
-        writeCache({ state, updatedAt: base });
+        writeCache(pending ? { state: pending, updatedAt: base, dirty: true } : { state, updatedAt: base });
       } else if (res.status === 409 && data.state) {
         // Another device saved first: take its copy.
         base = data.updatedAt ?? null;
@@ -64,7 +66,7 @@ export function createServerAdapter(onSignedOut: () => void): StorageAdapter {
       }
     } catch {
       pending ??= state;
-      writeCache({ state, updatedAt: base }); // keep offline edits in this browser
+      writeCache({ state: pending, updatedAt: base, dirty: true }); // keep offline edits in this browser
     } finally {
       inFlight = false;
       if (pending) schedule(2000);
@@ -95,6 +97,13 @@ export function createServerAdapter(onSignedOut: () => void): StorageAdapter {
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as { state: AppState | null; updatedAt: string | null };
         base = data.updatedAt;
+        // Edits made offline here, on top of the copy the server still has: keep them and send them.
+        const cached = readCache();
+        if (cached?.dirty && cached.updatedAt === data.updatedAt) {
+          pending = cached.state;
+          schedule(300);
+          return cached.state;
+        }
         if (data.state) writeCache({ state: data.state, updatedAt: base });
         return data.state;
       } catch {
@@ -105,6 +114,7 @@ export function createServerAdapter(onSignedOut: () => void): StorageAdapter {
     },
     async save(state) {
       pending = state;
+      writeCache({ state, updatedAt: base, dirty: true });
       schedule();
     },
     async clear() {

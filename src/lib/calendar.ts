@@ -5,7 +5,8 @@
  * Pure: no React, no browser APIs.
  */
 import { calculateUpcomingWeights } from "./gradeEngine.ts";
-import type { AppState, CalendarEvent, Course, StudyBlock } from "./types.ts";
+import { isAssessment, meetsOn } from "./school.ts";
+import type { AppState, CalendarEvent, Course, Settings, StudyBlock } from "./types.ts";
 
 // ---------- dates ----------
 
@@ -129,19 +130,59 @@ export type CalItem =
       start: number;
       end: number;
       hue: number;
+      /** Test prep: the test it gets ready for. */
+      prepFor?: string;
+    }
+  | {
+      /** A class meeting (from the class's schedule). Not draggable. */
+      kind: "class";
+      id: string;
+      courseId: string;
+      title: string;
+      date: string;
+      start: number;
+      end: number;
+      hue: number;
+      room?: string;
+      dayType?: "A" | "B";
+    }
+  | {
+      /** A step inside a bigger assignment, on its mini due date. */
+      kind: "step";
+      id: string;
+      courseId: string;
+      assignmentId: string;
+      title: string;
+      parentTitle: string;
+      date: string;
+      hue: number;
+      done: boolean;
+    }
+  | {
+      /** The countdown to a test, on each of the three days before it. */
+      kind: "prep";
+      id: string;
+      courseId: string;
+      assignmentId: string;
+      title: string;
+      date: string;
+      hue: number;
+      daysLeft: number;
     };
 
-export type TimedItem = CalItem & { start: number; end: number };
+export type TimedItem = Extract<CalItem, { kind: "study" | "class" | "event" }> & { start: number; end: number };
 export const isTimed = (i: CalItem): i is TimedItem =>
-  i.kind === "study" || (i.kind === "event" && i.start !== null);
+  i.kind === "study" || i.kind === "class" || (i.kind === "event" && i.start !== null);
+/** Things you can drag to another day or time. */
+export const isMovable = (i: CalItem) => i.kind !== "class" && i.kind !== "prep";
 
-const startOf = (i: CalItem) => (i.kind === "due" ? -1 : (i.start ?? -1));
+const startOf = (i: CalItem) => (isTimed(i) ? i.start : -1);
 
 /**
  * Everything on the calendar from `from` to `to` (inclusive), by day: all-day
  * things first (assignments due, all-day events), then by start time.
  */
-export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBlocks">, from: string, to: string, now: Date): Map<string, CalItem[]> {
+export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBlocks"> & Partial<Pick<AppState, "settings">>, from: string, to: string, now: Date): Map<string, CalItem[]> {
   const out = new Map<string, CalItem[]>();
   const add = (i: CalItem) => {
     if (i.date < from || i.date > to) return;
@@ -152,9 +193,34 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
   const hues = courseHues(state.courses);
   const names = new Map(state.courses.map((c) => [c.id, c.name]));
 
+  const settings: Partial<Settings> = state.settings ?? {};
+  const today = dateKey(now);
   for (const c of state.courses) {
     const weights = new Map(calculateUpcomingWeights(c, now).map((u) => [u.assignment.id, u.weight]));
+    const hue = hues.get(c.id)!;
+    for (const m of c.meetings ?? []) {
+      for (let k = from; k <= to; k = addDays(k, 1)) {
+        if (!meetsOn(m, k, settings)) continue;
+        add({
+          kind: "class", id: `${m.id}@${k}`, courseId: c.id, title: c.name, date: k, hue,
+          start: toMinutes(m.start), end: toMinutes(m.end),
+          ...(m.room ?? c.teacher?.room ? { room: m.room ?? c.teacher?.room } : {}),
+          ...(m.dayType ? { dayType: m.dayType } : {}),
+        });
+      }
+    }
     for (const a of c.assignments) {
+      for (const st of a.steps ?? []) {
+        if (!st.date) continue;
+        add({ kind: "step", id: st.id, courseId: c.id, assignmentId: a.id, title: st.title, parentTitle: a.title, date: st.date, hue, done: st.done });
+      }
+      if (a.dueDate && a.status !== "completed" && a.dueDate > today && isAssessment(c, a)) {
+        for (let back = 1; back <= 3; back++) {
+          const k = addDays(a.dueDate, -back);
+          if (k < today) break;
+          add({ kind: "prep", id: `${a.id}-${back}`, courseId: c.id, assignmentId: a.id, title: a.title, date: k, hue, daysLeft: back });
+        }
+      }
       if (!a.dueDate) continue;
       add({
         kind: "due",
@@ -193,9 +259,11 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
     }
   }
 
+  const titles = new Map(state.courses.flatMap((c) => c.assignments.map((a) => [a.id, a.title] as const)));
   for (const b of state.studyBlocks ?? []) {
     if (!names.has(b.courseId)) continue;
     const start = toMinutes(b.start);
+    const prep = b.prepFor ? titles.get(b.prepFor) : undefined;
     add({
       kind: "study",
       id: b.id,
@@ -205,6 +273,7 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
       start,
       end: start + b.minutes,
       hue: hues.get(b.courseId)!,
+      ...(prep ? { prepFor: prep } : {}),
     });
   }
 
@@ -250,6 +319,8 @@ export interface PlanInput {
   busy: Map<string, CalItem[]>;
   /** The part of each day to plan in, minutes after midnight. */
   window?: { start: number; end: number };
+  /** "HH:MM": nothing is planned past half an hour before it on school nights. */
+  bedtime?: string;
 }
 
 const SLOT = 15;
@@ -263,7 +334,7 @@ const GAP = 15;
  * window, around your own events and study already planned. The class with
  * the most left goes first, and a class isn't put back to back with itself.
  */
-export function planStudyBlocks({ remaining, now, busy, window = { start: 16 * 60, end: 21 * 60 + 30 } }: PlanInput): Omit<StudyBlock, "id">[] {
+export function planStudyBlocks({ remaining, now, busy, window = { start: 16 * 60, end: 21 * 60 + 30 }, bedtime }: PlanInput): Omit<StudyBlock, "id">[] {
   const today = dateKey(now);
   const sunday = addDays(weekStart(today), 6);
   const days: string[] = [];
@@ -277,23 +348,8 @@ export function planStudyBlocks({ remaining, now, busy, window = { start: 16 * 6
     if (total <= 0) return;
     let budget = Math.ceil(total / (days.length - i) / SLOT) * SLOT;
 
-    // Free stretches in the window, around timed things already there.
-    let from = window.start;
-    if (day === today) {
-      const soon = now.getHours() * 60 + now.getMinutes() + 30;
-      from = Math.max(from, Math.ceil(soon / SLOT) * SLOT);
-    }
-    const taken = (busy.get(day) ?? [])
-      .filter(isTimed)
-      .map((t) => ({ start: t.start - GAP, end: t.end + GAP }))
-      .sort((a, b) => a.start - b.start);
-    const free: { start: number; end: number }[] = [];
-    let cursor = from;
-    for (const t of taken) {
-      if (t.start > cursor) free.push({ start: cursor, end: Math.min(t.start, window.end) });
-      cursor = Math.max(cursor, t.end);
-    }
-    if (cursor < window.end) free.push({ start: cursor, end: window.end });
+    // Free stretches in the window (ending before bedtime), around timed things already there.
+    const free = freeStretches(day, busy, planWindow(day, window, bedtime), now);
 
     let last: string | null = null;
     for (const gap of free) {
@@ -315,6 +371,160 @@ export function planStudyBlocks({ remaining, now, busy, window = { start: 16 * 6
     }
   });
   return out;
+}
+
+// ---------- test prep and bedtime ----------
+
+/** Free stretches of a day inside a window, around timed things already there. */
+export function freeStretches(day: string, busy: Map<string, CalItem[]>, window: { start: number; end: number }, now: Date): { start: number; end: number }[] {
+  let from = window.start;
+  if (day === dateKey(now)) {
+    const soon = now.getHours() * 60 + now.getMinutes() + 30;
+    from = Math.max(from, Math.ceil(soon / SLOT) * SLOT);
+  }
+  const taken = (busy.get(day) ?? [])
+    .filter(isTimed)
+    .map((t) => ({ start: t.start - GAP, end: t.end + GAP }))
+    .sort((a, b) => a.start - b.start);
+  const free: { start: number; end: number }[] = [];
+  let cursor = from;
+  for (const t of taken) {
+    if (t.start > cursor) free.push({ start: cursor, end: Math.min(t.start, window.end) });
+    cursor = Math.max(cursor, t.end);
+  }
+  if (cursor < window.end) free.push({ start: cursor, end: window.end });
+  return free.filter((f) => f.end - f.start >= MIN_BLOCK);
+}
+
+/**
+ * The evening window for planning, ending half an hour before bedtime on
+ * school nights (Sunday to Thursday). A bedtime after midnight doesn't cap it.
+ */
+export function planWindow(day: string, window: { start: number; end: number }, bedtime?: string): { start: number; end: number } {
+  if (!bedtime || !isTime(bedtime)) return window;
+  const bed = toMinutes(bedtime);
+  const schoolNight = parseKey(day).getDay() <= 4;
+  if (!schoolNight || bed < 18 * 60) return window;
+  return { start: window.start, end: Math.max(window.start, Math.min(window.end, bed - 30)) };
+}
+
+export interface PrepInput {
+  courses: Course[];
+  now: Date;
+  busy: Map<string, CalItem[]>;
+  window?: { start: number; end: number };
+  bedtime?: string;
+  /** Study blocks already planned (a day with one for the class is skipped). */
+  existing: StudyBlock[];
+}
+
+/**
+ * Test prep: a short session on each of the three days before every test or
+ * quiz in the next two weeks, instead of one cram the night before. Longer
+ * (45 minutes) the night before and for tests worth 10% or more.
+ */
+export function planTestPrep({ courses, now, busy, window = { start: 16 * 60, end: 21 * 60 + 30 }, bedtime, existing }: PrepInput): Omit<StudyBlock, "id">[] {
+  const today = dateKey(now);
+  const out: Omit<StudyBlock, "id">[] = [];
+  const has = new Set(existing.filter((b) => b.prepFor).map((b) => `${b.prepFor}@${b.date}`));
+  const taken = new Map<string, { start: number; end: number }[]>();
+  for (const c of courses) {
+    const weights = new Map(calculateUpcomingWeights(c, now).map((u) => [u.assignment.id, u.weight]));
+    for (const a of c.assignments) {
+      if (!a.dueDate || a.status === "completed" || a.dueDate <= today || daysBetween(today, a.dueDate) > 14 || !isAssessment(c, a)) continue;
+      for (let back = 3; back >= 1; back--) {
+        const day = addDays(a.dueDate, -back);
+        if (day < today || has.has(`${a.id}@${day}`)) continue;
+        const minutes = back === 1 || (weights.get(a.id) ?? 0) >= 10 ? 45 : 30;
+        const extra = (taken.get(day) ?? []).map((t) => ({ kind: "study", start: t.start, end: t.end }) as CalItem);
+        const dayBusy = new Map(busy);
+        dayBusy.set(day, [...(busy.get(day) ?? []), ...extra]);
+        const slot = freeStretches(day, dayBusy, planWindow(day, window, bedtime), now).find((f) => f.end - f.start >= minutes);
+        if (!slot) continue;
+        out.push({ courseId: c.id, date: day, start: toTime(slot.start), minutes, prepFor: a.id });
+        taken.set(day, [...(taken.get(day) ?? []), { start: slot.start, end: slot.start + minutes }]);
+      }
+    }
+  }
+  return out;
+}
+
+/** Study and events that run past bedtime on school nights, by day. */
+export function lateNights(byDay: Map<string, CalItem[]>, bedtime?: string): { date: string; item: TimedItem }[] {
+  if (!bedtime || !isTime(bedtime)) return [];
+  const bed = toMinutes(bedtime);
+  if (bed < 18 * 60) return [];
+  const out: { date: string; item: TimedItem }[] = [];
+  for (const [date, items] of byDay) {
+    if (parseKey(date).getDay() > 4) continue;
+    for (const it of items) if (isTimed(it) && it.kind === "study" && it.end > bed) out.push({ date, item: it });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ---------- importing a schedule (.ics) ----------
+
+const ICS_DAYS: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+
+/** A date or date-time from an .ics file, in local time. */
+function icsWhen(value: string, params: string): { date: string; minutes: number | null } | null {
+  const m = value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
+  if (!m) return null;
+  if (!m[4] || /VALUE=DATE(?!-)/.test(params)) return { date: `${m[1]}-${m[2]}-${m[3]}`, minutes: null };
+  if (m[7]) {
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+    return { date: dateKey(d), minutes: d.getHours() * 60 + d.getMinutes() };
+  }
+  return { date: `${m[1]}-${m[2]}-${m[3]}`, minutes: +m[4] * 60 + +m[5] };
+}
+
+/**
+ * Events from an .ics file (a team, club or work schedule exported from
+ * another calendar). Weekly and daily repeats are kept; a weekly repeat on
+ * several days becomes one repeating event per day. At most 300 events.
+ */
+export function parseIcsEvents(text: string): Omit<CalendarEvent, "id">[] {
+  const lines = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  const out: Omit<CalendarEvent, "id">[] = [];
+  let cur: Record<string, { params: string; value: string }> | null = null;
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") cur = {};
+    else if (line === "END:VEVENT" && cur) {
+      const ev = cur;
+      cur = null;
+      const start = ev.DTSTART && icsWhen(ev.DTSTART.value, ev.DTSTART.params);
+      if (!start) continue;
+      const end = ev.DTEND && icsWhen(ev.DTEND.value, ev.DTEND.params);
+      const title = (ev.SUMMARY?.value ?? "").replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ").trim().slice(0, 120) || "Event";
+      const notes = (ev.LOCATION?.value ?? "").replace(/\\([,;\\])/g, "$1").trim().slice(0, 200);
+      const times = start.minutes !== null && end && end.minutes !== null && end.date === start.date && end.minutes > start.minutes
+        ? { start: toTime(start.minutes), end: toTime(end.minutes) }
+        : start.minutes !== null ? { start: toTime(start.minutes), end: toTime(Math.min(23 * 60 + 59, start.minutes + 60)) } : {};
+      const base = { title, date: start.date, ...times, ...(notes ? { notes } : {}) };
+      const rule = Object.fromEntries((ev.RRULE?.value ?? "").split(";").filter(Boolean).map((kv) => kv.split("=") as [string, string]));
+      const until = rule.UNTIL ? icsWhen(rule.UNTIL.slice(0, 8), "VALUE=DATE")?.date : undefined;
+      if (rule.FREQ === "DAILY") out.push({ ...base, repeat: "daily", ...(until ? { until } : {}) });
+      else if (rule.FREQ === "WEEKLY") {
+        const days = (rule.BYDAY ?? "").split(",").map((d) => ICS_DAYS[d.slice(-2)]).filter((d) => d !== undefined);
+        const count = Number(rule.COUNT) || 0;
+        const lastByCount = count ? addDays(start.date, Math.ceil(count / Math.max(1, days.length)) * 7 - 1) : undefined;
+        const last = until ?? lastByCount;
+        const startDay = parseKey(start.date).getDay();
+        for (const d of days.length ? days : [startDay]) {
+          const first = addDays(start.date, (d - startDay + 7) % 7);
+          if (last && first > last) continue;
+          out.push({ ...base, date: first, repeat: "weekly", ...(last ? { until: last } : {}) });
+        }
+      } else out.push(base);
+      if (out.length >= 300) break;
+    } else if (cur) {
+      const i = line.indexOf(":");
+      if (i < 0) continue;
+      const [name, ...params] = line.slice(0, i).split(";");
+      cur[name.toUpperCase()] = { params: params.join(";").toUpperCase(), value: line.slice(i + 1) };
+    }
+  }
+  return out.slice(0, 300);
 }
 
 // ---------- .ics for Google and Apple Calendar ----------
@@ -452,6 +662,7 @@ export function sanitizeCalendar(data: Record<string, unknown>, courseIds: Set<s
       date: b.date as string,
       start: b.start as string,
       minutes: Math.min(8 * 60, Math.round(b.minutes as number)),
+      ...(str(b.prepFor, 80) ? { prepFor: str(b.prepFor, 80) } : {}),
     }));
   return { ...(events.length ? { events } : {}), ...(studyBlocks.length ? { studyBlocks } : {}) };
 }

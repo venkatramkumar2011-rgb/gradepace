@@ -27,6 +27,52 @@ export interface Assignment {
   status: AssignmentStatus;
   /** Id of this assignment in the system it was imported from (e.g. Canvas). */
   externalId?: string;
+  /** Smaller pieces with their own mini due dates (essay: outline, draft, edit). */
+  steps?: AssignmentStep[];
+}
+
+export interface AssignmentStep {
+  id: string;
+  title: string;
+  /** `YYYY-MM-DD`, or null. */
+  date: string | null;
+  done: boolean;
+}
+
+/** How a class counts toward a weighted GPA. */
+export type CourseLevel = "regular" | "honors" | "ap" | "ib" | "de";
+
+export interface Teacher {
+  name?: string;
+  email?: string;
+  room?: string;
+  officeHours?: string;
+}
+
+export interface ClassLink {
+  id: string;
+  label: string;
+  url: string;
+}
+
+/** When a class meets: on these weekdays, or on A or B days of a rotating schedule. */
+export interface ClassMeeting {
+  id: string;
+  /** 0 = Sunday … 6 = Saturday. */
+  days: number[];
+  /** On a rotating schedule, only on this kind of day. */
+  dayType?: "A" | "B";
+  /** "HH:MM", 24-hour. */
+  start: string;
+  end: string;
+  room?: string;
+}
+
+/** A finished semester or term, kept for cumulative GPA. */
+export interface PastTerm {
+  id: string;
+  name: string;
+  classes: { name: string; percent: number; level?: CourseLevel }[];
 }
 
 /** Where a course was imported from, so it can be re-synced. */
@@ -51,6 +97,11 @@ export interface Course {
   source?: CourseSource;
   /** The class's color on the calendar, as a hue 0–359. Left out: picked from its place in the list. */
   hue?: number;
+  level?: CourseLevel;
+  teacher?: Teacher;
+  links?: ClassLink[];
+  notes?: string;
+  meetings?: ClassMeeting[];
 }
 
 /** Something of your own on the calendar: practice, work, plans. */
@@ -83,6 +134,8 @@ export interface StudyBlock {
   /** "HH:MM", 24-hour. */
   start: string;
   minutes: number;
+  /** Test prep: the assignment (a test or quiz) this block gets ready for. */
+  prepFor?: string;
 }
 
 /** One stretch of studying for a class, from the timer or added by hand. */
@@ -107,6 +160,21 @@ export interface Settings {
   gradeEntry: "own" | "canvas";
   /** Phone reminder the evening before something is due (needs alerts on). */
   dueReminders: boolean;
+  /** GPA points added for honors classes, and for AP, IB and dual enrollment. */
+  honorsBoost?: number;
+  advancedBoost?: number;
+  /** A GPA to stay above (a scholarship or program minimum), and which GPA it means. */
+  gpaMinimum?: number;
+  gpaMinimumWeighted?: boolean;
+  /** Rotating schedule: a date that was an A day, and school days off (holidays) that don't count. */
+  rotationAnchor?: string;
+  offDays?: string[];
+  /** "HH:MM". Study isn't planned past half an hour before it on school nights. */
+  bedtime?: string;
+  /** Bigger text across the app. */
+  largeText?: boolean;
+  /** Vibration on a phone for big moments. On unless turned off. */
+  haptics?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = { gradeEntry: "own", dueReminders: true };
@@ -124,6 +192,8 @@ export interface AppState {
   events?: CalendarEvent[];
   /** Study time planned on the calendar. Left out when there is none. */
   studyBlocks?: StudyBlock[];
+  /** Finished terms, for cumulative GPA. Left out when there are none. */
+  terms?: PastTerm[];
 }
 
 export const settingsOf = (state: Pick<AppState, "settings">): Settings => ({ ...DEFAULT_SETTINGS, ...state.settings });

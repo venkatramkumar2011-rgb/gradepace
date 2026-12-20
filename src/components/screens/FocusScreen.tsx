@@ -15,6 +15,8 @@ import { play } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
 import { AnimatedDuration, AnimatedNumber, Countdown, cx } from "../ui";
 import type { ScreenProps } from "./types";
+import { haptic } from "@/lib/haptics";
+import { StudyRoom } from "../StudyRoom";
 
 // WebGL sun rays behind a running session; loaded only when a session starts.
 const LightRays = dynamic(() => import("../bits/LightRays"), { ssr: false });
@@ -75,7 +77,7 @@ export function FocusScreen(p: ScreenProps) {
       if (key !== last) {
         last = key;
         play("phase");
-        navigator.vibrate?.(40);
+        haptic("medium");
       }
     }, 1000);
     return () => window.clearInterval(id);
@@ -101,6 +103,10 @@ export function FocusScreen(p: ScreenProps) {
   const today = new Date(now);
   const todayMin = focusedMinutes(state.sessions, today);
   const streak = streakDays(state.sessions, today);
+  // What friends in a study room see: when my focus (or Pomodoro phase) ends.
+  const ph = active?.pomodoro ? pomodoroPhase(active.pomodoro, now - active.startedAt) : null;
+  const roomEndsAt = !active ? null : ph ? Math.round((now + ph.phaseLeftMs) / 10_000) * 10_000 : active.startedAt + active.plannedMin * 60_000;
+  const roomPhase: "Focus" | "Break" | "" = !active ? "" : ph?.phase === "break" ? "Break" : "Focus";
   const toggleApp = (id: string) =>
     save({ ...state, blocked: state.blocked.includes(id) ? state.blocked.filter((x) => x !== id) : [...state.blocked, id] });
 
@@ -262,6 +268,8 @@ export function FocusScreen(p: ScreenProps) {
             </span>
           </p>
         </section>
+
+        <StudyRoom endsAt={roomEndsAt} phase={roomPhase} />
       </div>
 
       <div className="sticky bottom-[76px] z-10 -mx-4 mt-4 bg-gradient-to-t from-paper from-40% to-transparent px-4 pb-3 pt-10 sm:-mx-6 sm:px-6 lg:bottom-0 lg:pb-6">
@@ -439,7 +447,7 @@ function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => vo
         setHolding(true);
         timer.current = window.setTimeout(() => {
           stop();
-          navigator.vibrate?.(30);
+          haptic("medium");
           onDone();
         }, ms);
       }}

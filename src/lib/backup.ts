@@ -1,5 +1,6 @@
 import { sanitizeCalendar, sanitizeHue } from "./calendar.ts";
 import { sanitizeStudy } from "./study.ts";
+import { sanitizeCourseExtras, sanitizeSchoolSettings, sanitizeSteps, sanitizeTerms } from "./school.ts";
 import type { AppState, Assignment, Category, Course, Settings } from "./types.ts";
 
 /**
@@ -66,6 +67,7 @@ export function sanitizeState(data: unknown): AppState {
           pointsPossible: Math.max(0.01, num(a.pointsPossible, 100)),
           status: earned === null ? "upcoming" : "completed",
           ...(str(a.externalId) ? { externalId: str(a.externalId) } : {}),
+          ...((steps) => (steps ? { steps } : {}))(sanitizeSteps(a.steps)),
         };
       });
     const source = isObj(c.source) && c.source.kind === "canvas"
@@ -87,6 +89,7 @@ export function sanitizeState(data: unknown): AppState {
       createdAt: str(c.createdAt) || new Date().toISOString(),
       ...(source ? { source } : {}),
       ...(hue !== undefined ? { hue } : {}),
+      ...sanitizeCourseExtras(c),
     };
   });
 
@@ -94,7 +97,9 @@ export function sanitizeState(data: unknown): AppState {
   const settings: Partial<Settings> = {
     ...(s.gradeEntry === "own" || s.gradeEntry === "canvas" ? { gradeEntry: s.gradeEntry as Settings["gradeEntry"] } : {}),
     ...(typeof s.dueReminders === "boolean" ? { dueReminders: s.dueReminders } : {}),
+    ...sanitizeSchoolSettings(s),
   };
+  const terms = sanitizeTerms(data.terms);
   return {
     version: 1,
     weeklyStudyBudget: Math.min(80, Math.max(1, num(data.weeklyStudyBudget, 15))),
@@ -102,5 +107,6 @@ export function sanitizeState(data: unknown): AppState {
     ...sanitizeStudy(data, new Set(courses.map((c) => c.id))),
     ...sanitizeCalendar(data, new Set(courses.map((c) => c.id))),
     ...(Object.keys(settings).length ? { settings } : {}),
+    ...(terms ? { terms } : {}),
   };
 }
