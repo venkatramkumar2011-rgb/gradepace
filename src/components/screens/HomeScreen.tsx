@@ -3,10 +3,13 @@
 import { FinalsShortcut, GpaTile, PastDue, TodayPlan, WeekCleared } from "../HomeToday";
 import { Lean } from "../Lean";
 import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { describeDue } from "@/lib/gradeEngine";
 import { dueAcrossCourses } from "@/lib/insights";
 import { useStore } from "@/lib/store";
+import { homeCards, prefs } from "@/lib/prefs";
+import { settingsOf, type HomeCardId } from "@/lib/types";
+import { dateKey, daysBetween } from "@/lib/calendar";
 import { percentToGpa } from "@/lib/gradeEngine";
 import { AnimatedNumber, Button, Menu, StatusBadge, cx, formatPct } from "../ui";
 import type { ScreenProps } from "./types";
@@ -16,6 +19,10 @@ export function HomeScreen(p: ScreenProps) {
   const { courses, requirements, summary, plan } = p;
   const avg = summary.averagePercent;
   const letter = avg === null ? null : percentToGpa(avg).letter;
+  const settings = settingsOf(useStore().state);
+  const show = settings.gradeDisplay ?? "both";
+  const on = new Set(homeCards(settings).filter((c) => c.on).map((c) => c.id));
+  const order = homeCards(settings).map((c) => c.id);
 
   // The class that most needs attention: out of reach first, then the biggest stretch.
   const rank = { IMPOSSIBLE: 0, STRETCH: 1, ON_TRACK: 2 } as const;
@@ -23,6 +30,15 @@ export function HomeScreen(p: ScreenProps) {
     .map((c) => ({ c, r: requirements.get(c.id)! }))
     .filter(({ r }) => r.status !== "ON_TRACK")
     .sort((x, y) => rank[x.r.status] - rank[y.r.status] || y.r.gradeGap - x.r.gradeGap)[0];
+
+  const cards: Record<HomeCardId, ReactNode> = {
+    today: todayCard(),
+    tiles: tilesCard(),
+    focus: focusCard(),
+    finals: <FinalsShortcut onOpen={() => p.openModal({ kind: "finals" })} />,
+    coming: <DueSoon {...p} />,
+    classes: classesCard(),
+  };
 
   return (
     <div className="pt-4 sm:pt-10">
@@ -33,10 +49,12 @@ export function HomeScreen(p: ScreenProps) {
           ) : (
             <>
               You&apos;re averaging{" "}
-              <span className="display-em text-accent-ink">
-                <AnimatedNumber value={avg} suffix="%" />
-              </span>
-              <span className="text-ink-faint"> {letter}</span>
+              {show !== "letter" && (
+                <span className="display-em pv text-accent-ink">
+                  <AnimatedNumber value={avg} suffix="%" />
+                </span>
+              )}
+              {show === "letter" ? <span className="display-em pv text-accent-ink">{letter}</span> : show === "both" && <span className="pv text-ink-faint"> {letter}</span>}
             </>
           )}
         </Lean></h1>
@@ -58,17 +76,34 @@ export function HomeScreen(p: ScreenProps) {
             </>
           )}
         </p>
+        <SchoolYearLine />
       </section>
 
+      {order.filter((id) => on.has(id)).map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}
+    </div>
+  );
+
+  function todayCard() {
+    return (
+      <>
       <WeekCleared {...p} />
       <PastDue {...p} />
       <TodayPlan {...p} />
+      </>
+    );
+  }
 
+  function tilesCard() {
+    return (
       <section className="rise mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-3" style={{ "--i": 1 } as CSSProperties}>
         <GpaTile onOpen={() => p.openModal({ kind: "gpa" })} fallback={summary.gpa} />
         <Budget budget={p.budget} onChange={p.setBudget} planned={plan.totalAllocated} onOpen={() => p.navigate({ screen: "week" })} />
       </section>
+    );
+  }
 
+  function focusCard() {
+    return (
       <button
         type="button"
         onClick={() => p.navigate({ screen: "focus" })}
@@ -84,11 +119,11 @@ export function HomeScreen(p: ScreenProps) {
         </span>
         <ArrowUpRight className="size-5 shrink-0 text-ink-faint transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </button>
+    );
+  }
 
-      <FinalsShortcut onOpen={() => p.openModal({ kind: "finals" })} />
-
-      <DueSoon {...p} />
-
+  function classesCard() {
+    return (
       <section className="mt-12">
         <div className="mb-4 flex items-end justify-between gap-3">
           <h2 className="text-[26px] font-semibold tracking-[-0.035em]">Your classes</h2>
@@ -118,7 +153,7 @@ export function HomeScreen(p: ScreenProps) {
                     <span className="block truncate text-[19px] font-semibold tracking-[-0.02em] sm:text-[22px]">{c.name}</span>
                     <span className="mt-1 flex items-center gap-2 text-[13px] text-ink-soft">
                       <StatusBadge status={r.status} />
-                      <span>Now <AnimatedNumber value={r.currentGrade} suffix="%" /></span>
+                      <span>Now <span className="pv">{show !== "letter" && <AnimatedNumber value={r.currentGrade} suffix="%" />}{show !== "percent" && r.currentGrade !== null && ` ${percentToGpa(r.currentGrade).letter}`}</span></span>
                     </span>
                   </span>
                   <span className="text-right">
@@ -145,8 +180,8 @@ export function HomeScreen(p: ScreenProps) {
           })}
         </ul>
       </section>
-    </div>
-  );
+    );
+  }
 }
 
 export function Budget({
@@ -246,4 +281,21 @@ function DueSoon(p: ScreenProps) {
       )}
     </section>
   );
+}
+
+/** "Finals start in 12 days. 5 weeks left this term." from the dates in Settings. */
+function SchoolYearLine() {
+  const s = prefs();
+  const today = dateKey(new Date());
+  const parts: string[] = [];
+  if (s.finalsStart && s.finalsStart >= today) {
+    const d = daysBetween(today, s.finalsStart);
+    parts.push(d === 0 ? "Finals start today." : `Finals start in ${d} day${d === 1 ? "" : "s"}.`);
+  } else if (s.finalsStart && s.finalsEnd && today <= s.finalsEnd) parts.push("It's finals week. You've got this.");
+  if (s.termEnd && s.termEnd >= today && (!s.termStart || s.termStart <= today)) {
+    const d = daysBetween(today, s.termEnd);
+    parts.push(d < 14 ? `${d} day${d === 1 ? "" : "s"} left this term.` : `${Math.round(d / 7)} weeks left this term.`);
+  }
+  if (parts.length === 0) return null;
+  return <p className="mt-2 text-sm text-ink-faint">{parts.join(" ")}</p>;
 }

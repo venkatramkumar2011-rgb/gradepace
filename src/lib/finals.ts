@@ -4,14 +4,14 @@
  * much the final is worth), for a class that isn't set up yet.
  */
 import { calculateUpcomingWeights, projectFinalGrade } from "./gradeEngine.ts";
+import { cleanCutoffs, prefs } from "./prefs.ts";
 import type { Course } from "./types.ts";
 
-export const LETTER_CUTOFFS = [
-  { letter: "A", min: 90 },
-  { letter: "B", min: 80 },
-  { letter: "C", min: 70 },
-  { letter: "D", min: 60 },
-] as const;
+/** The lowest percent for an A, B, C and D, by the school's scale in Settings. */
+export function letterCutoffs(): { letter: string; min: number }[] {
+  const c = cleanCutoffs(prefs().letterCutoffs);
+  return (["A", "B", "C", "D"] as const).map((letter) => ({ letter, min: c[letter] }));
+}
 
 export type FinalState = "secured" | "need" | "out";
 
@@ -37,7 +37,7 @@ function rows(targets: { label: string; target: number }[], solve: (target: numb
 }
 
 const letterTargets = (): { label: string; target: number }[] =>
-  LETTER_CUTOFFS.map((c) => ({ label: c.letter, target: c.min }));
+  letterCutoffs().map((c) => ({ label: c.letter, target: c.min }));
 
 /**
  * By hand: you have `current`% going in and the final is worth `weight`% of the

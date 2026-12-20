@@ -3,6 +3,7 @@
  * classes (Canvas, MiStar scans or typed in). Pure, so it is unit tested.
  */
 import { calculateUpcomingWeights } from "../gradeEngine.ts";
+import { inQuietHours } from "../prefs.ts";
 import { settingsOf, type AppState } from "../types.ts";
 import type { PushPayload } from "./notify.ts";
 
@@ -43,9 +44,15 @@ export function dueReminder(
 ): ReminderResult {
   const { date, hour } = localParts(now, timeZone);
   const kept = Object.fromEntries(Object.entries(reminded).filter(([, due]) => due >= date));
-  if (!state || !settingsOf(state).dueReminders || hour < REMIND_FROM_HOUR) return { payload: null, reminded: kept };
+  if (!state) return { payload: null, reminded: kept };
+  const s = settingsOf(state);
+  // "evening": the day before from 4 pm. "morning": the same day from 7 am. "twoDays": two days before.
+  const timing = s.reminderTiming ?? "evening";
+  const from = timing === "morning" ? 7 : REMIND_FROM_HOUR;
+  if (!s.dueReminders || hour < from || inQuietHours(hour * 60, s)) return { payload: null, reminded: kept };
 
-  const tomorrow = addDays(date, 1);
+  const tomorrow = addDays(date, timing === "morning" ? 0 : timing === "twoDays" ? 2 : 1);
+  const when = timing === "morning" ? "today" : timing === "twoDays" ? "in 2 days" : "tomorrow";
   const due: { key: string; title: string; course: string; weight: number }[] = [];
   for (const c of state.courses) {
     for (const u of calculateUpcomingWeights(c, now)) {
@@ -62,9 +69,9 @@ export function dueReminder(
   const pct = (w: number) => `${Math.round(w * 10) / 10}% of your grade`;
   const payload: PushPayload =
     due.length === 1
-      ? { title: `Due tomorrow: ${due[0].title}`, body: `${due[0].course}, ${pct(due[0].weight)}. You've got this.`, tag: "due-tomorrow", url: "/" }
+      ? { title: `Due ${when}: ${due[0].title}`, body: `${due[0].course}, ${pct(due[0].weight)}. You've got this.`, tag: "due-tomorrow", url: "/" }
       : {
-          title: `${due.length} things due tomorrow`,
+          title: `${due.length} things due ${when}`,
           body:
             due.slice(0, 3).map((d) => `${d.title} (${d.course})`).join(", ") +
             (due.length > 3 ? ` and ${due.length - 3} more` : ""),

@@ -4,6 +4,7 @@
  * "tainted" image, and so the cards use the page's own Geist and Bodoni fonts.
  */
 import type { CourseStatus, TargetRequirements } from "./gradeEngine";
+import { prefs } from "./prefs";
 
 export interface ClassCardData {
   id: string;
@@ -24,7 +25,8 @@ const STATUS: Record<CourseStatus, { label: string; color: string; soft: string 
   IMPOSSIBLE: { label: "Out of reach", color: "#ff8b80", soft: "rgba(255,139,128,0.16)" },
 };
 
-const pct = (v: number | null) => (v === null ? "—" : `${v.toFixed(1)}%`);
+// With "hide grades" on, the cards (pictures, so they can't blur on tap) show dots instead.
+const pct = (v: number | null) => (v === null ? "—" : prefs().hideGrades ? "••%" : `${v.toFixed(prefs().gradeDecimals ?? 1)}%`);
 
 /** What the big number in the middle of the gauge says. */
 export function cardFocus(req: TargetRequirements): { value: string; label: string } {
@@ -44,7 +46,7 @@ export function cardAlt(c: ClassCardData): string {
 export function cardSignature(cards: ClassCardData[]): string {
   return cards
     .map((c) => [c.id, c.name, c.hue, c.req.status, c.req.currentGrade, c.req.targetGrade, c.req.requiredAverage, c.req.maxAchievable].join("~"))
-    .join("|");
+    .join("|") + `|${prefs().hideGrades ? 1 : 0}${prefs().gradeDecimals ?? 1}`;
 }
 
 function fontVar(name: string, fallback: string) {

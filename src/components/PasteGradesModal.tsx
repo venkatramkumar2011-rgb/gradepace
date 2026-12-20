@@ -1,5 +1,6 @@
 "use client";
 
+import { prefs } from "@/lib/prefs";
 import { ArrowLeft, ClipboardPaste, Info, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { parsePastedGrades, type PastedGrades } from "@/lib/gradePaste";
@@ -88,7 +89,7 @@ export function buildPreview(parsed: PastedGrades, existing: Course | null): Pre
   return {
     courseId: existing?.id ?? null,
     name: existing?.name ?? parsed.courseName ?? "",
-    target: String(existing?.targetGrade ?? 90),
+    target: String(existing?.targetGrade ?? prefs().defaultTarget ?? 90),
     difficulty: existing?.difficulty ?? 3,
     categories,
     rows,

@@ -193,9 +193,9 @@ export function GpaTile({ onOpen, fallback }: { onOpen: () => void; fallback: nu
     <button type="button" onClick={onOpen} aria-label="Open GPA details"
       className="press flex flex-col items-start surface px-4 py-4 text-left sm:px-5">
       <span className="text-[13px] text-ink-soft">GPA</span>
-      <AnimatedNumber value={term?.unweighted ?? fallback} decimals={2} className="mt-1 block text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
+      <AnimatedNumber value={term?.unweighted ?? fallback} decimals={2} className="pv mt-1 block text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
       {weighted !== null && (
-        <span className="mt-1 text-xs text-ink-faint"><AnimatedNumber value={weighted} decimals={2} /> weighted</span>
+        <span className="mt-1 text-xs text-ink-faint"><span className="pv"><AnimatedNumber value={weighted} decimals={2} /></span> weighted</span>
       )}
       {check && check.state !== "safe" && (
         <span className={cx("mt-1.5 inline-flex items-center gap-1 text-xs font-medium", check.state === "below" ? "text-bad" : "text-warn")}>

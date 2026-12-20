@@ -175,7 +175,93 @@ export interface Settings {
   largeText?: boolean;
   /** Vibration on a phone for big moments. On unless turned off. */
   haptics?: boolean;
+
+  // ---- Grades ----
+  /** Lowest percent for each letter. Default 90 / 80 / 70 / 60. */
+  letterCutoffs?: LetterCutoffs;
+  /** Letters get + and − (B+, B−). On unless turned off. */
+  plusMinus?: boolean;
+  /** + and − change GPA points (B+ = 3.3). On unless turned off. */
+  plusMinusGpa?: boolean;
+  /** How a grade is rounded before its letter is picked. Default "none". */
+  rounding?: "none" | "whole" | "tenth";
+  /** GPA out of 4, 5 or 100. Default 4. */
+  gpaScale?: 4 | 5 | 100;
+  /** Past-due work with no grade counts as a 0 instead of being left out. */
+  missingAsZero?: boolean;
+  /** Decimal places on grades. Default 1. */
+  gradeDecimals?: 0 | 1 | 2;
+  /** How a class grade is shown. Default "both". */
+  gradeDisplay?: "percent" | "letter" | "both";
+  /** Goal grade for a new class. Default 90. */
+  defaultTarget?: number;
+  /** Categories a new class starts with. */
+  defaultCategories?: { name: string; weight: number }[];
+
+  // ---- School year ----
+  /** `YYYY-MM-DD`. The current term (semester or trimester). */
+  termStart?: string;
+  termEnd?: string;
+  /** `YYYY-MM-DD`. Finals week. */
+  finalsStart?: string;
+  finalsEnd?: string;
+  /** "HH:MM". When school starts and ends. */
+  schoolStart?: string;
+  schoolEnd?: string;
+  /** Weekdays with school, 0 = Sunday. Default Monday to Friday. */
+  schoolDays?: number[];
+
+  // ---- Study planner ----
+  /** Most study planned on one day, in minutes. Unset: no limit. */
+  maxStudyPerDay?: number;
+  /** Weekdays never to plan study on, 0 = Sunday. */
+  noStudyDays?: number[];
+  /** "HH:MM". Study isn't planned before it. Default 16:00. */
+  earliestStudy?: string;
+  /** Longest planned study block, minutes. Default 60. */
+  blockMinutes?: number;
+  /** Break between planned blocks, minutes. Default 15. */
+  breakMinutes?: number;
+  /** Days of test prep before a test. Default 3. */
+  prepDays?: number;
+  /** Length of a test prep session, minutes. Default 30 (longer the night before). */
+  prepMinutes?: number;
+
+  // ---- Reminders ----
+  /** When the due-work reminder comes. Default "evening" (the day before). */
+  reminderTiming?: "evening" | "morning" | "twoDays";
+  /** "HH:MM". No reminders or nudges between these. */
+  quietStart?: string;
+  quietEnd?: string;
+  /** The "time to focus" card for scheduled focus. On unless turned off. */
+  focusNudge?: boolean;
+
+  // ---- Calendar ----
+  /** 0 = weeks start on Sunday, 1 = Monday (default). */
+  weekStartsOn?: 0 | 1;
+  /** The view the calendar opens in. Unset: the one you used last. */
+  calendarView?: "month" | "week" | "day";
+  /** "12" or "24" hour time. Unset: the device's choice. */
+  clock?: "12" | "24";
+  /** Class times on the week and day views. On unless turned off. */
+  showClassTimes?: boolean;
+
+  // ---- Look and feel ----
+  /** Turn off movement across the app, whatever the device says. */
+  reduceMotion?: boolean;
+  /** Hide the sample-classes note and tips. */
+  hideTips?: boolean;
+  /** Home cards, in order, and whether each shows. */
+  homeCards?: { id: HomeCardId; on: boolean }[];
+
+  // ---- Privacy ----
+  /** Blur grades until tapped. */
+  hideGrades?: boolean;
 }
+
+export interface LetterCutoffs { A: number; B: number; C: number; D: number }
+
+export type HomeCardId = "today" | "tiles" | "focus" | "finals" | "coming" | "classes";
 
 export const DEFAULT_SETTINGS: Settings = { gradeEntry: "own", dueReminders: true };
 

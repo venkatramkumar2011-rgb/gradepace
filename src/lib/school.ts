@@ -4,9 +4,10 @@
  * inside big assignments. Pure functions, plus the sanitizers that keep saved
  * data well formed.
  */
+import { schoolDaysOf } from "./prefs.ts";
 import { calculateTargetRequirements, percentToGpa } from "./gradeEngine.ts";
 import type {
-  Assignment, AssignmentStep, ClassLink, ClassMeeting, Course, CourseLevel, PastTerm, Settings, Teacher,
+  AppState, Assignment, AssignmentStep, ClassLink, ClassMeeting, Course, CourseLevel, PastTerm, Settings, Teacher,
 } from "./types.ts";
 
 // ---------- GPA ----------
@@ -108,7 +109,7 @@ const parse = (key: string) => {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
-const isSchoolDay = (d: Date, off: Set<string>, key: string) => d.getDay() !== 0 && d.getDay() !== 6 && !off.has(key);
+const isSchoolDay = (d: Date, off: Set<string>, key: string) => schoolDaysOf().includes(d.getDay()) && !off.has(key);
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /**
@@ -286,4 +287,30 @@ export function sanitizeSchoolSettings(s: Record<string, unknown>): Partial<Sett
   if (typeof s.largeText === "boolean") out.largeText = s.largeText;
   if (typeof s.haptics === "boolean") out.haptics = s.haptics;
   return out;
+}
+
+/**
+ * Starts a new school year: this year's graded classes are saved as a past term
+ * (so cumulative GPA keeps them), then classes, their study time and the term
+ * dates are cleared. Your own events, settings and past terms stay.
+ */
+export function newSchoolYear(state: AppState, termName: string, termId: string): AppState {
+  const graded = currentClasses(state.courses);
+  const courseIds = new Set(state.courses.map((c) => c.id));
+  const next: AppState = {
+    ...state,
+    courses: [],
+    sessions: undefined,
+    studyBlocks: undefined,
+    timer: undefined,
+    events: state.events?.filter((e) => !e.courseId || !courseIds.has(e.courseId)),
+    terms: graded.length
+      ? [...(state.terms ?? []), { id: termId, name: termName.trim() || "Last year", classes: graded.map(({ name, percent, level }) => ({ name, percent, ...(level ? { level } : {}) })) }]
+      : state.terms,
+    settings: { ...state.settings, termStart: undefined, termEnd: undefined, finalsStart: undefined, finalsEnd: undefined },
+  };
+  for (const k of ["sessions", "studyBlocks", "timer"] as const) delete next[k];
+  if (!next.events?.length) delete next.events;
+  if (!next.terms?.length) delete next.terms;
+  return next;
 }

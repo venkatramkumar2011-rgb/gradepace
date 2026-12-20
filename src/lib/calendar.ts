@@ -5,6 +5,7 @@
  * Pure: no React, no browser APIs.
  */
 import { calculateUpcomingWeights } from "./gradeEngine.ts";
+import { clampToSchool, prefs, schoolDaysOf, studyWindow } from "./prefs.ts";
 import { isAssessment, meetsOn } from "./school.ts";
 import type { AppState, CalendarEvent, Course, Settings, StudyBlock } from "./types.ts";
 
@@ -35,12 +36,18 @@ export function weekStart(key: string): string {
   return addDays(key, -((parseKey(key).getDay() + 6) % 7));
 }
 
-export const weekDays = (key: string) => Array.from({ length: 7 }, (_, i) => addDays(weekStart(key), i));
+/** The first day of the week as the calendar shows it: Monday, or Sunday if set in Settings. */
+export function shownWeekStart(key: string, startsOn: 0 | 1 = prefs().weekStartsOn ?? 1): string {
+  return addDays(key, -((parseKey(key).getDay() + 7 - startsOn) % 7));
+}
 
-/** The 6 weeks (42 days) shown for a month, Monday first. */
+/** The 7 days of the calendar's week view that `key` falls in. */
+export const weekDays = (key: string) => Array.from({ length: 7 }, (_, i) => addDays(shownWeekStart(key), i));
+
+/** The 6 weeks (42 days) shown for a month, from the calendar's first day of the week. */
 export function monthGrid(key: string): string[] {
   const first = `${key.slice(0, 7)}-01`;
-  const start = weekStart(first);
+  const start = shownWeekStart(first);
   return Array.from({ length: 42 }, (_, i) => addDays(start, i));
 }
 
@@ -65,7 +72,8 @@ export const toTime = (m: number) => {
 /** "4:30 PM", or "16:30" where the device uses a 24-hour clock. */
 export function formatTime(t: string, locale?: string): string {
   const d = new Date(2000, 0, 1, Number(t.slice(0, 2)), Number(t.slice(3, 5)));
-  return d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+  const clock = prefs().clock;
+  return d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", ...(clock ? { hour12: clock === "12" } : {}) });
 }
 
 // ---------- colors ----------
@@ -334,11 +342,16 @@ const GAP = 15;
  * window, around your own events and study already planned. The class with
  * the most left goes first, and a class isn't put back to back with itself.
  */
-export function planStudyBlocks({ remaining, now, busy, window = { start: 16 * 60, end: 21 * 60 + 30 }, bedtime }: PlanInput): Omit<StudyBlock, "id">[] {
+export function planStudyBlocks({ remaining, now, busy, window, bedtime }: PlanInput): Omit<StudyBlock, "id">[] {
+  const p = prefs();
+  const maxBlock = Math.max(15, p.blockMinutes ?? MAX_BLOCK);
+  const minBlock = Math.min(MIN_BLOCK, maxBlock);
+  const gapAfter = Math.max(0, p.breakMinutes ?? GAP);
+  const skip = new Set(p.noStudyDays ?? []);
   const today = dateKey(now);
   const sunday = addDays(weekStart(today), 6);
   const days: string[] = [];
-  for (let k = today; k <= sunday; k = addDays(k, 1)) days.push(k);
+  for (let k = today; k <= sunday; k = addDays(k, 1)) if (!skip.has(parseKey(k).getDay())) days.push(k);
 
   const left = new Map([...remaining].filter(([, m]) => m >= MIN_BLOCK / 2).map(([id, m]) => [id, Math.round(m / SLOT) * SLOT]));
   const out: Omit<StudyBlock, "id">[] = [];
@@ -347,26 +360,34 @@ export function planStudyBlocks({ remaining, now, busy, window = { start: 16 * 6
     const total = [...left.values()].reduce((a, b) => a + b, 0);
     if (total <= 0) return;
     let budget = Math.ceil(total / (days.length - i) / SLOT) * SLOT;
+    // A daily cap counts study already on the calendar that day.
+    if (p.maxStudyPerDay) {
+      const planned = (busy.get(day) ?? []).filter((t) => isTimed(t) && t.kind === "study")
+        .reduce((sum, t) => sum + (isTimed(t) ? t.end - t.start : 0), 0);
+      budget = Math.min(budget, Math.max(0, p.maxStudyPerDay - planned));
+    }
 
     // Free stretches in the window (ending before bedtime), around timed things already there.
-    const free = freeStretches(day, busy, planWindow(day, window, bedtime), now);
+    const dow = parseKey(day).getDay();
+    const w = window ? clampToSchool(window, dow) : studyWindow(dow);
+    const free = freeStretches(day, busy, planWindow(day, w, bedtime), now);
 
     let last: string | null = null;
     for (const gap of free) {
       let at = gap.start;
-      while (budget >= MIN_BLOCK / 2 && gap.end - at >= MIN_BLOCK) {
+      while (budget >= minBlock / 2 && gap.end - at >= minBlock) {
         const pick = [...left.entries()]
           .filter(([id, m]) => m > 0 && id !== last)
           .sort((a, b) => b[1] - a[1])[0] ?? [...left.entries()].filter(([, m]) => m > 0)[0];
         if (!pick) return;
         const [courseId, has] = pick;
-        const length = Math.min(MAX_BLOCK, has, Math.max(MIN_BLOCK, budget), gap.end - at);
-        if (length < MIN_BLOCK && has >= MIN_BLOCK) break;
+        const length = Math.min(maxBlock, has, Math.max(minBlock, budget), gap.end - at);
+        if (length < minBlock && has >= minBlock) break;
         out.push({ courseId, date: day, start: toTime(at), minutes: length });
         left.set(courseId, has - length);
         budget -= length;
         last = courseId;
-        at += length + GAP;
+        at += length + gapAfter;
       }
     }
   });
@@ -403,7 +424,7 @@ export function freeStretches(day: string, busy: Map<string, CalItem[]>, window:
 export function planWindow(day: string, window: { start: number; end: number }, bedtime?: string): { start: number; end: number } {
   if (!bedtime || !isTime(bedtime)) return window;
   const bed = toMinutes(bedtime);
-  const schoolNight = parseKey(day).getDay() <= 4;
+  const schoolNight = schoolDaysOf().includes((parseKey(day).getDay() + 1) % 7);
   if (!schoolNight || bed < 18 * 60) return window;
   return { start: window.start, end: Math.max(window.start, Math.min(window.end, bed - 30)) };
 }
@@ -423,7 +444,11 @@ export interface PrepInput {
  * quiz in the next two weeks, instead of one cram the night before. Longer
  * (45 minutes) the night before and for tests worth 10% or more.
  */
-export function planTestPrep({ courses, now, busy, window = { start: 16 * 60, end: 21 * 60 + 30 }, bedtime, existing }: PrepInput): Omit<StudyBlock, "id">[] {
+export function planTestPrep({ courses, now, busy, window, bedtime, existing }: PrepInput): Omit<StudyBlock, "id">[] {
+  const p = prefs();
+  const prepDays = Math.min(7, Math.max(1, p.prepDays ?? 3));
+  const short = Math.max(15, p.prepMinutes ?? 30);
+  const inFinals = (d: string) => Boolean(p.finalsStart && d >= p.finalsStart && d <= (p.finalsEnd ?? p.finalsStart));
   const today = dateKey(now);
   const out: Omit<StudyBlock, "id">[] = [];
   const has = new Set(existing.filter((b) => b.prepFor).map((b) => `${b.prepFor}@${b.date}`));
@@ -432,14 +457,17 @@ export function planTestPrep({ courses, now, busy, window = { start: 16 * 60, en
     const weights = new Map(calculateUpcomingWeights(c, now).map((u) => [u.assignment.id, u.weight]));
     for (const a of c.assignments) {
       if (!a.dueDate || a.status === "completed" || a.dueDate <= today || daysBetween(today, a.dueDate) > 14 || !isAssessment(c, a)) continue;
-      for (let back = 3; back >= 1; back--) {
+      // Finals get two more days of prep.
+      for (let back = inFinals(a.dueDate) ? Math.min(7, prepDays + 2) : prepDays; back >= 1; back--) {
         const day = addDays(a.dueDate, -back);
         if (day < today || has.has(`${a.id}@${day}`)) continue;
-        const minutes = back === 1 || (weights.get(a.id) ?? 0) >= 10 ? 45 : 30;
+        const minutes = back === 1 || (weights.get(a.id) ?? 0) >= 10 ? short + 15 : short;
         const extra = (taken.get(day) ?? []).map((t) => ({ kind: "study", start: t.start, end: t.end }) as CalItem);
         const dayBusy = new Map(busy);
         dayBusy.set(day, [...(busy.get(day) ?? []), ...extra]);
-        const slot = freeStretches(day, dayBusy, planWindow(day, window, bedtime), now).find((f) => f.end - f.start >= minutes);
+        const dow = parseKey(day).getDay();
+        const w = window ? clampToSchool(window, dow) : studyWindow(dow);
+        const slot = freeStretches(day, dayBusy, planWindow(day, w, bedtime), now).find((f) => f.end - f.start >= minutes);
         if (!slot) continue;
         out.push({ courseId: c.id, date: day, start: toTime(slot.start), minutes, prepFor: a.id });
         taken.set(day, [...(taken.get(day) ?? []), { start: slot.start, end: slot.start + minutes }]);
@@ -456,7 +484,7 @@ export function lateNights(byDay: Map<string, CalItem[]>, bedtime?: string): { d
   if (bed < 18 * 60) return [];
   const out: { date: string; item: TimedItem }[] = [];
   for (const [date, items] of byDay) {
-    if (parseKey(date).getDay() > 4) continue;
+    if (!schoolDaysOf().includes((parseKey(date).getDay() + 1) % 7)) continue;
     for (const it of items) if (isTimed(it) && it.kind === "study" && it.end > bed) out.push({ date, item: it });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));

@@ -1,8 +1,10 @@
 "use client";
 
+import { prefs } from "@/lib/prefs";
 import { ArrowRight, FlaskConical, X } from "lucide-react";
 import { useState } from "react";
 import { newId, useStore } from "@/lib/store";
+import { settingsOf } from "@/lib/types";
 import { Button, Field, cx, inputClass } from "./ui";
 
 /** Common ways teachers weight a class; tweak any of them later. */
@@ -17,7 +19,7 @@ export function QuickStartClass({ onAdded }: { onAdded: (courseId: string) => vo
   const { addCourse } = useStore();
   const [name, setName] = useState("");
   const [preset, setPreset] = useState(PRESETS[0].id);
-  const [target, setTarget] = useState(90);
+  const [target, setTarget] = useState(prefs().defaultTarget ?? 90);
   const add = () => {
     const p = PRESETS.find((x) => x.id === preset)!;
     const id = addCourse({
@@ -75,7 +77,7 @@ export function DemoBanner() {
   const { state } = store;
   const [hidden, setHidden] = useState(false);
   const isDemo = (id: string) => id.startsWith("seed-");
-  if (hidden || !state.courses.some((c) => isDemo(c.id))) return null;
+  if (hidden || settingsOf(state).hideTips || !state.courses.some((c) => isDemo(c.id))) return null;
   const clear = () => {
     const keep = new Set(state.courses.filter((c) => !isDemo(c.id)).map((c) => c.id));
     store.restore({

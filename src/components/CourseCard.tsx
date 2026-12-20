@@ -37,7 +37,7 @@ export function GradedList({
         {req.categories.map((c) => (
           <span key={c.categoryId} className="tabular rounded-md bg-line-soft px-2 py-1 text-xs text-ink-soft">
             {c.name} {c.weight}%{" "}
-            <b className="font-semibold text-ink">{formatPct(c.currentScore)}</b>
+            <b className="pv font-semibold text-ink">{formatPct(c.currentScore)}</b>
           </span>
         ))}
       </div>
@@ -60,7 +60,7 @@ export function GradedList({
                 <span className="tabular text-ink-faint">
                   {a.pointsEarned}/{a.pointsPossible}
                 </span>
-                <span className="tabular w-14 text-right font-medium">{formatPct(assignmentPercent(a))}</span>
+                <span className="pv tabular w-14 text-right font-medium">{formatPct(assignmentPercent(a))}</span>
                 {onEditAssignment && (
                   <IconButton label={`Edit ${a.title}`} onClick={() => onEditAssignment(a)}>
                     <Pencil className="size-3.5" />

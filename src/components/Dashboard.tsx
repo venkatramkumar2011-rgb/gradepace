@@ -1,5 +1,6 @@
 "use client";
 
+import { displayKey } from "@/lib/prefs";
 import { FinalCalcModal } from "./FinalCalcModal";
 import { GpaModal } from "./GpaModal";
 import { ClassInfoModal, JoinClassModal, ShareClassModal } from "./ClassInfo";
@@ -52,7 +53,10 @@ export function Dashboard() {
 
   // Everything below is derived from state on every change, so logging one
   // grade updates every number on every screen in the same render.
+  // Grading settings (missing work, scale) change these numbers too.
+  const gradingKey = displayKey(settingsOf(state));
   const derived = useMemo(() => {
+    void gradingKey;
     const requirements = new Map(
       state.courses.map((c) => [c.id, calculateTargetRequirements(c)]),
     );
@@ -63,7 +67,7 @@ export function Dashboard() {
       plan: allocateWeeklyStudyHours(state.courses, state.weeklyStudyBudget, now),
       summary: calculateOverallSummary(state.courses),
     };
-  }, [state.courses, state.weeklyStudyBudget, now]);
+  }, [state.courses, state.weeklyStudyBudget, now, gradingKey]);
 
   const modalCourse =
     modal.kind === "assignment" ? state.courses.find((c) => c.id === modal.courseId) : undefined;
@@ -175,8 +179,8 @@ export function Dashboard() {
         {hydrated && <MoveLocalCourses />}
         {hydrated && <AppPreferences />}
         {hydrated && <OfflineBadge />}
-        {hydrated && route.screen !== "focus" && <ScheduledFocusNudge onFocus={() => navigate({ screen: "focus" })} />}
-        <main key={route.screen === "course" ? "course" : route.screen} className="screen">
+        {hydrated && route.screen !== "focus" && settingsOf(state).focusNudge !== false && <ScheduledFocusNudge onFocus={() => navigate({ screen: "focus" })} />}
+        <main key={`${route.screen === "course" ? "course" : route.screen}|${displayKey(settingsOf(state))}`} className="screen">
           {hydrated && route.screen === "home" && <DemoBanner />}
           {screen}
         </main>
@@ -198,7 +202,7 @@ export function Dashboard() {
       {modal.kind === "schedule" && modal.courseId && <ClassInfoModal courseId={modal.courseId} onClose={close} />}
       {modal.kind === "share" && <ShareClassModal courseId={modal.courseId} onClose={close} />}
       {modal.kind === "join" && <JoinClassModal onClose={close} onJoined={(courseId) => navigate({ screen: "course", courseId })} />}
-      {modal.kind === "settings" && <SettingsModal onClose={close} onAlerts={() => setModal({ kind: "alerts" })} />}
+      {modal.kind === "settings" && <SettingsModal onClose={close} onAlerts={() => setModal({ kind: "alerts" })} onBackup={() => setModal({ kind: "backup" })} />}
       {modal.kind === "course" && <CourseFormModal course={modal.course} onClose={close} />}
       {modal.kind === "assignment" && modalCourse && (
         <AssignmentFormModal course={modalCourse} assignment={modal.assignment} onClose={close} />

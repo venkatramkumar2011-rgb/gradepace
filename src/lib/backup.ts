@@ -1,5 +1,6 @@
 import { sanitizeCalendar, sanitizeHue } from "./calendar.ts";
 import { sanitizeStudy } from "./study.ts";
+import { sanitizePrefs } from "./prefs.ts";
 import { sanitizeCourseExtras, sanitizeSchoolSettings, sanitizeSteps, sanitizeTerms } from "./school.ts";
 import type { AppState, Assignment, Category, Course, Settings } from "./types.ts";
 
@@ -98,6 +99,7 @@ export function sanitizeState(data: unknown): AppState {
     ...(s.gradeEntry === "own" || s.gradeEntry === "canvas" ? { gradeEntry: s.gradeEntry as Settings["gradeEntry"] } : {}),
     ...(typeof s.dueReminders === "boolean" ? { dueReminders: s.dueReminders } : {}),
     ...sanitizeSchoolSettings(s),
+    ...sanitizePrefs(s),
   };
   const terms = sanitizeTerms(data.terms);
   return {

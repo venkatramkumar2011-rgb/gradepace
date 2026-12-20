@@ -53,6 +53,8 @@ export function CalendarScreen(p: ScreenProps) {
   const today = dateKey(now);
   // Only shown after the store loads in the browser, so localStorage is there.
   const [view, setViewState] = useState<View>(() => {
+    const fixed = settingsOf(state).calendarView;
+    if (fixed) return fixed;
     const saved = typeof window === "undefined" ? null : window.localStorage.getItem(VIEW_KEY);
     return saved === "week" || saved === "day" ? saved : "month";
   });
@@ -71,7 +73,11 @@ export function CalendarScreen(p: ScreenProps) {
   const from = days[0];
   const to = days[days.length - 1];
   // The React Compiler memoizes this.
-  const byDay = itemsByDay(state, from, to, now);
+  const allByDay = itemsByDay(state, from, to, now);
+  // Class times can be hidden in Settings; they never show on the month grid anyway.
+  const byDay = settingsOf(state).showClassTimes === false
+    ? new Map([...allByDay].map(([k, items]) => [k, items.filter((i) => i.kind !== "class")]))
+    : allByDay;
   const selectedItems = byDay.get(selected) ?? [];
 
   const step = (dir: 1 | -1) =>

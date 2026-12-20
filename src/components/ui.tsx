@@ -1,5 +1,6 @@
 "use client";
 
+import { prefs } from "@/lib/prefs";
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 
 import { CircleCheck, CircleX, TriangleAlert, X } from "lucide-react";
@@ -18,7 +19,7 @@ export const cx = (...parts: (string | false | null | undefined)[]) => {
   return i >= 0 && /(^|\s)w-(?!full\b)\S+/.test(out.slice(i + 6)) ? out.replace(/(^|\s)w-full(?=\s|$)/, "") : out;
 };
 
-export function formatPct(value: number | null, decimals = 1): string {
+export function formatPct(value: number | null, decimals = prefs().gradeDecimals ?? 1): string {
   return value === null ? "—" : `${value.toFixed(decimals)}%`;
 }
 
@@ -30,7 +31,7 @@ const FADE = { duration: 380, easing: "ease-out" } as const;
 
 /** Any number that can change: digits roll up when it grows and down when it shrinks. */
 export function AnimatedNumber({
-  value, decimals = 1, suffix = "", prefix = "", className, trend, digits,
+  value, decimals = prefs().gradeDecimals ?? 1, suffix = "", prefix = "", className, trend, digits,
 }: {
   value: number | null;
   decimals?: number;

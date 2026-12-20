@@ -8,8 +8,9 @@ import { createSeedState, DEFAULT_BUDGET } from "./seed";
 import { localStorageAdapter, type StorageAdapter } from "./storage";
 import { mergeCanvasCourse, summarizeCanvasChanges, type CanvasSyncChanges } from "./canvas";
 import { finishTimer } from "./study";
+import { setActivePrefs } from "./prefs";
 import { gradeReaction, type GradeReaction } from "./insights";
-import type { ActiveTimer, AppState, Assignment, CalendarEvent, CanvasCourseData, Course, PastTerm, Settings, StudyBlock } from "./types";
+import { settingsOf, type ActiveTimer, type AppState, type Assignment, type CalendarEvent, type CanvasCourseData, type Course, type PastTerm, type Settings, type StudyBlock } from "./types";
 
 
 export const newId = () =>
@@ -136,8 +137,10 @@ export function StoreProvider({
     setState((s) => ({ ...s, courses: s.courses.map((c) => (c.id === id ? fn(c) : c)) }));
   }, []);
 
-  const store = useMemo<Store>(
-    () => ({
+  const store = useMemo<Store>(() => {
+    // Grading, planner and calendar settings that plain functions read.
+    setActivePrefs(settingsOf(state));
+    return {
       hydrated,
       state,
       now,
@@ -311,7 +314,8 @@ export function StoreProvider({
         setState(createSeedState(today));
       },
       restore: (next) => setState(next),
-    }),
+    };
+  },
     [hydrated, state, now, mapCourse, lastGrade],
   );
 

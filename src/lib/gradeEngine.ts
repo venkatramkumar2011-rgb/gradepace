@@ -26,6 +26,7 @@
  * Category weights that do not sum to 100 are normalised by their total.
  */
 
+import { countMissingAsZero, letterAndPoints } from "./prefs.ts";
 import type { Assignment, Category, Course } from "./types.ts";
 
 export type CourseStatus = "ON_TRACK" | "STRETCH" | "IMPOSSIBLE";
@@ -192,9 +193,24 @@ export interface TargetRequirements {
 }
 
 /** The live "what you need" calculation for one course. */
+/**
+ * With "count missing work as 0" on, past-due work with no grade is treated as
+ * graded at 0 instead of still to come.
+ */
+function withMissing(assignments: Assignment[]): Assignment[] {
+  const { on, today } = countMissingAsZero();
+  if (!on) return assignments;
+  return assignments.map((a) =>
+    a.status === "upcoming" && a.pointsEarned === null && a.pointsPossible > 0 && a.dueDate !== null && a.dueDate < today
+      ? { ...a, status: "completed", pointsEarned: 0 }
+      : a,
+  );
+}
+
 export function calculateTargetRequirements(course: Course): TargetRequirements {
+  const assignments = withMissing(course.assignments);
   const categories = course.categories.map((c) =>
-    calculateCategoryResult(c, course.assignments),
+    calculateCategoryResult(c, assignments),
   );
   const totalWeight = categories.reduce((s, c) => s + c.weight, 0);
   const target = course.targetGrade;
@@ -287,10 +303,11 @@ export function calculateUpcomingWeights(course: Course, now: Date): UpcomingWei
   if (totalWeight <= 0) return [];
   const scale = 100 / totalWeight;
   const out: UpcomingWeight[] = [];
+  const assignments = withMissing(course.assignments);
   for (const category of course.categories) {
-    const result = calculateCategoryResult(category, course.assignments);
+    const result = calculateCategoryResult(category, assignments);
     if (result.projectedPossible <= 0) continue;
-    for (const a of course.assignments) {
+    for (const a of assignments) {
       if (a.categoryId !== category.id || !isUpcoming(a)) continue;
       out.push({
         assignment: a,
@@ -459,18 +476,9 @@ export function allocateWeeklyStudyHours(
   };
 }
 
-const GPA_SCALE: [number, number, string][] = [
-  [93, 4.0, "A"], [90, 3.7, "A-"], [87, 3.3, "B+"], [83, 3.0, "B"], [80, 2.7, "B-"],
-  [77, 2.3, "C+"], [73, 2.0, "C"], [70, 1.7, "C-"], [67, 1.3, "D+"], [63, 1.0, "D"],
-  [60, 0.7, "D-"],
-];
-
-/** Standard US 4.0 scale. */
+/** Letter and GPA points for a percent, by the school's scale in Settings (a standard 4.0 table by default). */
 export function percentToGpa(percent: number): { points: number; letter: string } {
-  for (const [min, points, letter] of GPA_SCALE) {
-    if (percent + EPS >= min) return { points, letter };
-  }
-  return { points: 0, letter: "F" };
+  return letterAndPoints(percent);
 }
 
 export interface OverallSummary {

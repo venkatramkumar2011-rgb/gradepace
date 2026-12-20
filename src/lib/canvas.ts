@@ -8,6 +8,7 @@
  * place it is kept on a server is the optional phone-notification store,
  * encrypted (see src/lib/push).
  */
+import { prefs } from "./prefs.ts";
 import type { CanvasCourseData, CanvasCourseSummary, Course } from "./types.ts";
 
 export class CanvasError extends Error {
@@ -278,7 +279,7 @@ export function mergeCanvasCourse(
   return {
     id: existing?.id ?? newId(),
     name: existing?.name ?? data.name,
-    targetGrade: existing?.targetGrade ?? 90,
+    targetGrade: existing?.targetGrade ?? prefs().defaultTarget ?? 90,
     difficulty: existing?.difficulty ?? 3,
     createdAt: existing?.createdAt ?? now.toISOString(),
     categories,

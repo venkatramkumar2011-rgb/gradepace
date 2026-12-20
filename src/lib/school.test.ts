@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  newSchoolYear,
   checkMinimum, cumulativeGpa, dayType, gpaOf, meetsOn, normalizeUrl, sanitizeCourseExtras,
   sanitizeSchoolSettings, sanitizeSteps, sanitizeTerms, suggestSteps, isAssessment,
 } from "./school.ts";
@@ -113,4 +114,29 @@ test("a full saved state keeps the new fields", () => {
   assert.equal(state.courses[0].assignments[0].steps![0].done, true);
   assert.equal(state.terms![0].classes[0].percent, 91);
   assert.equal(state.settings!.gpaMinimum, 3.5);
+});
+
+test("a new school year saves graded classes as a past term and clears the rest", () => {
+  const graded: Course = {
+    id: "bio", name: "Biology", targetGrade: 90, difficulty: 3, createdAt: "", level: "ap",
+    categories: [{ id: "c", name: "All", weight: 100, dropLowest: 0 }],
+    assignments: [{ id: "a", categoryId: "c", title: "Quiz", dueDate: null, pointsEarned: 9, pointsPossible: 10, status: "completed" }],
+  };
+  const empty: Course = { ...graded, id: "art", name: "Art", level: undefined, assignments: [] };
+  const next = newSchoolYear({
+    version: 1, weeklyStudyBudget: 12, courses: [graded, empty],
+    sessions: [{ id: "s", courseId: "bio", startedAt: "", minutes: 30 } as never],
+    events: [
+      { id: "e1", title: "Practice", date: "2026-12-01", start: "16:00", end: "18:00" },
+      { id: "e2", title: "Lab", date: "2026-12-02", start: "16:00", end: "17:00", courseId: "bio" },
+    ],
+    settings: { gradeEntry: "own", termEnd: "2027-01-20", bedtime: "22:30" },
+  }, "2026-27", "t1");
+  assert.deepEqual(next.courses, []);
+  assert.equal(next.sessions, undefined);
+  assert.deepEqual(next.events?.map((e) => e.id), ["e1"]);
+  assert.deepEqual(next.terms, [{ id: "t1", name: "2026-27", classes: [{ name: "Biology", percent: 90, level: "ap" }] }]);
+  assert.equal(next.settings?.termEnd, undefined);
+  assert.equal(next.settings?.bedtime, "22:30", "other settings stay");
+  assert.equal(next.weeklyStudyBudget, 12);
 });

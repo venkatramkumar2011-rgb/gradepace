@@ -910,3 +910,23 @@ html.theme-vt::view-transition-new(root) {
 html[data-large-text] body {
   zoom: 1.15;
 }
+
+/* Settings: less motion, whatever the device says. */
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Settings: grades blurred until tapped, for school or a shared screen. */
+[data-hide-grades] .pv:not(.pv-shown) {
+  filter: blur(0.32em);
+  cursor: pointer;
+  user-select: none;
+}
+[data-hide-grades] .pv {
+  transition: filter 180ms var(--ease-out, ease-out);
+}

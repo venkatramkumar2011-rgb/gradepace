@@ -3,9 +3,10 @@ import { test } from "node:test";
 import {
   lateNights, parseIcsEvents, planTestPrep, planWindow,
   addDays, addMonths, courseHues, dateKey, defaultHue, isDateKey, itemsByDay, layoutDay, monthGrid,
-  occursOn, planStudyBlocks, sanitizeCalendar, toIcs, toMinutes, toTime, weekStart, type CalItem,
+  occursOn, planStudyBlocks, sanitizeCalendar, shownWeekStart, toIcs, toMinutes, toTime, weekStart, type CalItem,
 } from "./calendar.ts";
-import type { AppState, CalendarEvent, Course } from "./types.ts";
+import { setActivePrefs } from "./prefs.ts";
+import { DEFAULT_SETTINGS, type AppState, type CalendarEvent, type Course, type Settings } from "./types.ts";
 
 const course = (id: string, extra: Partial<Course> = {}): Course => ({
   id,
@@ -217,4 +218,49 @@ test("importing an .ics schedule", () => {
   assert.deepEqual(evs[0], { title: "Soccer practice", date: "2026-12-14", start: "16:00", end: "17:30", notes: "Field 2", repeat: "weekly", until: "2027-03-01" });
   assert.equal(evs[1].date, "2026-12-16");
   assert.deepEqual(evs[2], { title: "Tournament, away", date: "2026-12-19" });
+});
+
+/** Runs `fn` with some settings on, then puts the defaults back. */
+function withPrefs(patch: Partial<Settings>, fn: () => void) {
+  setActivePrefs({ ...DEFAULT_SETTINGS, ...patch });
+  try { fn(); } finally { setActivePrefs(DEFAULT_SETTINGS); }
+}
+
+test("planner settings: daily cap, days off from study, block length and start time", () => {
+  const now = new Date(2026, 11, 18, 9, 0); // Friday: Fri, Sat, Sun left
+  const remaining = new Map([["a", 240]]);
+  withPrefs({ maxStudyPerDay: 60, noStudyDays: [6], blockMinutes: 30, breakMinutes: 30, earliestStudy: "17:00" }, () => {
+    const blocks = planStudyBlocks({ remaining, now, busy: new Map() });
+    assert.ok(!blocks.some((b) => b.date === "2026-12-19"), "no study on Saturday");
+    for (const day of ["2026-12-18", "2026-12-20"]) {
+      const that = blocks.filter((b) => b.date === day);
+      assert.ok(that.reduce((s, b) => s + b.minutes, 0) <= 60, `at most an hour on ${day}`);
+    }
+    assert.ok(blocks.every((b) => b.minutes <= 30 && toMinutes(b.start) >= 17 * 60));
+    const fri = blocks.filter((b) => b.date === "2026-12-18");
+    if (fri.length > 1) assert.equal(toMinutes(fri[1].start) - toMinutes(fri[0].start), 60, "a 30-minute break");
+  });
+});
+
+test("test prep settings: more days, longer sessions, and extra days for finals", () => {
+  const c = course("a", {
+    categories: [{ id: "a-c", name: "Tests", weight: 100, dropLowest: 0 }],
+    assignments: [{ id: "t", categoryId: "a-c", title: "Final", dueDate: "2026-12-24", pointsEarned: null, pointsPossible: 100, status: "upcoming" }],
+  });
+  const now = new Date(2026, 11, 14, 8, 0);
+  withPrefs({ prepDays: 4, prepMinutes: 40 }, () => {
+    const blocks = planTestPrep({ courses: [c], now, busy: new Map(), existing: [] });
+    assert.deepEqual(blocks.map((b) => b.date), ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"]);
+    assert.equal(blocks.at(-1)!.minutes, 55);
+  });
+  withPrefs({ prepDays: 4, finalsStart: "2026-12-22", finalsEnd: "2026-12-24" }, () => {
+    assert.equal(planTestPrep({ courses: [c], now, busy: new Map(), existing: [] }).length, 6);
+  });
+});
+
+test("weeks on the calendar can start on Sunday", () => {
+  assert.equal(shownWeekStart("2026-12-16"), "2026-12-14");
+  assert.equal(shownWeekStart("2026-12-16", 0), "2026-12-13");
+  assert.equal(shownWeekStart("2026-12-13", 0), "2026-12-13");
+  assert.equal(shownWeekStart("2026-12-13", 1), "2026-12-07");
 });

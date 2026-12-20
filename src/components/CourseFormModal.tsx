@@ -1,5 +1,6 @@
 "use client";
 
+import { prefs } from "@/lib/prefs";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId, useStore } from "@/lib/store";
@@ -103,6 +104,13 @@ export function CategoryEditor({
   );
 }
 
+/** Categories a new class starts with, unless Settings has its own. */
+export const DEFAULT_NEW_CATEGORIES = [
+  { name: "Exams", weight: 50 },
+  { name: "Labs", weight: 30 },
+  { name: "Homework", weight: 20 },
+];
+
 export const toCategories = (rows: CategoryRow[]) =>
   rows
     .filter((r) => r.name.trim())
@@ -116,18 +124,16 @@ export const toCategories = (rows: CategoryRow[]) =>
 export function CourseFormModal({ course, onClose }: { course: Course | null; onClose: () => void }) {
   const { addCourse, updateCourse, deleteCourse } = useStore();
   const [name, setName] = useState(course?.name ?? "");
-  const [target, setTarget] = useState(String(course?.targetGrade ?? 90));
+  const [target, setTarget] = useState(String(course?.targetGrade ?? prefs().defaultTarget ?? 90));
   const [difficulty, setDifficulty] = useState(course?.difficulty ?? 3);
   const [rows, setRows] = useState<CategoryRow[]>(
     course
       ? course.categories.map((c) => ({
           id: c.id, name: c.name, weight: String(c.weight), dropLowest: String(c.dropLowest),
         }))
-      : [
-          { id: newId(), name: "Exams", weight: "50", dropLowest: "0" },
-          { id: newId(), name: "Labs", weight: "30", dropLowest: "0" },
-          { id: newId(), name: "Homework", weight: "20", dropLowest: "0" },
-        ],
+      : (prefs().defaultCategories?.length ? prefs().defaultCategories! : DEFAULT_NEW_CATEGORIES).map((c) => ({
+          id: newId(), name: c.name, weight: String(c.weight), dropLowest: "0",
+        })),
   );
 
   const categories = toCategories(rows);

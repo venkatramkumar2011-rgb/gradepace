@@ -46,3 +46,12 @@ test("forgets reminders for dates that have passed", () => {
   const r = dueReminder(state([]), evening, tz, { "bio:old": "2026-12-10", "bio:soon": "2026-12-17" });
   assert.deepEqual(r.reminded, { "bio:soon": "2026-12-17" });
 });
+
+test("reminder timing and quiet hours", () => {
+  const work = [asg("Lab", "2026-12-16"), asg("Quiz", "2026-12-18")];
+  const with_ = (settings: AppState["settings"]): AppState => ({ ...state(work), settings });
+  const morning = new Date(Date.UTC(2026, 11, 16, 13)); // 8 am Detroit
+  assert.equal(dueReminder(with_({ reminderTiming: "morning" }), morning, tz).payload?.title, "Due today: Lab");
+  assert.equal(dueReminder(with_({ reminderTiming: "twoDays" }), evening, tz).payload?.title, "Due in 2 days: Quiz");
+  assert.equal(dueReminder(with_({ reminderTiming: "twoDays", quietStart: "17:00", quietEnd: "07:00" }), evening, tz).payload, null);
+});

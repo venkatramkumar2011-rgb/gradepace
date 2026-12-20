@@ -10,6 +10,8 @@ import {
   percentToGpa,
 } from "./gradeEngine.ts";
 import { createSeedState } from "./seed.ts";
+import { setActivePrefs } from "./prefs.ts";
+import { DEFAULT_SETTINGS } from "./types.ts";
 import type { Assignment, Course } from "./types.ts";
 
 const NOW = new Date(2026, 10, 17, 15, 30);
@@ -254,4 +256,19 @@ test("what-if projection matches the required average and moves with scores", as
   const upcoming = orgo.assignments.find((a) => a.status === "upcoming")!;
   const base = projectFinalGrade(orgo, {}, 80);
   assert.ok(projectFinalGrade(orgo, { [upcoming.id]: 100 }, 80) > base);
+});
+
+test("past-due work with no grade counts as 0 only when that setting is on", () => {
+  const c = course({
+    categories: [{ id: "hw", name: "Homework", weight: 100, dropLowest: 0 }],
+    assignments: [a("hw", 10, 10), a("hw", null, 10, "2020-01-01"), a("hw", null, 10, "2999-01-01")],
+  });
+  assert.equal(calculateTargetRequirements(c).currentGrade, 100);
+  setActivePrefs({ ...DEFAULT_SETTINGS, missingAsZero: true });
+  try {
+    assert.equal(calculateTargetRequirements(c).currentGrade, 50);
+    assert.equal(calculateUpcomingWeights(c, NOW).length, 1, "only the future one is still to come");
+  } finally {
+    setActivePrefs(DEFAULT_SETTINGS);
+  }
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { prefs } from "@/lib/prefs";
 import { Check, Copy, Download, Link2, Play, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useAccount } from "@/lib/account";
@@ -292,7 +293,7 @@ export function PlanModal({ minutesLeft, replacing, onPlan, onClose }: {
   onPlan: (window: { start: number; end: number }) => number;
   onClose: () => void;
 }) {
-  const [from, setFrom] = useState("16:00");
+  const [from, setFrom] = useState(prefs().earliestStudy ?? "16:00");
   const [to, setTo] = useState("21:30");
   const [done, setDone] = useState<number | null>(null);
   const ok = isTime(from) && isTime(to) && toMinutes(to) - toMinutes(from) >= 60;

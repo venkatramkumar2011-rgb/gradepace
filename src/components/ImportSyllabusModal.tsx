@@ -1,5 +1,6 @@
 "use client";
 
+import { prefs } from "@/lib/prefs";
 import { ArrowLeft, FileText, Info, Loader2, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { newId, useStore } from "@/lib/store";
@@ -83,7 +84,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
         source: data.source,
         notice: data.notice,
         name: data.syllabus.courseName,
-        target: "90",
+        target: String(prefs().defaultTarget ?? 90),
         difficulty: 3,
         categories,
         assignments: data.syllabus.assignments.map((a) => ({
