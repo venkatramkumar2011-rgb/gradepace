@@ -4,7 +4,7 @@ import {
   ArrowDown, ArrowUp, BellRing, CalendarDays, ChevronDown, Download, GraduationCap, Link2, Lock, Palette, PenLine, School,
   ShieldCheck, Sparkles, X,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { addDays, dateKey, formatTime, parseKey } from "@/lib/calendar";
 import { DISTRACTIONS, STRICTNESS, parseFocusState } from "@/lib/focus";
 import { DEFAULT_CUTOFFS, HOME_CARDS, SCALE_PRESETS, cleanCutoffs, homeCards, letterAndPoints, schoolDaysOf } from "@/lib/prefs";
@@ -153,19 +153,33 @@ function Group({ icon, title, summary, open, onToggle, children }: {
   );
 }
 
-/** A row of choices where one is picked. */
+/** A row of choices where one is picked: a track with a highlight that glides between them. */
 function Seg<T extends string | number>({ label, hint, value, options, onChange }: {
   label: string; hint?: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void;
 }) {
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const pick = (i: number) => onChange(options[Math.max(0, Math.min(options.length - 1, i))].value);
   return (
     <div>
       <span className="block font-medium">{label}</span>
       {hint && <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>}
-      <div role="radiogroup" aria-label={label} className="mt-2 flex flex-wrap gap-1.5">
-        {options.map((o) => (
-          <button key={String(o.value)} type="button" role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}
-            className={cx("chip h-8 rounded-full px-3 text-sm",
-              o.value === value ? "bg-accent text-on-accent" : "bg-line-soft text-ink hover:bg-line")}>
+      <div role="radiogroup" aria-label={label}
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          pick(index + step);
+          const next = e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=radio]")[Math.max(0, Math.min(options.length - 1, index + step))];
+          next?.focus();
+        }}
+        className="seg relative mt-2 grid rounded-[22px] p-1"
+        style={{ "--i": index, "--n": options.length, gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } as CSSProperties}>
+        <span aria-hidden className="seg-pill" />
+        {options.map((o, i) => (
+          <button key={String(o.value)} type="button" role="radio" aria-checked={i === index} tabIndex={i === index ? 0 : -1}
+            onClick={() => pick(i)}
+            className={cx("press relative z-10 flex min-h-9 items-center justify-center rounded-full px-2 py-1 text-center text-[13px] font-medium leading-tight transition-colors duration-200",
+              i === index ? "text-ink" : "text-ink-soft hover:text-ink")}>
             {o.label}
           </button>
         ))}
