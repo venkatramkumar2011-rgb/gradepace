@@ -26,7 +26,7 @@ export function PastDue(p: ScreenProps) {
         Past due <AnimatedNumber value={items.length} decimals={0} className="text-bad/70" />
       </h2>
       <p className="mt-0.5 text-[13px] text-ink-soft">No grade yet. Turn it in, or log the grade if it&apos;s back.</p>
-      <ul className="mt-2 divide-y divide-line-soft">
+      <ul className="arrive mt-2 divide-y divide-line-soft">
         {shown.map((u) => {
           const late = -(u.daysUntil as number);
           return (
@@ -78,7 +78,7 @@ export function TodayPlan(p: ScreenProps) {
       {due.length === 0 && blocks.length === 0 ? (
         <p className="mt-3 text-[15px] text-ink-soft">Nothing due and no study left for today. Enjoy the afternoon.</p>
       ) : (
-        <ol className="mt-3 space-y-1">
+        <ol className="arrive mt-3 space-y-1">
           {due.map((u) => (
             <li key={u.assignment.id}>
               <button

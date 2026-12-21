@@ -124,7 +124,7 @@ export function HomeScreen(p: ScreenProps) {
 
   function classesCard() {
     return (
-      <section className="mt-12">
+      <section className="reveal mt-12">
         <div className="mb-4 flex items-end justify-between gap-3">
           <h2 className="text-[26px] font-semibold tracking-[-0.035em]">Your classes</h2>
           <Menu
@@ -147,7 +147,7 @@ export function HomeScreen(p: ScreenProps) {
                 <button
                   type="button"
                   onClick={() => p.navigate({ screen: "course", courseId: c.id })}
-                  className="press group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 surface px-5 py-4 text-left transition-[box-shadow,background-color] hover:ring-ink/25 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
+                  className="press lift group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 surface px-5 py-4 text-left hover:ring-ink/25 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-[19px] font-semibold tracking-[-0.02em] sm:text-[22px]">{c.name}</span>
@@ -236,11 +236,11 @@ function DueSoon(p: ScreenProps) {
   if (items.length === 0) return null;
   const shown = all ? items : items.slice(0, 5);
   return (
-    <section className="mt-12">
+    <section className="reveal mt-12">
       <h2 className="mb-4 text-[26px] font-semibold tracking-[-0.035em]">
         Coming up <AnimatedNumber value={items.length} decimals={0} className="text-ink-faint" />
       </h2>
-      <ul className="overflow-hidden surface py-1">
+      <ul className="arrive overflow-hidden surface py-1">
         {shown.map((u) => {
           const d = u.daysUntil as number;
           return (

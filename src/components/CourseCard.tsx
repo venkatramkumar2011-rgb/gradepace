@@ -44,7 +44,7 @@ export function GradedList({
       {graded.length === 0 ? (
         <p className="text-sm text-ink-faint">Nothing graded yet.</p>
       ) : (
-        <ul>
+        <ul className="arrive">
           {graded.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
               <div className="min-w-0">
@@ -103,11 +103,11 @@ export function Runway({ req }: { req: TargetRequirements }) {
     <div>
       <div className="relative h-1.5 rounded-full bg-track">
         <div
-          className={cx("absolute inset-y-0 left-0 rounded-full bg-accent-mark/20", glide)}
+          className={cx("grow-in absolute inset-y-0 left-0 rounded-full bg-accent-mark/20", glide)}
           style={{ width: `${max}%` }}
         />
         <div
-          className={cx("absolute inset-y-0 left-0 rounded-full bg-accent-mark", glide)}
+          className={cx("grow-in absolute inset-y-0 left-0 rounded-full bg-accent-mark", glide)}
           style={{ width: `${earned}%` }}
         />
         <div

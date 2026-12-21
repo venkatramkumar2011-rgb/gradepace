@@ -147,7 +147,7 @@ function Group({ icon, title, summary, open, onToggle, children }: {
         <ChevronDown className={cx("size-4 shrink-0 text-ink-faint transition-transform duration-200", open && "rotate-180")} />
       </button>
       <Collapse open={open}>
-        <div className="space-y-5 px-1 pb-5 pt-1">{children}</div>
+        <div className="cascade space-y-5 px-1 pb-5 pt-1">{children}</div>
       </Collapse>
     </section>
   );
@@ -164,7 +164,7 @@ function Seg<T extends string | number>({ label, hint, value, options, onChange 
       <div role="radiogroup" aria-label={label} className="mt-2 flex flex-wrap gap-1.5">
         {options.map((o) => (
           <button key={String(o.value)} type="button" role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}
-            className={cx("press h-8 rounded-full px-3 text-sm transition-colors",
+            className={cx("chip h-8 rounded-full px-3 text-sm",
               o.value === value ? "bg-accent text-on-accent" : "bg-line-soft text-ink hover:bg-line")}>
             {o.label}
           </button>
@@ -187,7 +187,7 @@ function Days({ label, hint, value, onChange }: { label: string; hint?: string; 
           const on = value.includes(i);
           return (
             <button key={d} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort())}
-              className={cx("press h-8 w-12 rounded-full text-sm transition-colors",
+              className={cx("chip h-8 w-12 rounded-full text-sm",
                 on ? "bg-accent text-on-accent" : "bg-line-soft text-ink hover:bg-line")}>
               {d}
             </button>
@@ -273,7 +273,7 @@ function GradeSettings({ s, set }: SetProps) {
       <div>
         <span className="block font-medium">Categories new classes start with</span>
         <span className="mt-0.5 block text-sm text-ink-soft">Your school&apos;s usual setup, so each new class needs fewer edits.</span>
-        <ul className="mt-2 space-y-2">
+        <ul className="arrive mt-2 space-y-2">
           {cats.map((c, i) => (
             <li key={i} className="flex items-center gap-2">
               <input aria-label="Category name" className={cx(inputClass, "min-w-0 flex-1")} value={c.name}
@@ -405,13 +405,13 @@ function LookSettings({ s, set }: SetProps) {
       <div>
         <span className="block font-medium">Home</span>
         <span className="mt-0.5 block text-sm text-ink-soft">What shows on Home, and in what order.</span>
-        <ul className="mt-2 divide-y divide-line-soft rounded-xl border border-line-soft">
+        <ul className="arrive mt-2 divide-y divide-line-soft rounded-xl border border-line-soft">
           {cards.map((c, i) => (
             <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
               <label className={cx("flex min-w-0 flex-1 items-center gap-2.5", c.id !== "classes" && "cursor-pointer")}>
                 <input type="checkbox" checked={c.on} disabled={c.id === "classes"}
                   onChange={(e) => set({ homeCards: cards.map((x) => (x.id === c.id ? { ...x, on: e.target.checked } : x)) })}
-                  className="size-4 shrink-0 accent-[var(--color-accent)]" />
+                  className="shrink-0" />
                 <span className={cx("truncate text-sm", !c.on && "text-ink-faint")}>{HOME_CARDS.find((h) => h.id === c.id)!.label}</span>
               </label>
               <button type="button" aria-label={`Move ${HOME_CARDS.find((h) => h.id === c.id)!.label} up`} disabled={i === 0} onClick={() => move(i, -1)}
@@ -453,7 +453,7 @@ function FocusDefaults() {
             return (
               <button key={d.id} type="button" aria-pressed={on}
                 onClick={() => save({ blocked: on ? f.blocked.filter((x) => x !== d.id) : [...f.blocked, d.id] })}
-                className={cx("press h-8 rounded-full px-3 text-sm transition-colors", on ? "bg-accent text-on-accent" : "bg-line-soft text-ink hover:bg-line")}>
+                className={cx("chip h-8 rounded-full px-3 text-sm", on ? "bg-accent text-on-accent" : "bg-line-soft text-ink hover:bg-line")}>
                 {d.label}
               </button>
             );
@@ -544,7 +544,7 @@ function SoundSwitch() {
           role="switch"
           checked={on}
           onChange={(e) => setSoundsEnabled(e.target.checked)}
-          className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
+          className="mt-0.5"
         />
       </label>
     </div>
@@ -559,7 +559,7 @@ function Switch({ title, hint, checked, onChange }: { title: string; hint: strin
         <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>
       </span>
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]" />
+        className="mt-0.5" />
     </label>
   );
 }

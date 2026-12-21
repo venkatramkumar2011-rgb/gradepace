@@ -59,7 +59,7 @@ export function setThemePreference(pref: ThemePreference, origin?: { x: number; 
   const root = document.documentElement;
   const before = root.dataset.theme ?? resolved(readThemePreference());
   const changes = resolved(pref) !== before;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || root.hasAttribute("data-reduce-motion");
   if (!changes || reduce || typeof document.startViewTransition !== "function") {
     apply();
     return;

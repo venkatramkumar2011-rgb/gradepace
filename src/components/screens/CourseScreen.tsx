@@ -88,7 +88,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         </ClassGlowCard>
       </section>
 
-      <section className="mx-auto mt-10 max-w-3xl">
+      <section className="reveal mx-auto mt-10 max-w-3xl">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="display text-[30px] leading-none"><Lean>
             Up <span className="display-em text-accent-ink">next</span> <AnimatedNumber value={items.length} decimals={0} className="text-ink-faint" />
@@ -120,7 +120,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
             {fromCanvas ? "Nothing coming up in Canvas." : "Nothing left on the list. Add an assignment to plan for it."}
           </p>
         ) : (
-          <ul ref={listRef} className="overflow-hidden surface py-1">
+          <ul ref={listRef} className="arrive overflow-hidden surface py-1">
             {shown.map((u) => {
               const auto = logTarget?.id === u.assignment.id;
               return (
@@ -153,7 +153,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
           onEdit={() => p.openModal({ kind: "schedule", courseId: course.id })}
           onShare={() => p.openModal({ kind: "share", courseId: course.id })} />
 
-        <div className="mt-10 border-t border-line pt-5">
+        <div className="reveal mt-10 border-t border-line pt-5">
           <button
             type="button"
             aria-expanded={showGraded}

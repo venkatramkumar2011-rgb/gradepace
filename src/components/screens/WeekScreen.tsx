@@ -52,7 +52,7 @@ export function WeekScreen(p: ScreenProps) {
       <h2 className="display mt-12 text-[30px] leading-none sm:text-[38px]"><Lean>
         Where the hours <span className="display-em text-accent-ink">go</span>
       </Lean></h2>
-      <ol className="mt-5 space-y-3">
+      <ol className="arrive mt-5 space-y-3">
         {rows.map((row, i) => {
           const [, ...rest] = row.explanation.split(" — ");
           const isOpen = open === row.courseId;
@@ -225,7 +225,7 @@ function Today({ plan, studied, onFocus }: { plan: ScreenProps["plan"]; studied:
       ) : (
         <>
           <p className="display tabular mt-1 text-[44px] leading-none"><Lean><AnimatedDuration minutes={total} /></Lean></p>
-          <ul className="mt-2 divide-y divide-line-soft">
+          <ul className="arrive mt-2 divide-y divide-line-soft">
             {blocks.map((b) => {
               const running = timer?.courseId === b.courseId;
               return (

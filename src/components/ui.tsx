@@ -249,7 +249,7 @@ export function Modal({
             </IconButton>
           </div>
         </div>
-        <div ref={body} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
+        <div ref={body} className="sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
         {footer && (
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {footer}
@@ -285,13 +285,16 @@ export function Menu({
   label: string;
 }) {
   const [open, setOpen] = useState(false);
+  // While closing, the menu stays up for its fade-out.
+  const [leaving, setLeaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const dismiss = () => setLeaving(true);
 
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) {
-        setOpen(false);
+        setLeaving(true);
       }
     };
     document.addEventListener("mousedown", close);
@@ -304,12 +307,27 @@ export function Menu({
 
   return (
     <div ref={ref} className="relative">
-      {trigger({ open, toggle: () => setOpen((v) => !v) })}
+      {trigger({
+        open: open && !leaving,
+        toggle: () => {
+          if (open && !leaving) dismiss();
+          else {
+            setLeaving(false);
+            setOpen(true);
+          }
+        },
+      })}
       {open && (
         <div
           role="menu"
           aria-label={label}
-          className="pop-in absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]"
+          onAnimationEnd={(e) => {
+            if (leaving && e.target === e.currentTarget) {
+              setOpen(false);
+              setLeaving(false);
+            }
+          }}
+          className={cx(leaving ? "pop-out" : "pop-in", "absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]")}
         >
           {items.map((item) => (
             <button
@@ -317,7 +335,7 @@ export function Menu({
               type="button"
               role="menuitem"
               onClick={() => {
-                setOpen(false);
+                dismiss();
                 item.onSelect();
               }}
               className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-ink transition-colors hover:bg-line-soft"
