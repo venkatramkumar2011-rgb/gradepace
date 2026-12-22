@@ -5,11 +5,13 @@
  * (Apache-2.0). Everything runs in a Web Worker in the browser from files this
  * site serves itself (public/ocr, copied by scripts/copy-ocr.mjs): photos never
  * leave the device and each scan costs nothing. The first scan downloads the
- * reader (about 7 MB); after that the browser has it cached.
+ * reader (about 7 MB); after that the browser has it cached. The phone apps use
+ * the phone's own reader instead (nativeOcr.ts), with this one as the backup.
  */
 import type { Worker } from "tesseract.js";
 import { cleanForOcr, estimateSkew, grayForOcr, isScreenshot, ocrScale } from "./ocrImage";
 import { layoutText, type OcrWord } from "./ocrLayout";
+import { nativeReader, readPageNatively } from "./nativeOcr";
 
 export type OcrStage = "loading" | "reading";
 export type OcrProgress = (stage: OcrStage, progress: number) => void;
@@ -93,6 +95,15 @@ async function prepare(image: Blob): Promise<HTMLCanvasElement> {
  * easier to read on its own.
  */
 export async function readPage(image: Blob, onProgress: OcrProgress): Promise<{ text: string; unsure: number }> {
+  const reader = nativeReader();
+  if (reader) {
+    try {
+      return await readPageNatively(reader, image, (done) => onProgress("reading", done));
+    } catch (e) {
+      // A picture that won't open won't open here either; otherwise use the browser's reader.
+      if (e instanceof DOMException) throw e;
+    }
+  }
   report = onProgress;
   const [w, canvas] = await Promise.all([getWorker(), prepare(image)]);
   const { PSM } = await import("tesseract.js");

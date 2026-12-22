@@ -1,7 +1,7 @@
 "use client";
 
 import { Lean } from "../Lean";
-import { Check, Flame, Lock, Minus, Plus, ShieldCheck, Smartphone, Timer } from "lucide-react";
+import { Check, Flame, Lock, Minus, Plus, ShieldCheck, Timer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -16,6 +16,7 @@ import { newId, useStore } from "@/lib/store";
 import { AnimatedDuration, AnimatedNumber, Countdown, cx } from "../ui";
 import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
+import { AppBlocking, useAppBlocking } from "../AppBlocking";
 import { StudyRoom } from "../StudyRoom";
 import { DueFocusBanner, FOCUS_KEY, ScheduleEditor, scheduledSession, useMinuteClock } from "../ScheduledFocus";
 
@@ -60,6 +61,8 @@ export function FocusScreen(p: ScreenProps) {
     stateRef.current = state;
     finishRef.current = finish;
   });
+
+  useAppBlocking(active);
 
   // Tick once a second while a session runs; finish it when time is up.
   useEffect(() => {
@@ -284,13 +287,7 @@ export function FocusScreen(p: ScreenProps) {
               );
             })}
           </div>
-          <p className="mt-4 flex gap-2.5 rounded-xl bg-line-soft/60 p-3 text-[13px] leading-relaxed text-ink-soft">
-            <Smartphone className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-            <span>
-              Blocking other apps needs the GradePace phone app, which is on the way. Here on the web, Focus runs your
-              timer, keeps your streak, and logs the time to your class.
-            </span>
-          </p>
+          <AppBlocking blocked={state.blocked} onToggle={toggleApp} />
         </section>
 
         <ScheduleEditor state={state} save={save} now={clockNow} />

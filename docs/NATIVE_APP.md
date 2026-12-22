@@ -18,6 +18,18 @@ so the app can't be a static export. Instead the app opens the live site,
   is already wired up: `src/lib/haptics.ts` uses it inside the app and falls
   back to `navigator.vibrate` on the web.
 
+Two features are written for GradePace itself, not from a plugin package:
+
+- **Text reader** (grade scanning): `TextReader.swift` + `TextReaderPlugin.swift`
+  on iPhone (Apple Vision), `TextReaderPlugin.java` on Android (ML Kit). The web
+  side is `src/lib/nativeOcr.ts`; if the reader is missing or fails, the browser's
+  Tesseract reader runs instead.
+- **App blocking** (Android): `FocusBlockPlugin.java` starts `FocusBlockService.java`,
+  which covers blocked apps with `FocusShield.java` until the session ends. The
+  rules are in `FocusRules.java` (tested by `FocusRulesTest`). The web side is
+  `src/lib/appBlock.ts`. It blocks apps, not websites in a browser. Google Play
+  will ask why it needs usage access and the special-use foreground service.
+
 If the site moves to its own domain, change `server.url` and run `npm run app:sync`.
 
 ## Running it
@@ -39,7 +51,7 @@ sign in to Xcode with a free Apple ID (the app lasts 7 days, then reinstall).
 | Google Play | Google Play Console, $25 once | Repo owner or team |
 | Push notifications in the app | Apple: an APNs key from the developer account. Android: a Firebase project. Then add `@capacitor/push-notifications` and send to the device tokens next to the existing web push (`src/lib/push`). | After the accounts exist |
 | Home Screen widget | A WidgetKit extension in Xcode (iOS) and an App Widget (Android), reading the next due item from shared storage (an App Group on iOS). | After the accounts exist |
-| Blocking other apps during Focus | iOS: the Screen Time API (FamilyControls, ManagedSettings, DeviceActivity). Apple has to approve the **Family Controls** entitlement for the account first, and it only runs on a real device. Android: an accessibility or usage-access service, which Google Play reviews closely. | Apply once the Apple account exists |
+| Blocking other apps during Focus | iOS: the Screen Time API (FamilyControls, ManagedSettings, DeviceActivity). Apple has to approve the **Family Controls** entitlement for the account first, and it only runs on a real device. Android: written with usage access and an overlay, no account needed to test it. | Apply once the Apple account exists |
 
 Until then the web version keeps doing what it does now: Focus runs the timer,
 streak and study log, and reminders use web push where the browser allows it.

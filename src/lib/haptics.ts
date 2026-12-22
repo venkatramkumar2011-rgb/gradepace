@@ -8,6 +8,8 @@
  * in Settings.
  */
 
+import { nativePlugin } from "./native";
+
 export type Feel = "light" | "medium" | "success";
 
 let enabled = true;
@@ -22,16 +24,11 @@ type NativeHaptics = {
   notification(o: { type: "SUCCESS" | "WARNING" | "ERROR" }): Promise<void>;
 };
 
-function native(): NativeHaptics | null {
-  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { Haptics?: NativeHaptics } } }).Capacitor;
-  return cap?.isNativePlatform?.() ? (cap.Plugins?.Haptics ?? null) : null;
-}
-
 const PATTERNS: Record<Feel, number | number[]> = { light: 8, medium: 30, success: [20, 40, 20] };
 
 export function haptic(feel: Feel = "light") {
   if (!enabled || typeof window === "undefined") return;
-  const n = native();
+  const n = nativePlugin<NativeHaptics>("Haptics");
   if (n) {
     void (feel === "success" ? n.notification({ type: "SUCCESS" }) : n.impact({ style: feel === "light" ? "LIGHT" : "MEDIUM" })).catch(() => {});
     return;

@@ -67,6 +67,51 @@ const median = (xs: number[]) => {
   return s[Math.floor(s.length / 2)];
 };
 
+/**
+ * Undoes the slope of a photo taken at an angle, from the word positions alone:
+ * finds the turn (up to 10 degrees either way) that lines the words up into the
+ * sharpest rows. The phone's own readers handle a tilted picture fine, but
+ * across a wide table even 2 degrees moves the last column down a whole row.
+ * `angle` is in degrees, turned about the top left corner.
+ */
+export function straighten(words: OcrWord[]): { words: OcrWord[]; angle: number } {
+  if (words.length < 8) return { words, angle: 0 };
+  const height = median(words.map((w) => w.y1 - w.y0)) || 1;
+  const bin = height / 4;
+  const centres = words.map((w) => [(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2]);
+  const turned = ([x, y]: number[], deg: number) => {
+    const a = (-deg * Math.PI) / 180;
+    return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+  };
+  // Words sharing a thin strip score together, so sharp rows beat smeared ones.
+  const sharpness = (deg: number) => {
+    const strips = new Map<number, number>();
+    for (const c of centres) {
+      const at = turned(c, deg)[1] / bin;
+      const low = Math.floor(at);
+      strips.set(low, (strips.get(low) ?? 0) + low + 1 - at);
+      strips.set(low + 1, (strips.get(low + 1) ?? 0) + at - low);
+    }
+    let sum = 0;
+    for (const n of strips.values()) sum += n * n;
+    return sum;
+  };
+  let angle = 0;
+  let score = sharpness(0) * 1.02;
+  for (let tenths = -100; tenths <= 100; tenths++) {
+    const s = sharpness(tenths / 10);
+    if (s > score) [angle, score] = [tenths / 10, s];
+  }
+  if (Math.abs(angle) < 0.15) return { words, angle: 0 };
+  const straight = words.map((w, i) => {
+    const [x, y] = turned(centres[i], angle);
+    const halfW = (w.x1 - w.x0) / 2;
+    const halfH = (w.y1 - w.y0) / 2;
+    return { ...w, x0: x - halfW, x1: x + halfW, y0: y - halfH, y1: y + halfH };
+  });
+  return { words: straight, angle };
+}
+
 /** Groups words into lines by their vertical centres, tolerating a slight tilt. */
 function toLines(words: OcrWord[], height: number): OcrWord[][] {
   const lines: { y: number; words: OcrWord[] }[] = [];

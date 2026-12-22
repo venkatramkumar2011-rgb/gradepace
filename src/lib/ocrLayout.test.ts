@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fixDigits, layoutText, readOverallPercent, type OcrWord } from "./ocrLayout.ts";
+import { fixDigits, layoutText, readOverallPercent, straighten, type OcrWord } from "./ocrLayout.ts";
 import { parsePastedGrades } from "./gradePaste.ts";
 
 // Builds words the way an OCR engine reports them: one box per word.
@@ -216,4 +216,26 @@ test("fills points possible read as 0 or blank from the same category, and flags
   const parsed = parsePastedGrades(text, NOW);
   assert.deepEqual(parsed.assignments.find((a) => a.title === "Unit 3")?.pointsPossible, 50);
   assert.equal(unsure, 1);
+});
+
+test("a photo taken at an angle is straightened back into the same rows", () => {
+  const table = page([
+    [40, [[20, "Assignment"], [260, "Category"], [520, "Score"], [900, "Possible"]]],
+    [70, [[20, "Lab"], [260, "Labs"], [520, "18"], [900, "20"]]],
+    [100, [[20, "Quiz"], [260, "Quizzes"], [520, "9"], [900, "10"]]],
+    [130, [[20, "Test"], [260, "Tests"], [520, "41"], [900, "50"]]],
+  ]);
+  const flat = layoutText(table).text;
+  for (const degrees of [-7, -2.5, 2, 6]) {
+    const a = (degrees * Math.PI) / 180;
+    const tilted = table.map((w) => {
+      const [cx, cy, hw, hh] = [(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, (w.x1 - w.x0) / 2, (w.y1 - w.y0) / 2];
+      const [x, y] = [cx * Math.cos(a) - cy * Math.sin(a), cx * Math.sin(a) + cy * Math.cos(a)];
+      return { ...w, x0: x - hw, x1: x + hw, y0: y - hh, y1: y + hh };
+    });
+    const { words, angle } = straighten(tilted);
+    assert.ok(Math.abs(angle - degrees) < 0.6, `${degrees} read as ${angle}`);
+    assert.equal(layoutText(words).text, flat);
+  }
+  assert.equal(straighten(table).angle, 0);
 });
