@@ -1,15 +1,16 @@
 "use client";
 
 import { prefs } from "@/lib/prefs";
-import { Check, Copy, Download, Link2, Play, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Copy, Download, Link2, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useAccount } from "@/lib/account";
 import {
-  EVENT_HUE, SWATCHES, courseHues, dateKey, defaultHue, formatTime, isTime, parseIcsEvents, parseKey, toIcs, toMinutes, toTime,
+  EVENT_HUE, SWATCHES, courseHues, defaultHue, formatTime, isTime, parseIcsEvents, parseKey, toIcs, toMinutes, toTime,
 } from "@/lib/calendar";
+import type { StudyAllocation } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
 import type { CalendarEvent, StudyBlock } from "@/lib/types";
-import { Button, Field, Input, Modal, cx, inputClass } from "../ui";
+import { AnimatedNumber, Button, Field, Input, Modal, TimeTap, cx, inputClass } from "../ui";
 
 const SWATCH_NAMES: Record<number, string> = {
   201: "Blue", 225: "Indigo", 262: "Violet", 290: "Purple", 330: "Pink", 0: "Red",
@@ -246,16 +247,6 @@ export function StudyModal({ block, date, start, onClose }: {
       }
     >
       <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), save())}>
-        {block && block.date === dateKey(new Date()) && (
-          <button
-            type="button"
-            onClick={() => (store.startTimer(block.courseId), onClose())}
-            className="press flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-on-accent hover:bg-accent-strong"
-          >
-            <Play className="size-4 fill-current" />
-            Start studying now
-          </button>
-        )}
         <Field label="Class">
           <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputClass}>
             {courses.map((c) => (
@@ -285,65 +276,94 @@ export function StudyModal({ block, date, start, onClose }: {
 
 // ---------- plan the week ----------
 
-export function PlanModal({ minutesLeft, replacing, onPlan, onClose }: {
+export function PlanModal({ budget, setBudget, allocations, minutesLeft, replacing, onPlan, onClose }: {
+  /** Study hours a week, and how they're shared between classes. */
+  budget: number;
+  setBudget: (hours: number) => void;
+  allocations: StudyAllocation[];
   /** Study time still to place this week. */
   minutesLeft: number;
   /** Study blocks already planned for the rest of the week, replaced by a new plan. */
   replacing: number;
-  onPlan: (window: { start: number; end: number }) => number;
+  onPlan: (window: { start: number; end: number }, prep: boolean) => number;
   onClose: () => void;
 }) {
   const [from, setFrom] = useState(prefs().earliestStudy ?? "16:00");
   const [to, setTo] = useState("21:30");
+  const [prep, setPrep] = useState(true);
   const [done, setDone] = useState<number | null>(null);
   const ok = isTime(from) && isTime(to) && toMinutes(to) - toMinutes(from) >= 60;
-  const hours = Math.round((minutesLeft / 60) * 10) / 10;
+  const { state } = useStore();
+  const hues = courseHues(state.courses);
+  const pill = "press bg-card !rounded-full px-4 py-2 font-semibold ring-1 ring-line";
+  const most = Math.max(0.5, ...allocations.map((a) => a.hours));
+  if (done !== null) {
+    return (
+      <Modal poster title="Plan my study time" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+        <p className="text-[16px] text-ink">
+          {done > 0
+            ? `Added ${done} study ${done === 1 ? "block" : "blocks"} around everything else. Tap one to change it.`
+            : "There wasn't any free time left in that window this week. Try a wider window."}
+        </p>
+      </Modal>
+    );
+  }
   return (
     <Modal
+      poster
       title="Plan my study time"
-      subtitle="Puts the rest of this week's study hours on your calendar, around everything else."
+      subtitle="Finds free time around school, practice and the rest."
       onClose={onClose}
       footer={
-        done === null ? (
-          <Button variant="primary" disabled={!ok || minutesLeft <= 0} onClick={() => setDone(onPlan({ start: toMinutes(from), end: toMinutes(to) }))}>
-            Plan it
-          </Button>
-        ) : (
-          <Button variant="primary" onClick={onClose}>Done</Button>
-        )
+        <Button variant="primary" className="h-12 w-full !rounded-full text-[16px]" disabled={!ok || (minutesLeft <= 0 && !prep)} onClick={() => setDone(onPlan({ start: toMinutes(from), end: toMinutes(to) }, prep))}>
+          {replacing > 0 ? "Plan my week again" : "Plan my week"}
+        </Button>
       }
     >
-      {done === null ? (
-        <div className="space-y-4">
-          <p className="text-[15px] text-ink">
-            {minutesLeft > 0 ? (
-              <>
-                <b className="tabular">{hours} {hours === 1 ? "hour" : "hours"}</b> left to plan this week, split into 30–60 minute blocks, heaviest classes first.
-              </>
-            ) : (
-              "You've studied (or planned) every hour this week. Nice."
-            )}
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Earliest">
-              <Input type="time" step={900} value={from} onChange={(e) => setFrom(e.target.value)} />
-            </Field>
-            <Field label="Latest">
-              <Input type="time" step={900} value={to} onChange={(e) => setTo(e.target.value)} />
-            </Field>
-          </div>
-          {!ok && <p className="text-xs text-bad">Leave at least an hour between them.</p>}
-          {replacing > 0 && (
-            <p className="text-[13px] text-ink-soft">
-              This replaces the {replacing} study {replacing === 1 ? "block" : "blocks"} already planned for later this week.
-            </p>
-          )}
+      <div className="text-center">
+        <p className="flex items-baseline justify-center gap-2">
+          <AnimatedNumber value={budget} decimals={0} className="poster text-[76px] leading-none" />
+          <span className="text-[17px] font-semibold">hours a week</span>
+        </p>
+        <input
+          type="range" min={2} max={40} step={1} value={budget} onChange={(e) => setBudget(Number(e.target.value))}
+          className="budget mt-1 w-full" style={{ "--p": (budget - 2) / 38 } as CSSProperties} aria-label="Study hours a week" aria-valuetext={`${budget} hours a week`}
+        />
+      </div>
+      {/* Who gets the hours: the classes that need them most. */}
+      <ul className="mt-4 space-y-2.5">
+        {allocations.map((a) => (
+          <li key={a.courseId} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3rem] items-center gap-3 text-[15px]">
+            <span className="truncate font-medium">{a.courseName}</span>
+            <span className="h-2.5 overflow-hidden rounded-full bg-track">
+              <span className="cal-tint block h-full rounded-full transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
+                style={{ "--h": hues.get(a.courseId) ?? EVENT_HUE, width: `${(a.hours / most) * 100}%`, background: "var(--cal-dot)" } as CSSProperties} />
+            </span>
+            <span className="text-right font-semibold tabular-nums"><AnimatedNumber value={a.hours} decimals={a.hours % 1 ? 1 : 0} suffix="h" /></span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 divide-y-2 divide-line border-y-2 border-line text-[16px]">
+        <div className="flex items-center justify-between gap-3 py-3">
+          <span className="font-semibold">Between</span>
+          <span className="flex items-center gap-2">
+            <TimeTap label="Earliest" value={from} onChange={setFrom} className={pill} />
+            <span className="text-ink-soft">and</span>
+            <TimeTap label="Latest" value={to} onChange={setTo} className={pill} />
+          </span>
         </div>
-      ) : (
-        <p className="text-[15px] text-ink">
-          {done > 0
-            ? `Added ${done} study ${done === 1 ? "block" : "blocks"}. Drag any of them to move it, or tap one to change it.`
-            : "There wasn't any free time left in that window this week. Try a wider window."}
+        <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
+          <span>
+            <span className="block font-semibold">Start early on tests</span>
+            <span className="block text-[14px] text-ink-soft">A little each day before one, not one long night.</span>
+          </span>
+          <input type="checkbox" role="switch" checked={prep} onChange={(e) => setPrep(e.target.checked)} />
+        </label>
+      </div>
+      {!ok && <p className="mt-2 text-[14px] text-bad">Leave at least an hour between them.</p>}
+      {replacing > 0 && (
+        <p className="mt-3 text-[14px] text-ink-soft">
+          Replaces the {replacing} study {replacing === 1 ? "block" : "blocks"} already on your calendar later this week.
         </p>
       )}
     </Modal>

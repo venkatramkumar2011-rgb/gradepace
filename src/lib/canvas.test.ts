@@ -103,6 +103,11 @@ test("re-sync keeps user settings, manual work and locally logged grades", () =>
   assert.deepEqual([final.id, final.status, final.pointsEarned], [finalId, "completed", 91]);
   assert.ok(again.assignments.some((a) => a.id === "manual"));
 
+  // Turned in and checked off, but not graded yet: a sync leaves the check alone.
+  const handedIn = { ...first, assignments: first.assignments.map((a) => (a.externalId === "2" ? { ...a, status: "completed" as const, steps: [{ id: "s", title: "Outline", date: null, done: true }] } : a)) };
+  const kept = mergeCanvasCourse(handedIn, data, "https://school.instructure.com", NOW, newId).assignments.find((a) => a.externalId === "2")!;
+  assert.deepEqual([kept.status, kept.pointsEarned, kept.steps?.length], ["completed", null, 1]);
+
   // Once Canvas posts a grade, Canvas wins.
   const posted = structuredClone(groups);
   posted[0].assignments![1].submission = { score: 70, workflow_state: "graded" };

@@ -165,24 +165,13 @@ export type CalItem =
       date: string;
       hue: number;
       done: boolean;
-    }
-  | {
-      /** The countdown to a test, on each of the three days before it. */
-      kind: "prep";
-      id: string;
-      courseId: string;
-      assignmentId: string;
-      title: string;
-      date: string;
-      hue: number;
-      daysLeft: number;
     };
 
 export type TimedItem = Extract<CalItem, { kind: "study" | "class" | "event" }> & { start: number; end: number };
 export const isTimed = (i: CalItem): i is TimedItem =>
   i.kind === "study" || i.kind === "class" || (i.kind === "event" && i.start !== null);
 /** Things you can drag to another day or time. */
-export const isMovable = (i: CalItem) => i.kind !== "class" && i.kind !== "prep";
+export const isMovable = (i: CalItem) => i.kind !== "class";
 
 const startOf = (i: CalItem) => (isTimed(i) ? i.start : -1);
 
@@ -202,7 +191,6 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
   const names = new Map(state.courses.map((c) => [c.id, c.name]));
 
   const settings: Partial<Settings> = state.settings ?? {};
-  const today = dateKey(now);
   for (const c of state.courses) {
     const weights = new Map(calculateUpcomingWeights(c, now).map((u) => [u.assignment.id, u.weight]));
     const hue = hues.get(c.id)!;
@@ -221,13 +209,6 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
       for (const st of a.steps ?? []) {
         if (!st.date) continue;
         add({ kind: "step", id: st.id, courseId: c.id, assignmentId: a.id, title: st.title, parentTitle: a.title, date: st.date, hue, done: st.done });
-      }
-      if (a.dueDate && a.status !== "completed" && a.dueDate > today && isAssessment(c, a)) {
-        for (let back = 1; back <= 3; back++) {
-          const k = addDays(a.dueDate, -back);
-          if (k < today) break;
-          add({ kind: "prep", id: `${a.id}-${back}`, courseId: c.id, assignmentId: a.id, title: a.title, date: k, hue, daysLeft: back });
-        }
       }
       if (!a.dueDate) continue;
       add({
@@ -286,33 +267,6 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
   }
 
   for (const list of out.values()) list.sort((a, b) => startOf(a) - startOf(b) || a.title.localeCompare(b.title));
-  return out;
-}
-
-/**
- * Side-by-side columns for timed things that overlap on one day, so none
- * hides another. Returns each item's column and how many columns its group uses.
- */
-export function layoutDay<T extends { start: number; end: number }>(items: T[]): { item: T; col: number; cols: number }[] {
-  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
-  const out: { item: T; col: number; cols: number }[] = [];
-  let group: { item: T; col: number; cols: number }[] = [];
-  let groupEnd = -1;
-  const close = () => {
-    const cols = Math.max(1, ...group.map((g) => g.col + 1));
-    for (const g of group) g.cols = cols;
-    out.push(...group);
-    group = [];
-  };
-  for (const item of sorted) {
-    if (item.start >= groupEnd && group.length) close();
-    const used = new Set(group.filter((g) => g.item.end > item.start).map((g) => g.col));
-    let col = 0;
-    while (used.has(col)) col++;
-    group.push({ item, col, cols: 1 });
-    groupEnd = Math.max(groupEnd, item.end);
-  }
-  if (group.length) close();
   return out;
 }
 

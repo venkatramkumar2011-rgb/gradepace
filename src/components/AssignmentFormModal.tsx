@@ -5,15 +5,19 @@ import { useState, type CSSProperties } from "react";
 import { dateKey } from "@/lib/calendar";
 import { suggestSteps } from "@/lib/school";
 import { newId, useStore } from "@/lib/store";
-import type { Assignment, AssignmentStatus, AssignmentStep, Course } from "@/lib/types";
+import type { Assignment, AssignmentStep, Course } from "@/lib/types";
 import { Button, Field, Input, Modal, cx, inputClass } from "./ui";
+
+/** Where a piece of work is: still to do, handed in and waiting, or graded. */
+type Stage = "todo" | "in" | "graded";
+const stageOf = (a: Assignment | null): Stage => (a?.status !== "completed" ? "todo" : a.pointsEarned === null ? "in" : "graded");
 
 export function AssignmentFormModal({
   course, assignment, grading, onClose,
 }: {
   course: Course;
   assignment: Assignment | null;
-  /** Opened to enter a score: starts on Completed, with the score box ready. */
+  /** Opened to enter a score: starts on Graded, with the score box ready. */
   grading?: boolean;
   onClose: () => void;
 }) {
@@ -21,7 +25,7 @@ export function AssignmentFormModal({
   const [title, setTitle] = useState(assignment?.title ?? "");
   const [categoryId, setCategoryId] = useState(assignment?.categoryId ?? course.categories[0]?.id ?? "");
   const [dueDate, setDueDate] = useState(assignment?.dueDate ?? "");
-  const [status, setStatus] = useState<AssignmentStatus>(grading ? "completed" : assignment?.status ?? "upcoming");
+  const [stage, setStage] = useState<Stage>(grading ? "graded" : stageOf(assignment));
   const [mode, setMode] = useState<"points" | "percent">("points");
   const [earned, setEarned] = useState(
     assignment?.pointsEarned != null ? String(assignment.pointsEarned) : "",
@@ -42,7 +46,7 @@ export function AssignmentFormModal({
     title.trim() === "" ? "Give it a title."
     : categoryId === "" ? "Pick a category."
     : !Number.isFinite(possibleNum) || possibleNum <= 0 ? "Points possible has to be more than 0."
-    : status !== "upcoming" && (earnedPoints === null || earnedPoints < 0) ? "Enter your score, or mark it as upcoming."
+    : stage === "graded" && (earnedPoints === null || earnedPoints < 0) ? "Enter your score."
     : null;
   const valid = missing === null;
 
@@ -61,9 +65,9 @@ export function AssignmentFormModal({
       title: title.trim(),
       categoryId,
       dueDate: dueDate || null,
-      status,
+      status: stage === "todo" ? ("upcoming" as const) : ("completed" as const),
       pointsPossible: possibleNum,
-      pointsEarned: status === "completed" ? earnedPoints : null,
+      pointsEarned: stage === "graded" ? earnedPoints : null,
       steps: steps.filter((st) => st.title.trim()).map((st) => ({ ...st, title: st.title.trim() })),
     };
     if (!draft.steps.length) (draft as { steps?: AssignmentStep[] }).steps = undefined;
@@ -121,16 +125,17 @@ export function AssignmentFormModal({
         <div>
           <span className="mb-1 block text-xs font-medium text-ink-soft">Status</span>
           <Segmented
-            value={status}
-            onChange={setStatus}
+            value={stage}
+            onChange={setStage}
             options={[
-              { value: "upcoming", label: "Upcoming" },
-              { value: "completed", label: "Completed" },
+              { value: "todo", label: "To do" },
+              { value: "in", label: "Turned in" },
+              { value: "graded", label: "Graded" },
             ]}
           />
         </div>
         <div className="grid grid-cols-2 gap-4">
-          {status === "completed" && (
+          {stage === "graded" && (
             <Field label={mode === "points" ? "Points earned" : "Score %"}>
               <Input value={earned} onChange={(e) => setEarned(e.target.value)} type="number" min={0} step="any" autoFocus={grading} />
             </Field>
@@ -139,15 +144,15 @@ export function AssignmentFormModal({
             <Input value={possible} onChange={(e) => setPossible(e.target.value)} type="number" min={1} step="any" />
           </Field>
         </div>
-        {status === "upcoming" && (
+        {stage === "todo" && (
           <StepsEditor
             steps={steps}
             setSteps={setSteps}
             dueDate={dueDate}
-            suggest={() => setSteps(suggestSteps({ ...(assignment ?? { id: "", categoryId, pointsEarned: null, pointsPossible: possibleNum, status }), title, dueDate: dueDate || null }, dateKey(new Date()), newId))}
+            suggest={() => setSteps(suggestSteps({ ...(assignment ?? { id: "", categoryId, pointsEarned: null, pointsPossible: possibleNum, status: "upcoming" }), title, dueDate: dueDate || null }, dateKey(new Date()), newId))}
           />
         )}
-        {status === "completed" && (
+        {stage === "graded" && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Segmented
               value={mode}

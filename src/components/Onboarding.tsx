@@ -3,6 +3,7 @@
 import { prefs } from "@/lib/prefs";
 import { ArrowRight, FlaskConical, X } from "lucide-react";
 import { useState } from "react";
+import { SAMPLE, withoutSample } from "@/lib/seed";
 import { newId, useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { Button, Field, cx, inputClass } from "./ui";
@@ -76,19 +77,8 @@ export function DemoBanner() {
   const store = useStore();
   const { state } = store;
   const [hidden, setHidden] = useState(false);
-  const isDemo = (id: string) => id.startsWith("seed-");
-  if (hidden || settingsOf(state).hideTips || !state.courses.some((c) => isDemo(c.id))) return null;
-  const clear = () => {
-    const keep = new Set(state.courses.filter((c) => !isDemo(c.id)).map((c) => c.id));
-    store.restore({
-      ...state,
-      courses: state.courses.filter((c) => keep.has(c.id)),
-      sessions: state.sessions?.filter((s) => keep.has(s.courseId)),
-      studyBlocks: state.studyBlocks?.filter((b) => keep.has(b.courseId)),
-      events: state.events?.filter((e) => !e.courseId || keep.has(e.courseId)),
-      timer: state.timer && keep.has(state.timer.courseId) ? state.timer : undefined,
-    });
-  };
+  if (hidden || settingsOf(state).hideTips || !state.courses.some((c) => c.id.startsWith(SAMPLE))) return null;
+  const clear = () => store.restore(withoutSample(state));
   return (
     <div role="note" className="relative z-10 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-card px-4 py-3 shadow-[var(--shadow-pop)]">
       <FlaskConical className="size-5 shrink-0 text-accent-ink" aria-hidden />

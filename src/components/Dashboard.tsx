@@ -40,7 +40,6 @@ import { TimerDock } from "./StudyTimer";
 import { CourseScreen } from "./screens/CourseScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import type { ModalState, ScreenProps } from "./screens/types";
-import { WeekScreen } from "./screens/WeekScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { FocusScreen } from "./screens/FocusScreen";
 import { cx, type MenuItem } from "./ui";
@@ -137,7 +136,8 @@ export function Dashboard() {
 
   let screen: React.ReactNode;
   if (!hydrated) screen = <Skeleton />;
-  else if (state.courses.length === 0)
+  // Focus works without classes, so an invite from a friend always lands somewhere.
+  else if (state.courses.length === 0 && route.screen !== "focus")
     screen = <EmptyState items={addItems} quick={ownGrades ? <QuickStartClass onAdded={(courseId) => navigate({ screen: "course", courseId })} /> : null} />;
   else if (route.screen === "course") {
     const course = courseFor(route.courseId)!;
@@ -148,8 +148,7 @@ export function Dashboard() {
         onSeen={setLastCourseId}
       />
     );
-  } else if (route.screen === "week") screen = <WeekScreen {...props} />;
-  else if (route.screen === "calendar") screen = <CalendarScreen {...props} />;
+  } else if (route.screen === "calendar") screen = <CalendarScreen {...props} />;
   else if (route.screen === "focus") screen = <FocusScreen {...props} />;
   else screen = <HomeScreen {...props} />;
 
@@ -191,7 +190,7 @@ export function Dashboard() {
         </main>
       </div>
 
-      {hydrated && state.courses.length > 0 && (
+      {hydrated && (state.courses.length > 0 || route.screen === "focus") && (
         <NavBar route={route} navigate={navigate} lastCourseId={lastCourseId} />
       )}
       {hydrated && <TimerDock onOpenCourse={(courseId) => navigate({ screen: "course", courseId })} />}

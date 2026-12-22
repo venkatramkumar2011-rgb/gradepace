@@ -11,7 +11,7 @@ import { COURSE_SEA, CourseScene } from "../scene/CourseScene";
 import { FitTitle } from "../scene/HomeScene";
 import { StudyPanel } from "../StudyTimer";
 import { ClassInfoSection } from "../ClassInfo";
-import { AnimatedNumber, Button, Collapse, IconButton, cx, formatPct } from "../ui";
+import { AnimatedNumber, Button, Collapse, IconButton, Menu, cx, formatPct } from "../ui";
 import { courseHues, dateKey } from "@/lib/calendar";
 import { gradeHistory } from "@/lib/gradeHistory";
 import { percentToGpa, type TargetRequirements } from "@/lib/gradeEngine";
@@ -45,7 +45,11 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
     p.navigate({ screen: "course", courseId: id }, { replace: true });
   };
 
+  // What's most likely back first: handed in and waiting for a grade, then the next thing due.
+  const waiting = course.assignments.filter((a) => a.status === "completed" && a.pointsEarned === null).sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))[0];
+  const logTitle = waiting?.title ?? items[0]?.assignment.title;
   const logNext = () => {
+    if (waiting) return p.openModal({ kind: "assignment", courseId: course.id, assignment: waiting, grading: true });
     const first = items[0];
     if (!first) return p.openModal({ kind: "assignment", courseId: course.id, assignment: null });
     setLogTarget((t) => ({ id: first.assignment.id, n: (t?.n ?? 0) + 1 }));
@@ -82,10 +86,22 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         goal={`goal ${short(req.targetGrade, 1)}`} now={req.currentGrade === null ? "" : short(req.currentGrade, settings.gradeDecimals ?? 1)}
       />
       <div ref={top} className="relative z-10 pb-3 pt-1 sm:pt-4">
-        <ClassCarousel cards={cards} selectedId={course.id} onSelect={select} />
+        <ClassCarousel
+          cards={cards} selectedId={course.id} onSelect={select}
+          action={
+            <Menu
+              label="Add a class" items={p.addItems}
+              trigger={({ open, toggle }) => (
+                <IconButton label="Add a class" aria-expanded={open} className="!size-11 !rounded-full bg-card !text-ink" onClick={toggle}>
+                  <Plus className="size-5" />
+                </IconButton>
+              )}
+            />
+          }
+        />
       </div>
       <div ref={setColumn} aria-hidden className="mx-auto max-w-3xl" style={{ height: COURSE_SEA - 12 }} />
-      <GradeMoment course={course} onSeePlan={() => p.navigate({ screen: "week" })} />
+      <GradeMoment course={course} onSeePlan={() => p.navigate({ screen: "calendar" })} />
 
       <section key={course.id} className="rise relative z-10 mx-auto max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
         <h1>
@@ -102,8 +118,8 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
             <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
           ) : (
             <button type="button" onClick={logNext} className="sun-button press flex h-[60px] min-w-0 flex-1 items-center gap-3 rounded-full px-6 text-left text-[18px] font-bold tracking-[-0.02em] sm:flex-none sm:pr-8">
-              {items[0] ? <PenLine className="size-[18px] shrink-0" /> : <Plus className="size-[18px] shrink-0" />}
-              <span className="truncate">{items[0] ? `Log ${items[0].assignment.title}` : "Add an assignment"}</span>
+              {logTitle ? <PenLine className="size-[18px] shrink-0" /> : <Plus className="size-[18px] shrink-0" />}
+              <span className="truncate">{logTitle ? `Log ${logTitle}` : "Add an assignment"}</span>
             </button>
           )}
           <IconButton label="What do I need on the final?" className="ml-auto !size-12 shrink-0 bg-card" onClick={() => p.openModal({ kind: "finals", courseId: course.id })}>

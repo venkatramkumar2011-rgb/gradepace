@@ -240,10 +240,10 @@ export interface Settings {
   /** 0 = weeks start on Sunday, 1 = Monday (default). */
   weekStartsOn?: 0 | 1;
   /** The view the calendar opens in. Unset: the one you used last. */
-  calendarView?: "rays" | "month" | "week" | "day";
+  calendarView?: "rays" | "month" | "day";
   /** "12" or "24" hour time. Unset: the device's choice. */
   clock?: "12" | "24";
-  /** Class times on the week and day views. On unless turned off. */
+  /** Class times on the calendar. On unless turned off. */
   showClassTimes?: boolean;
 
   // ---- Look and feel ----
@@ -251,8 +251,6 @@ export interface Settings {
   reduceMotion?: boolean;
   /** Hide the sample-classes note and tips. */
   hideTips?: boolean;
-  /** Home cards, in order, and whether each shows. */
-  homeCards?: { id: HomeCardId; on: boolean }[];
 
   // ---- Privacy ----
   /** Blur grades until tapped. */
@@ -260,8 +258,6 @@ export interface Settings {
 }
 
 export interface LetterCutoffs { A: number; B: number; C: number; D: number }
-
-export type HomeCardId = "today" | "tiles" | "focus" | "finals" | "coming" | "classes";
 
 export const DEFAULT_SETTINGS: Settings = { gradeEntry: "own", dueReminders: true };
 

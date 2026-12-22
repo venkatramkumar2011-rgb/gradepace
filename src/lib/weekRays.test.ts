@@ -27,10 +27,10 @@ test("'latest' or 'contest' isn't a test", () => {
 
 test("the headline leads with today's studying", () => {
   assert.deepEqual(weekHeadline(rays(study("2026-12-22", 120), study("2026-12-23", 30)), "2026-12-22"),
-    { big: "2 hours", rest: "of studying today, then it gets easier." });
+    { big: "2 hours", rest: "to study today, then it gets easier." });
   assert.equal(weekHeadline(rays(study("2026-12-22", 45), due("2026-12-26", "Midterm", 25)), "2026-12-22").rest,
-    "of studying today. Saturday is the big one.");
-  assert.equal(weekHeadline(rays(study("2026-12-27", 60)), "2026-12-27").rest, "of studying today.");
+    "to study today. Saturday is busiest.");
+  assert.equal(weekHeadline(rays(study("2026-12-27", 60)), "2026-12-27").rest, "to study today.");
 });
 
 test("the headline covers what's due, empty weeks, and other weeks", () => {

@@ -258,8 +258,8 @@ export function mergeCanvasCourse(
 
   const fromCanvas = data.assignments.map((a) => {
     const old = previous.get(a.externalId);
-    const keepLocalGrade =
-      a.pointsEarned === null && old?.status === "completed" && old.pointsEarned !== null;
+    // Checked off or graded here first: stays that way until Canvas posts a grade.
+    const keepLocal = a.pointsEarned === null && old?.status === "completed";
     return {
       id: old?.id ?? newId(),
       externalId: a.externalId,
@@ -267,9 +267,10 @@ export function mergeCanvasCourse(
       title: a.title,
       dueDate: isoToLocalDate(a.dueAt),
       pointsPossible: a.pointsPossible,
-      pointsEarned: keepLocalGrade ? old.pointsEarned : a.pointsEarned,
+      pointsEarned: keepLocal ? old.pointsEarned : a.pointsEarned,
       status:
-        a.pointsEarned !== null || keepLocalGrade ? ("completed" as const) : ("upcoming" as const),
+        a.pointsEarned !== null || keepLocal ? ("completed" as const) : ("upcoming" as const),
+      ...(old?.steps ? { steps: old.steps } : {}),
     };
   });
   const manual = (existing?.assignments ?? []).filter(

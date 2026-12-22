@@ -3,7 +3,7 @@
  * where plain functions can read them. The store sets them whenever settings
  * change; everything defaults to how GradePace worked before these settings.
  */
-import { DEFAULT_SETTINGS, type HomeCardId, type LetterCutoffs, type Settings } from "./types.ts";
+import { DEFAULT_SETTINGS, type LetterCutoffs, type Settings } from "./types.ts";
 
 let active: Settings = DEFAULT_SETTINGS;
 
@@ -87,23 +87,6 @@ export function studyWindow(dayOfWeek: number, s: Settings = active): { start: n
   return clampToSchool({ start: minutesOf(s.earliestStudy, 16 * 60), end: 21 * 60 + 30 }, dayOfWeek, s);
 }
 
-export const HOME_CARDS: { id: HomeCardId; label: string }[] = [
-  { id: "today", label: "Today's plan" },
-  { id: "tiles", label: "GPA and study budget" },
-  { id: "focus", label: "Focus session button" },
-  { id: "finals", label: "What do I need on the final?" },
-  { id: "coming", label: "Coming up" },
-  { id: "classes", label: "Your classes" },
-];
-
-/** Home cards in the chosen order; any card missing from the saved list is added, shown. */
-export function homeCards(s: Settings = active): { id: HomeCardId; on: boolean }[] {
-  const saved = (s.homeCards ?? []).filter((c) => HOME_CARDS.some((h) => h.id === c.id));
-  const seen = new Set(saved.map((c) => c.id));
-  return [...saved, ...HOME_CARDS.filter((h) => !seen.has(h.id)).map((h) => ({ id: h.id, on: true }))]
-    .map((c) => (c.id === "classes" ? { ...c, on: true } : c));
-}
-
 /** Whether a time of day (minutes) falls in quiet hours, which may run past midnight. */
 export function inQuietHours(minutes: number, s: Pick<Settings, "quietStart" | "quietEnd"> = active): boolean {
   const t = (x?: string) => (x && /^\d{2}:\d{2}$/.test(x) ? Number(x.slice(0, 2)) * 60 + Number(x.slice(3)) : null);
@@ -120,7 +103,7 @@ export function inQuietHours(minutes: number, s: Pick<Settings, "quietStart" | "
 export function displayKey(s: Settings): string {
   return JSON.stringify([
     s.letterCutoffs, s.plusMinus, s.plusMinusGpa, s.rounding, s.gpaScale, s.missingAsZero, s.gradeDecimals,
-    s.gradeDisplay, s.weekStartsOn, s.clock, s.homeCards, s.termEnd, s.finalsStart, s.schoolDays, s.hideGrades,
+    s.gradeDisplay, s.weekStartsOn, s.clock, s.termEnd, s.finalsStart, s.schoolDays, s.hideGrades,
   ]);
 }
 
@@ -180,14 +163,7 @@ export function sanitizePrefs(s: Record<string, unknown>): Partial<Settings> {
   put("prepMinutes", int(s.prepMinutes, 15, 120));
   put("reminderTiming", pick(s.reminderTiming, ["evening", "morning", "twoDays"] as const));
   put("weekStartsOn", pick(s.weekStartsOn, [0, 1] as const));
-  put("calendarView", pick(s.calendarView, ["rays", "month", "week", "day"] as const));
+  put("calendarView", pick(s.calendarView === "week" ? "rays" : s.calendarView, ["rays", "month", "day"] as const));
   put("clock", pick(s.clock, ["12", "24"] as const));
-  if (Array.isArray(s.homeCards)) {
-    const ids = new Set(HOME_CARDS.map((h) => h.id));
-    const seen = new Set<string>();
-    const cards = s.homeCards.filter((c): c is { id: HomeCardId; on: boolean } =>
-      Boolean(c) && ids.has(c.id) && typeof c.on === "boolean" && !seen.has(c.id) && Boolean(seen.add(c.id)));
-    if (cards.length) put("homeCards", cards);
-  }
   return out;
 }

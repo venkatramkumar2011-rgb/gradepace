@@ -64,7 +64,7 @@ export function GradeMoment({ course, onSeePlan }: { course: Course; onSeePlan: 
               )}
               {g.mood === "rough" && need !== null && (
                 <Button size="sm" variant="secondary" onClick={onSeePlan}>
-                  See this week
+                  Plan study time
                 </Button>
               )}
             </div>

@@ -1,19 +1,21 @@
 "use client";
 
-import { CalendarPlus, ChevronLeft, ChevronRight, Moon, MoreHorizontal, Palette, Plus, Share2, Sparkles, Timer, Upload } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Moon, MoreHorizontal, Palette, Plus, Share2, Sparkles, Upload } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   addDays, addMonths, dateKey, formatTime, itemsByDay, lateNights, monthGrid, parseKey, planStudyBlocks, planTestPrep,
   toMinutes, toTime, weekDays, weekStart, type CalItem,
 } from "@/lib/calendar";
+import { fitTodos, todosFor, type Todo } from "@/lib/dayPlan";
 import { dayType } from "@/lib/school";
 import { settingsOf } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { formatMinutes } from "@/lib/insights";
 import { dayRays, isTestTitle, weekHeadline } from "@/lib/weekRays";
-import { Agenda, MonthList, MonthView, TimeGrid } from "../calendar/CalendarViews";
+import { Agenda, MonthList, MonthView } from "../calendar/CalendarViews";
 import { ColorsModal, EventModal, ImportModal, PlanModal, StudyModal, SyncModal } from "../calendar/CalendarModals";
+import { DayPlanner, FreeTimeSheet } from "../calendar/DayPlanner";
 import { useCalendarDrag, type DropTarget } from "../calendar/useCalendarDrag";
 import { FitTitle } from "../scene/HomeScene";
 import { SkyBand } from "../scene/SkyBand";
@@ -23,11 +25,10 @@ import { useStudied } from "../StudyTimer";
 import { Menu, cx } from "../ui";
 import type { ScreenProps } from "./types";
 
-type View = "rays" | "month" | "week" | "day";
+type View = "rays" | "month" | "day";
 const VIEWS: { id: View; label: string }[] = [
   { id: "rays", label: "Rays" },
   { id: "month", label: "Month" },
-  { id: "week", label: "Week" },
   { id: "day", label: "Day" },
 ];
 const VIEW_KEY = "gradepace:calendar";
@@ -37,6 +38,7 @@ type CalModal =
   | { kind: "event"; id: string | null; date: string; start?: number }
   | { kind: "study"; id: string | null; date: string; start?: number }
   | { kind: "plan" }
+  | { kind: "free"; start: number; end: number }
   | { kind: "colors" }
   | { kind: "sync" }
   | { kind: "import" };
@@ -93,7 +95,7 @@ export function CalendarScreen(p: ScreenProps) {
     (item: CalItem, target: DropTarget) => {
       const timedTarget = target.minutes !== null && (item.kind === "event" || item.kind === "study") && item.start !== null;
       if (target.date === item.date && (!timedTarget || ("start" in item && target.minutes === item.start))) return;
-      if (item.kind === "class" || item.kind === "prep") return;
+      if (item.kind === "class") return;
       if (item.kind === "due") store.updateAssignment(item.courseId, item.id, { dueDate: target.date });
       else if (item.kind === "step") {
         const a = state.courses.find((c) => c.id === item.courseId)?.assignments.find((x) => x.id === item.assignmentId);
@@ -111,7 +113,7 @@ export function CalendarScreen(p: ScreenProps) {
     if (item.kind === "due") {
       const assignment = state.courses.find((c) => c.id === item.courseId)?.assignments.find((a) => a.id === item.id);
       if (assignment) p.openModal({ kind: "assignment", courseId: item.courseId, assignment });
-    } else if (item.kind === "step" || item.kind === "prep") {
+    } else if (item.kind === "step") {
       const assignment = state.courses.find((c) => c.id === item.courseId)?.assignments.find((a) => a.id === item.assignmentId);
       if (assignment) p.openModal({ kind: "assignment", courseId: item.courseId, assignment });
     } else if (item.kind === "class") p.navigate({ screen: "course", courseId: item.courseId });
@@ -130,18 +132,16 @@ export function CalendarScreen(p: ScreenProps) {
   );
   const settings = settingsOf(state);
   const bedtime = settings.bedtime;
-  const plan = (window: { start: number; end: number }) => {
+  const plan = (window: { start: number; end: number }, prep: boolean) => {
     const replacing = new Set(replaceable.map((b) => b.id));
-    const busy = itemsByDay(
-      { ...state, studyBlocks: (state.studyBlocks ?? []).filter((b) => !replacing.has(b.id)) },
-      today,
-      sunday,
-      now,
-    );
-    const remaining = new Map(
-      p.plan.allocations.map((a) => [a.courseId, Math.max(0, a.hours * 60 - (studied.get(a.courseId) ?? 0))]),
-    );
-    const blocks = planStudyBlocks({ remaining, now, busy, window, bedtime });
+    const kept = (state.studyBlocks ?? []).filter((b) => !replacing.has(b.id));
+    const busyWith = (blocks: typeof kept, to: string) => itemsByDay({ ...state, studyBlocks: blocks }, today, to, now);
+    // A little before each test first, then the week's hours around it.
+    const before = prep ? planTestPrep({ courses: state.courses, now, busy: busyWith(kept, addDays(today, 14)), window, bedtime, existing: kept }) : [];
+    const minutes = (id: string) => before.filter((b) => b.courseId === id && b.date <= sunday).reduce((n, b) => n + b.minutes, 0);
+    const remaining = new Map(p.plan.allocations.map((a) => [a.courseId, Math.max(0, a.hours * 60 - (studied.get(a.courseId) ?? 0) - minutes(a.courseId))]));
+    const busy = busyWith([...kept, ...before.map((b, i) => ({ ...b, id: `prep-${i}` }))], sunday);
+    const blocks = [...before, ...planStudyBlocks({ remaining, now, busy, window, bedtime })];
     store.clearPlannedBlocks([...replacing]);
     store.addStudyBlocks(blocks);
     if (view === "month") setView("rays");
@@ -149,19 +149,14 @@ export function CalendarScreen(p: ScreenProps) {
     return blocks.length;
   };
 
-  // Test prep: short sessions on the three days before each test in the next two weeks.
-  const [prepNote, setPrepNote] = useState<string | null>(null);
-  const planPrep = () => {
-    const end = addDays(today, 14);
-    const busy = itemsByDay(state, today, end, now);
-    const blocks = planTestPrep({ courses: state.courses, now, busy, bedtime, existing: state.studyBlocks ?? [] });
-    store.addStudyBlocks(blocks);
-    setPrepNote(
-      blocks.length
-        ? `Added ${blocks.length} prep ${blocks.length === 1 ? "session" : "sessions"} before your tests.`
-        : "No tests or quizzes in the next two weeks need prep, or they're already planned.",
-    );
-    if (blocks.length && view === "month") setView("rays");
+  // The day's list, put into its free time.
+  const todos = view === "day" ? todosFor(state.courses, selected, now) : [];
+  const fits = view === "day" && selected >= today
+    ? fitTodos(todos, selected, itemsByDay(state, selected, selected, now), state.studyBlocks ?? [], now, bedtime)
+    : [];
+  const openTodo = (t: Todo) => {
+    const assignment = state.courses.find((c) => c.id === t.courseId)?.assignments.find((a) => a.id === t.assignmentId);
+    if (assignment) p.openModal({ kind: "assignment", courseId: t.courseId, assignment });
   };
 
   // Bedtime: study planned past it on a school night, in what's shown.
@@ -177,7 +172,9 @@ export function CalendarScreen(p: ScreenProps) {
   const size = useSize(head);
   const horizon = size.h === 0 ? 0 : size.h + (view === "rays" ? sunHeight(size.w) : 24);
 
-  // Swipe the sun sideways for the next or last week.
+  const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+
+  // Swipe the picture sideways for the next or last week, month or day.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openDay = (
     <button type="button" onClick={() => setView("day")} className="press h-10 rounded-full px-3 text-[15px] font-semibold text-accent-ink hover:bg-card">
@@ -196,14 +193,15 @@ export function CalendarScreen(p: ScreenProps) {
         onTouchEnd={(e) => {
           const from_ = swipe.current;
           swipe.current = null;
-          if (!from_ || view === "week") return;
+          if (!from_) return;
           const [dx, dy] = [e.changedTouches[0].clientX - from_.x, e.changedTouches[0].clientY - from_.y];
           if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
         }}
       >
         {view === "rays"
           ? <WeekSun rays={rays} today={today} selected={selected} horizon={horizon} column={head} onSelect={setSelected} />
-          : <SkyBand horizon={horizon} column={head} />}
+          // On today's page the sun stands where the day is: low on the left in the morning, across by night.
+          : <SkyBand horizon={horizon} column={head} sunAt={view === "day" && selected === today ? Math.min(0.9, Math.max(0.1, 0.1 + ((nowMin - 360) / 900) * 0.8)) : undefined} />}
       </div>
       {/* The picture stays under the controls: only they take taps here. */}
       <section ref={setHead} className="pointer-events-none relative z-20 [&_button]:pointer-events-auto">
@@ -218,14 +216,6 @@ export function CalendarScreen(p: ScreenProps) {
             </button>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setModal({ kind: "plan" })}
-              className="press hidden h-10 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold text-ink hover:bg-line-soft sm:flex"
-            >
-              <Sparkles className="size-4" />
-              Plan study time
-            </button>
             <Menu
               label="Add to calendar"
               items={[
@@ -247,8 +237,6 @@ export function CalendarScreen(p: ScreenProps) {
             <Menu
               label="Calendar options"
               items={[
-                { label: "Plan study time", hint: "Fill free evenings with this week's hours", icon: <Sparkles className="size-4" />, onSelect: () => setModal({ kind: "plan" }) },
-                { label: "Plan test prep", hint: "A little each day before a test, not a cram", icon: <Timer className="size-4" />, onSelect: planPrep },
                 { label: "Import a schedule", hint: "Practice, games, work or club (.ics)", icon: <Upload className="size-4" />, onSelect: () => setModal({ kind: "import" }) },
                 { label: "Class colors", icon: <Palette className="size-4" />, onSelect: () => setModal({ kind: "colors" }) },
                 { label: "Add to Google or Apple Calendar", icon: <Share2 className="size-4" />, onSelect: () => setModal({ kind: "sync" }) },
@@ -306,7 +294,7 @@ export function CalendarScreen(p: ScreenProps) {
       </section>
 
       <div className="rise relative z-10" style={{ "--i": 2, marginTop: view === "rays" ? sunHeight(size.w) + 104 : 104 } as CSSProperties}>
-        {(prepNote || late.length > 0 || abDay) && (
+        {(late.length > 0 || abDay) && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {abDay && (
               <span className="inline-flex h-8 items-center rounded-full bg-accent-soft px-3 text-sm font-semibold text-accent-ink">
@@ -319,74 +307,42 @@ export function CalendarScreen(p: ScreenProps) {
                 {late.length === 1 ? "1 study session runs" : `${late.length} study sessions run`} past your {formatTime(bedtime!)} bedtime. Drag {late.length === 1 ? "it" : "them"} earlier?
               </p>
             )}
-            {prepNote && (
-              <p role="status" className="inline-flex min-h-8 items-center gap-2 rounded-full bg-ok-soft px-3 py-1 text-sm text-ink">
-                <Timer className="size-4 shrink-0" aria-hidden />{prepNote}
-                <button type="button" onClick={() => setPrepNote(null)} className="ml-1 text-ink-soft underline">OK</button>
-              </p>
-            )}
           </div>
         )}
         {view === "rays" && (
           <div className="mx-auto max-w-2xl">
-            <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} header={openDay} />
+            <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} onOpenDay={() => setView("day")} header={openDay} />
           </div>
         )}
         {view === "month" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
             <MonthView anchor={selected} selected={selected} today={today} byDay={byDay} drag={drag} onSelect={setSelected} onOpen={open} />
             <div className="space-y-9">
-              <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} header={openDay} />
+              <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} onOpenDay={() => setView("day")} header={openDay} />
               <MonthList key={selected.slice(0, 7)} anchor={selected} today={today} byDay={byDay} drag={drag} onOpen={open} onSelect={setSelected} />
             </div>
           </div>
         )}
-        {view === "week" && (
-          <TimeGrid
-            days={days}
-            byDay={byDay}
-            today={today}
-            now={now}
-            drag={drag}
-            onOpen={open}
-            onPickSlot={(date, start) => setModal({ kind: "event", id: null, date, start })}
-            onOpenDay={(d) => {
-              setSelected(d);
-              setView("day");
-            }}
+        {view === "day" && (
+          <DayPlanner
+            key={selected} day={selected} date={parseKey(selected)} items={selectedItems} courses={state.courses} today={today} now={now} bedtime={bedtime} drag={drag}
+            onOpen={open} onOpenTodo={openTodo} onFree={(start, end) => setModal({ kind: "free", start, end })}
+            canFit={fits.length > 0} onFit={() => store.addStudyBlocks(fits)}
           />
         )}
-        {view === "day" && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
-            <div className="order-2 lg:order-1">
-              <TimeGrid
-                days={days}
-                byDay={byDay}
-                today={today}
-                now={now}
-                drag={drag}
-                onOpen={open}
-                onPickSlot={(date, start) => setModal({ kind: "event", id: null, date, start })}
-              />
-            </div>
-            <div className="order-1 lg:sticky lg:top-4 lg:order-2">
-              <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} />
-            </div>
-          </div>
+        {view !== "day" && (
+          <button
+            type="button"
+            onClick={() => setModal({ kind: "plan" })}
+            className="press mx-auto mt-8 flex h-12 w-full max-w-md items-center justify-center gap-2 rounded-full bg-card px-6 text-[16px] font-semibold text-ink ring-1 ring-line hover:bg-line-soft"
+          >
+            <Sparkles className="size-4" />
+            Plan my study time
+          </button>
         )}
-        <p className="mt-6 text-center text-[13px] text-ink-faint">
-          {view === "rays" ? "The longer the ray, the busier the day. A tulip means a test. " : ""}
-          Drag anything to move it{typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? " (press and hold first)" : ""}.
-          {view === "week" || view === "day" ? " Tap an empty time to add an event." : ""}
+        <p className="mt-5 text-center text-[13px] text-ink-faint">
+          {view === "rays" ? "The longer the ray, the busier the day. A tulip means a test." : `${touch ? "Press and hold" : "Drag"} anything to move it.`}
         </p>
-        <button
-          type="button"
-          onClick={() => setModal({ kind: "plan" })}
-          className="press mx-auto mt-4 flex h-12 items-center gap-2 rounded-full bg-card px-6 text-[15px] font-semibold text-ink hover:bg-line-soft sm:hidden"
-        >
-          <Sparkles className="size-4" />
-          Plan my study time
-        </button>
       </div>
 
       {/* The screen is its own layer (for screen transitions), so windows open on the page body, above the tab bar. */}
@@ -395,7 +351,19 @@ export function CalendarScreen(p: ScreenProps) {
           <>
             {modal.kind === "event" && <EventModal event={event} date={modal.date} start={modal.start} onClose={close} />}
             {modal.kind === "study" && <StudyModal block={block} date={modal.date} start={modal.start} onClose={close} />}
-            {modal.kind === "plan" && <PlanModal minutesLeft={minutesLeft} replacing={replaceable.length} onPlan={plan} onClose={close} />}
+            {modal.kind === "plan" && (
+              <PlanModal budget={p.budget} setBudget={p.setBudget} allocations={p.plan.allocations} minutesLeft={minutesLeft} replacing={replaceable.length} onPlan={plan} onClose={close} />
+            )}
+            {modal.kind === "free" && (
+              <FreeTimeSheet
+                start={modal.start} end={modal.end} todos={todos.filter((t) => !t.done && !(t.test && t.date === selected))} onClose={close}
+                onPick={(t, minutes) => {
+                  store.addStudyBlocks([{ courseId: t.courseId, date: selected, start: toTime(modal.start), minutes, prepFor: t.assignmentId }]);
+                  close();
+                }}
+                onOther={() => setModal({ kind: "event", id: null, date: selected, start: modal.start })}
+              />
+            )}
             {modal.kind === "colors" && <ColorsModal onClose={close} />}
             {modal.kind === "sync" && <SyncModal onClose={close} />}
             {modal.kind === "import" && <ImportModal onClose={close} />}
@@ -423,7 +391,7 @@ function spanLabel(view: View, selected: string, days: string[]): string {
   return `${a.toLocaleDateString(undefined, { month: "short", day: "numeric" })} to ${b.toLocaleDateString(undefined, a.getMonth() === b.getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}`;
 }
 
-/** The big words for the month, week and day views, and what they hold. */
+/** The big words for the month and day views, and what they hold. */
 function titleFor(view: View, selected: string, days: string[], byDay: Map<string, CalItem[]>): { big: string; rest: string } {
   const d = parseKey(selected);
   const items = days.filter((k) => view !== "month" || k.startsWith(selected.slice(0, 7))).flatMap((k) => byDay.get(k) ?? []);
@@ -435,8 +403,5 @@ function titleFor(view: View, selected: string, days: string[], byDay: Map<strin
     ...(tests ? [`${tests} ${tests === 1 ? "test" : "tests"}`] : []),
     ...(study ? [`${formatMinutes(study)} of study`] : []),
   ];
-  const big = view === "month" ? d.toLocaleDateString(undefined, { month: "long" })
-    : view === "day" ? d.toLocaleDateString(undefined, { weekday: "long" })
-    : "This week";
-  return { big: view === "week" && !days.includes(dateKey(new Date())) ? spanLabel("week", selected, days) : big, rest: parts.join(", ") };
+  return { big: d.toLocaleDateString(undefined, view === "month" ? { month: "long" } : { weekday: "long" }), rest: parts.join(", ") };
 }

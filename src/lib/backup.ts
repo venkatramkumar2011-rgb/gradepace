@@ -66,7 +66,8 @@ export function sanitizeState(data: unknown): AppState {
           dueDate: /^\d{4}-\d{2}-\d{2}$/.test(str(a.dueDate)) ? str(a.dueDate) : null,
           pointsEarned: earned,
           pointsPossible: Math.max(0.01, num(a.pointsPossible, 100)),
-          status: earned === null ? "upcoming" : "completed",
+          // Turned in and waiting for a grade is "completed" with no points.
+          status: earned !== null || a.status === "completed" ? "completed" : "upcoming",
           ...(str(a.externalId) ? { externalId: str(a.externalId) } : {}),
           ...((steps) => (steps ? { steps } : {}))(sanitizeSteps(a.steps)),
         };

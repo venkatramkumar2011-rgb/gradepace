@@ -1,12 +1,11 @@
 "use client";
 
-import { BookOpen, Check, Plus } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import {
-  formatTime, isMovable, isTimed, layoutDay, monthGrid, parseKey, toTime, type CalItem,
-} from "@/lib/calendar";
+import { BookOpen, Plus } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { formatTime, isMovable, isTimed, monthGrid, parseKey, toTime, type CalItem } from "@/lib/calendar";
 import { isTestTitle } from "@/lib/weekRays";
 import { FlowerIcon } from "../symbols";
+import { CheckCircle, Mark, useToggleDone } from "../Todo";
 import { cx } from "../ui";
 import type { useCalendarDrag } from "./useCalendarDrag";
 
@@ -23,23 +22,21 @@ export function itemDetail(i: CalItem): string {
     return `${i.done ? "Done" : "Due"} · ${i.courseName}${worth}`;
   }
   if (i.kind === "step") return `${i.done ? "Done" : "Step"} · ${i.parentTitle}`;
-  if (i.kind === "prep") return i.daysLeft === 1 ? "Test tomorrow" : `Test in ${i.daysLeft} days`;
   const time = isTimed(i) ? `${formatTime(toTime(i.start))} – ${formatTime(toTime(i.end))}` : "All day";
   if (i.kind === "class") return `Class · ${time}${i.room ? ` · Room ${i.room}` : ""}${i.dayType ? ` · ${i.dayType} day` : ""}`;
-  if (i.kind === "study") return `${i.prepFor ? `Prep for ${i.prepFor}` : "Study"} · ${time}`;
+  if (i.kind === "study") return `Study · ${time}`;
   return `${time}${i.repeating ? " · repeats" : ""}`;
 }
 
-const label = (i: CalItem) =>
-  i.kind === "study" ? `Study ${i.title}` : i.kind === "prep" ? `${i.title} in ${i.daysLeft} ${i.daysLeft === 1 ? "day" : "days"}` : i.title;
+const label = (i: CalItem) => (i.kind === "study" ? (i.prepFor ? `Study: ${i.prepFor}` : `Study ${i.title}`) : i.title);
 const isDone = (i: CalItem) => (i.kind === "due" || i.kind === "step") && i.done;
-/** Drag handlers for things that can move; nothing for class times and countdowns. */
+/** Drag handlers for things that can move; nothing for class times. */
 const handleFor = (drag: Drag, it: CalItem) => (isMovable(it) ? drag.handle(it, label(it)) : {});
 
 // ---------- month ----------
 
-/** What the month shows: class times repeat every school day and countdowns repeat their test, so they stay out. */
-export const monthItems = (items: CalItem[] | undefined) => (items ?? []).filter((i) => i.kind !== "class" && i.kind !== "prep");
+/** What the month shows: class times repeat every school day, so they stay out. */
+export const monthItems = (items: CalItem[] | undefined) => (items ?? []).filter((i) => i.kind !== "class");
 const hasTest = (items: CalItem[]) => items.some((i) => i.kind === "due" && isTestTitle(i.title));
 
 /** The whole month at a glance: every day with what's on it by name, today as a little sun, a flower on test days. */
@@ -142,30 +139,53 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
 
 // ---------- lists ----------
 
-/** One thing on a day: an arch in the class color, what it is, and when or how much it counts. */
-function ItemRow({ item: it, drag, onOpen }: { item: CalItem; drag: Drag; onOpen: Open }) {
+/** One thing on a day: a check for work, a flower for a test, a dot for the rest; what it is, and when or how much it counts. */
+function ItemRow({ item: it, today, drag, onOpen }: { item: CalItem; today: string; drag: Drag; onOpen: Open }) {
   const done = isDone(it);
+  const toggle = useToggleDone();
+  const test = it.kind === "due" && isTestTitle(it.title);
   return (
-    <button
-      type="button"
-      {...handleFor(drag, it)}
-      aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
-      onClick={() => !drag.justDragged() && onOpen(it)}
-      className={cx("cal-tint flex w-full items-center gap-3.5 py-3 text-left", draggable)}
-      style={tint(it.hue)}
-    >
-      <span aria-hidden className="h-8 w-3.5 shrink-0 rounded-t-full" style={{ background: "var(--cal-dot)" }} />
-      <span className="min-w-0 flex-1">
-        <span className={cx("block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]", done && "line-through opacity-60")}>{it.kind === "prep" ? it.title : label(it)}</span>
-        <span className="block truncate text-[14px] text-ink-soft">{rowDetail(it)}</span>
+    <div className="flex items-center gap-1 py-2.5">
+      {(it.kind === "due" || it.kind === "step") && !(test && !done && it.date > today) ? (
+        <CheckCircle
+          done={done} hue={it.hue} label={`${it.title}, ${done ? "done" : "not done"}`}
+          onToggle={() => (it.kind === "step" ? toggle(it.courseId, it.assignmentId, it.id) : toggle(it.courseId, it.id))}
+        />
+      ) : <Mark hue={it.hue} test={test} />}
+      <button
+        type="button"
+        {...handleFor(drag, it)}
+        aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
+        onClick={() => !drag.justDragged() && onOpen(it)}
+        className={cx("flex min-w-0 flex-1 items-center gap-3.5 py-0.5 text-left", draggable)}
+      >
+        <span className="min-w-0 flex-1">
+          <span className={cx("strike block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]", done && "is-done")}><span>{label(it)}</span></span>
+          <span className="block truncate text-[14px] text-ink-soft">{rowDetail(it)}</span>
+        </span>
+        {it.kind === "due" && it.weight !== null && !done ? (
+          <span className="poster shrink-0 text-[24px] leading-none" title="Share of your final grade">{it.weight < 1 ? it.weight.toFixed(1) : Math.round(it.weight * 10) / 10}%</span>
+        ) : isTimed(it) ? (
+          <span className="shrink-0 text-[15px] font-semibold text-ink-soft">{formatTime(toTime(it.start))}</span>
+        ) : null}
+      </button>
+    </div>
+  );
+}
+
+/** A day with several classes shows them as one line; the Day page has every period. */
+function SchoolRow({ classes, onOpen }: { classes: Extract<CalItem, { kind: "class" }>[]; onOpen?: () => void }) {
+  const end = Math.max(...classes.map((c) => c.end));
+  return (
+    <button type="button" onClick={onOpen} disabled={!onOpen} className="flex w-full items-center gap-1 py-2.5 text-left">
+      <span aria-hidden className="-my-1 -ml-2.5 grid size-11 shrink-0 grid-cols-2 content-center justify-center gap-[3px]">
+        {classes.slice(0, 4).map((c) => <span key={c.id} className="cal-tint size-2 rounded-full" style={{ ...tint(c.hue), background: "var(--cal-dot)" }} />)}
       </span>
-      {done ? (
-        <Check aria-hidden className="size-5 shrink-0 text-ok" />
-      ) : it.kind === "due" && it.weight !== null ? (
-        <span className="poster shrink-0 text-[24px] leading-none" title="Share of your final grade">{it.weight < 1 ? it.weight.toFixed(1) : Math.round(it.weight * 10) / 10}%</span>
-      ) : isTimed(it) ? (
-        <span className="shrink-0 text-[15px] font-semibold text-ink-soft">{formatTime(toTime(it.start))}</span>
-      ) : null}
+      <span className="min-w-0 flex-1 py-0.5">
+        <span className="block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]">School</span>
+        <span className="block truncate text-[14px] text-ink-soft">{classes.length} classes, until {formatTime(toTime(end))}</span>
+      </span>
+      <span className="shrink-0 text-[15px] font-semibold text-ink-soft">{formatTime(toTime(classes[0].start))}</span>
     </button>
   );
 }
@@ -173,21 +193,26 @@ function ItemRow({ item: it, drag, onOpen }: { item: CalItem; drag: Drag; onOpen
 /** The second line of a row, without what's already on its right side. */
 function rowDetail(i: CalItem): string {
   if (i.kind === "due") return i.done ? `${i.courseName}, done` : i.courseName;
-  if (i.kind === "study") return `${i.prepFor ? `Prep for ${i.prepFor}, ` : ""}${i.end - i.start} min`;
+  if (i.kind === "study") return `${i.prepFor ? `${i.title}, ` : ""}${i.end - i.start} min`;
   if (i.kind === "event" && isTimed(i)) return `Until ${formatTime(toTime(i.end))}${i.repeating ? ", repeats" : ""}`;
   if (i.kind === "class") return `Until ${formatTime(toTime(i.end))}${i.room ? `, room ${i.room}` : ""}${i.dayType ? `, ${i.dayType} day` : ""}`;
   return itemDetail(i).replace(" · ", ", ");
 }
 
-export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
+export function Agenda({ date, items, today, drag, onOpen, onAdd, onOpenDay, header }: {
   date: string;
   items: CalItem[];
   today: string;
   drag: Drag;
   onOpen: Open;
   onAdd: () => void;
+  onOpenDay?: () => void;
   header?: ReactNode;
 }) {
+  const classes = items.filter((i) => i.kind === "class");
+  const school = classes.length > 2 ? classes : [];
+  // School goes where its first class was in the day.
+  const rows = items.filter((i) => !school.length || i.kind !== "class" || i === school[0]);
   const day = parseKey(date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
     <section aria-label={`What's on ${day}`} data-drop-date={date}>
@@ -212,7 +237,11 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
       </div>
       {items.length > 0 ? (
         <ul key={date} className="arrive mt-3 divide-y-2 divide-line border-t-2 border-line">
-          {items.map((it) => <li key={`${it.kind}-${it.id}`}><ItemRow item={it} drag={drag} onOpen={onOpen} /></li>)}
+          {rows.map((it) => (
+            <li key={`${it.kind}-${it.id}`}>
+              {it === school[0] ? <SchoolRow classes={school} onOpen={onOpenDay} /> : <ItemRow item={it} today={today} drag={drag} onOpen={onOpen} />}
+            </li>
+          ))}
         </ul>
       ) : (
         <p className="mt-3 border-t-2 border-line pt-3 text-[16px] text-ink-soft">Nothing planned. Enjoy it, or tap + to add something.</p>
@@ -256,221 +285,11 @@ export function MonthList({ anchor, today, byDay, drag, onOpen, onSelect }: {
               <span className="text-[13px] font-semibold text-ink-soft">{parseKey(d).toLocaleDateString(undefined, { weekday: "short" })}</span>
             </button>
             <ul className="min-w-0 flex-1 divide-y divide-line">
-              {items.map((it) => <li key={`${it.kind}-${it.id}`}><ItemRow item={it} drag={drag} onOpen={onOpen} /></li>)}
+              {items.map((it) => <li key={`${it.kind}-${it.id}`}><ItemRow item={it} today={today} drag={drag} onOpen={onOpen} /></li>)}
             </ul>
           </li>
         ))}
       </ul>
     </section>
-  );
-}
-
-// ---------- week and day: time grid ----------
-
-const FIRST_HOUR = 6;
-const HOURS = 24 - FIRST_HOUR;
-/** Rows of all-day things in the week view before "+N", so they never bury the hours. */
-const ALL_DAY_MAX = 3;
-
-export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, onOpenDay }: {
-  days: string[];
-  byDay: Map<string, CalItem[]>;
-  today: string;
-  now: Date;
-  drag: Drag;
-  onOpen: Open;
-  /** Clicked an empty time: start something there. */
-  onPickSlot: (date: string, minutes: number) => void;
-  onOpenDay?: (date: string) => void;
-}) {
-  const [hourPx, setHourPx] = useState(52);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 640px)");
-    const set = () => setHourPx(mq.matches ? 56 : 48);
-    set();
-    mq.addEventListener("change", set);
-    return () => mq.removeEventListener("change", set);
-  }, []);
-
-  const scroller = useRef<HTMLDivElement>(null);
-  const firstTimed = Math.min(
-    15 * 60,
-    ...days.flatMap((d) => (byDay.get(d) ?? []).filter(isTimed).map((i) => i.start)),
-  );
-  const scrollKey = days[0];
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTop = Math.max(0, ((firstTimed - 45) / 60 - FIRST_HOUR) * hourPx);
-    // Only when the days shown change, not on every edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scrollKey, hourPx]);
-
-  const wide = days.length > 1;
-  const cols = { gridTemplateColumns: `44px repeat(${days.length}, minmax(${wide ? 58 : 0}px, 1fr))` };
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const allDay = days.map((d) => (byDay.get(d) ?? []).filter((i) => !isTimed(i)));
-  const hasAllDay = allDay.some((l) => l.length);
-
-  return (
-    <div className="overflow-hidden surface">
-      <div ref={scroller} className="max-h-[min(70dvh,760px)] overflow-auto overscroll-contain">
-        <div className={cx(wide && "min-w-[460px]")}>
-          {/* Day names and all-day things stay at the top while scrolling. */}
-          <div className="sticky top-0 z-10 border-b border-line-soft bg-card/95 backdrop-blur">
-            <div className="grid" style={cols}>
-              <div />
-              {days.map((d) => {
-                const date = parseKey(d);
-                const isToday = d === today;
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    disabled={!onOpenDay}
-                    onClick={() => onOpenDay?.(d)}
-                    className="flex flex-col items-center py-2 disabled:cursor-default"
-                  >
-                    <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-faint">
-                      {date.toLocaleDateString(undefined, { weekday: "short" })}
-                    </span>
-                    <span
-                      className={cx(
-                        "tabular mt-0.5 flex size-7 items-center justify-center rounded-full text-[15px] font-semibold",
-                        isToday ? "cal-today" : "text-ink",
-                      )}
-                    >
-                      {date.getDate()}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            {hasAllDay && (
-              <div className="grid border-t border-line-soft" style={cols}>
-                <div className="pr-1 pt-1.5 text-right text-[10px] text-ink-faint">all day</div>
-                {allDay.map((list, i) => (
-                  <div key={days[i]} data-drop-date={days[i]} className="flex min-w-0 flex-col gap-0.5 border-l border-line-soft p-0.5">
-                    {(onOpenDay && list.length > ALL_DAY_MAX ? list.slice(0, ALL_DAY_MAX - 1) : list).map((it) => (
-                      <button
-                        key={`${it.kind}-${it.id}`}
-                        type="button"
-                        {...handleFor(drag, it)}
-                        aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
-                        onClick={() => !drag.justDragged() && onOpen(it)}
-                        title={`${it.title}: ${itemDetail(it)}`}
-                        className={cx(
-                          "cal-tint truncate rounded-md px-1.5 py-0.5 text-left text-[11.5px] font-medium",
-                          draggable,
-                          isDone(it) && "line-through opacity-60",
-                        )}
-                        style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
-                      >
-                        {label(it)}
-                      </button>
-                    ))}
-                    {onOpenDay && list.length > ALL_DAY_MAX && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenDay(days[i])}
-                        aria-label={`${list.length - ALL_DAY_MAX + 1} more on ${parseKey(days[i]).toLocaleDateString(undefined, { weekday: "long" })}, open the day`}
-                        className="truncate rounded-md px-1.5 py-0.5 text-left text-[11.5px] font-medium text-ink-soft hover:bg-line-soft hover:text-ink"
-                      >
-                        +{list.length - ALL_DAY_MAX + 1}<span className="hidden sm:inline"> more</span>
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="relative grid" style={cols}>
-            <div aria-hidden>
-              {Array.from({ length: HOURS }, (_, h) => (
-                <div key={h} className="relative text-right" style={{ height: hourPx }}>
-                  {h > 0 && (
-                    <span className="tabular absolute -top-2 right-1.5 text-[10px] text-ink-faint">
-                      {formatTime(toTime((FIRST_HOUR + h) * 60)).replace(":00", "")}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-            {days.map((d) => {
-              const timed = (byDay.get(d) ?? []).filter(isTimed);
-              return (
-                <div
-                  key={d}
-                  data-drop-date={d}
-                  data-drop-start={FIRST_HOUR * 60}
-                  data-drop-hours={HOURS}
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const m = FIRST_HOUR * 60 + ((e.clientY - rect.top) / (rect.height / HOURS)) * 60;
-                    onPickSlot(d, Math.floor(m / 30) * 30);
-                  }}
-                  className="relative cursor-cell border-l border-line-soft"
-                  style={{
-                    height: HOURS * hourPx,
-                    backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${hourPx - 1}px, var(--line-soft) ${hourPx - 1}px, var(--line-soft) ${hourPx}px)`,
-                  }}
-                >
-                  {layoutDay(timed).map(({ item: it, col, cols: n }) => {
-                    const top = ((Math.max(it.start, FIRST_HOUR * 60) - FIRST_HOUR * 60) / 60) * hourPx;
-                    const height = Math.max(18, ((it.end - Math.max(it.start, FIRST_HOUR * 60)) / 60) * hourPx - 2);
-                    return (
-                      <button
-                        key={`${it.kind}-${it.id}`}
-                        type="button"
-                        {...handleFor(drag, it)}
-                        aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (!drag.justDragged()) onOpen(it);
-                        }}
-                        title={`${label(it)}: ${itemDetail(it)}`}
-                        className={cx(
-                          "cal-tint absolute overflow-hidden rounded-lg border-l-[3px] px-1.5 py-1 text-left leading-tight transition-[filter] hover:brightness-[0.97]",
-                          draggable,
-                        )}
-                        style={{
-                          ...tint(it.hue),
-                          top: top + 1,
-                          height,
-                          left: `calc(${(col / n) * 100}% + 2px)`,
-                          width: `calc(${100 / n}% - 4px)`,
-                          background: "var(--cal-bg)",
-                          color: "var(--cal-ink)",
-                          borderColor: "var(--cal-bar)",
-                        }}
-                      >
-                        <span className="block truncate text-[11.5px] font-semibold sm:text-[12.5px]">
-                          {it.kind === "study" && <BookOpen className="mr-0.5 inline size-3 align-[-2px]" />}
-                          {it.title}
-                        </span>
-                        {height > 34 && (
-                          <span className="tabular block truncate text-[10.5px] opacity-80 sm:text-[11px]">
-                            {formatTime(toTime(it.start))}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                  {d === today && nowMin >= FIRST_HOUR * 60 && (
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-x-0 z-[1] h-0.5 bg-accent"
-                      style={{ top: ((nowMin - FIRST_HOUR * 60) / 60) * hourPx }}
-                    >
-                      <span className="absolute -left-1 -top-1 size-2.5 rounded-full bg-accent" />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }

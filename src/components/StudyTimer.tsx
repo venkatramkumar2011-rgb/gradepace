@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronDown, Play, Plus, Square, Trash2, X } from "lucide-react";
+import { ChevronDown, Plus, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store";
 import { formatElapsed, formatHours, sessionsThisWeek, studiedMinutesThisWeek } from "@/lib/study";
 import type { Course } from "@/lib/types";
-import { AnimatedNumber, Button, Collapse, IconButton, cx, inputClass } from "./ui";
+import { Button, Collapse, IconButton, cx, inputClass } from "./ui";
 
 /** Current time, ticking once a second while `active`. */
 function useNow(active: boolean): number {
@@ -46,8 +46,8 @@ const loggedMessage = (minutes: number | null) =>
   minutes === null ? "Under a minute, so it wasn't logged." : `Logged ${minutes} min.`;
 
 /**
- * The running timer, floating above everything on every screen, so you can
- * leave the class page and still stop it.
+ * A timer left running from before sessions moved to Focus: floats above every
+ * screen so it can still be stopped and saved.
  */
 export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) => void }) {
   const store = useStore();
@@ -129,101 +129,44 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
   );
 }
 
-/** Studied vs. planned bar. */
-export function StudyBar({ studied, planned, className }: { studied: number; planned: number; className?: string }) {
-  const share = planned > 0 ? Math.min(1, studied / (planned * 60)) : studied > 0 ? 1 : 0;
-  return (
-    <span className={cx("block h-1.5 overflow-hidden rounded-full bg-track", className)}>
-      <span
-        className="weight-bar block h-full rounded-full transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
-        style={{ width: `${share * 100}%` }}
-      />
-    </span>
-  );
-}
-
-/** Start/stop for one class, with this week's progress and the sessions behind it. */
+/** This week's studying for one class: how much, against the plan, and the sessions behind it. Sessions start on Focus. */
 export function StudyPanel({ course, plannedHours }: { course: Course; plannedHours: number }) {
   const store = useStore();
   const studied = useStudied().get(course.id) ?? 0;
-  const running = store.state.timer?.courseId === course.id;
-  const otherRunning = Boolean(store.state.timer) && !running;
-  const now = useNow(running);
   const [adding, setAdding] = useState(false);
-  const [showLog, setShowLog] = useState(false);
+  const [open, setOpen] = useState(false);
   const count = useMemo(
     () => sessionsThisWeek(store.state.sessions ?? [], new Date()).filter((x) => x.courseId === course.id).length,
     [store.state.sessions, course.id],
   );
-  const addTime = adding ? (
-    <AddTime courseId={course.id} onDone={() => setAdding(false)} />
-  ) : (
-    <button
-      type="button"
-      onClick={() => setAdding(true)}
-      className="tap mt-3 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
-    >
-      <Plus className="size-3.5" />
-      Add time by hand
-    </button>
-  );
-
+  const share = plannedHours > 0 ? Math.min(1, studied / (plannedHours * 60)) : studied > 0 ? 1 : 0;
   return (
-    <div className="surface p-5">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h2 className="display text-[30px] leading-none">Studying</h2>
-          <p className="tabular mt-1 text-sm text-ink-soft">
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-4 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="display block text-[30px] leading-none">Studied</span>
+          <span className="mt-1.5 block text-[15px] text-ink-soft">
             <b className="font-semibold text-ink">{formatHours(studied)}</b> of {plannedHours} {plannedHours === 1 ? "hr" : "hrs"} this week
-          </p>
+          </span>
+        </span>
+        <ChevronDown className={cx("size-5 shrink-0 text-ink-faint transition-transform duration-200", open && "rotate-180")} />
+      </button>
+      <span className="mt-3 block h-2 overflow-hidden rounded-full bg-track">
+        <span className="weight-bar block h-full rounded-full transition-[width] duration-500 [transition-timing-function:var(--ease-out)]" style={{ width: `${share * 100}%` }} />
+      </span>
+      <Collapse open={open}>
+        <div className="pt-1">
+          {count > 0 ? <SessionList courseId={course.id} /> : <p className="mt-3 text-[15px] text-ink-soft">Focus sessions for this class show up here.</p>}
+          {adding ? (
+            <AddTime courseId={course.id} onDone={() => setAdding(false)} />
+          ) : (
+            <button type="button" onClick={() => setAdding(true)} className="tap mt-3 flex items-center gap-1 text-[15px] font-semibold text-accent-ink hover:underline">
+              <Plus className="size-4" />
+              Add time by hand
+            </button>
+          )}
         </div>
-        {running ? (
-          <button
-            type="button"
-            onClick={() => store.stopTimer()}
-            className="press tabular flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 text-sm font-semibold text-paper"
-          >
-            <Square className="size-3.5 fill-current" />
-            {formatElapsed(now - Date.parse(store.state.timer!.startedAt))}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => store.startTimer(course.id)}
-            className="press flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-accent px-5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
-          >
-            <Play className="size-3.5 fill-current" />
-            Start studying
-          </button>
-        )}
-      </div>
-      <StudyBar studied={studied} planned={plannedHours} className="mt-4" />
-      {otherRunning && (
-        <p className="mt-3 text-[13px] text-ink-faint">Starting here stops and logs the timer that&apos;s running.</p>
-      )}
-
-      {count === 0 ? (
-        addTime
-      ) : (
-        <>
-          {/* The log folds into one line; open it to fix or add a session. */}
-          <button
-            type="button"
-            aria-expanded={showLog}
-            onClick={() => setShowLog((v) => !v)}
-            className="mt-4 flex w-full items-center justify-between border-t border-line-soft pt-3 text-left text-sm text-ink-soft hover:text-ink"
-          >
-            <span>
-              <AnimatedNumber value={count} decimals={0} className="font-medium text-ink" /> {count === 1 ? "session" : "sessions"} this week
-            </span>
-            <ChevronDown className={cx("size-4 text-ink-faint transition-transform duration-200", showLog && "rotate-180")} />
-          </button>
-          <Collapse open={showLog}>
-            <SessionList courseId={course.id} />
-            {addTime}
-          </Collapse>
-        </>
-      )}
+      </Collapse>
     </div>
   );
 }

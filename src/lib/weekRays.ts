@@ -66,8 +66,8 @@ export function weekHeadline(rays: DayRay[], today: string): { big: string; rest
   const now = rays[at];
   const later = rays.slice(at + 1);
   const peak = later.reduce<DayRay | null>((p, r) => (r.load > (p?.load ?? 0) ? r : p), null);
-  const then = !later.length ? "." : !peak || peak.load < now.load ? ", then it gets easier." : `. ${weekday(peak.date)} is the big one.`;
-  if (now.study > 0) return { big: long(now.study), rest: `of studying today${then}` };
+  const then = !later.length ? "." : !peak || peak.load < now.load ? ", then it gets easier." : `. ${weekday(peak.date)} is busiest.`;
+  if (now.study > 0) return { big: long(now.study), rest: `to study today${then}` };
   if (now.due.length > 0) return { big: `${now.due.length} due`, rest: `today${then}` };
   const next = later.find((r) => r.due.length > 0);
   if (next) return { big: `${dueIn(later)} due`, rest: `before the week's out. First up is ${next.due[0]} on ${weekday(next.date)}.` };

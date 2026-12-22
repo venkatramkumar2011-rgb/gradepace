@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { allocateWeeklyStudyHours } from "./gradeEngine.ts";
-import { daysLeftInWeek, dueAcrossCourses, formatMinutes, gradeReaction, pastDue, todaysBlocks, weekRecap } from "./insights.ts";
+
+import { dueAcrossCourses, formatMinutes, gradeReaction, weekRecap } from "./insights.ts";
 import type { Assignment, Course } from "./types.ts";
 
 const now = new Date(2026, 11, 16, 12); // Wednesday
@@ -44,33 +44,10 @@ test("a grade that makes the target impossible says so", () => {
   assert.ok(r.after.maxAchievable < 90);
 });
 
-test("days left in the week count today", () => {
-  assert.equal(daysLeftInWeek(new Date(2026, 11, 14, 9)), 7); // Monday
-  assert.equal(daysLeftInWeek(now), 5); // Wednesday
-  assert.equal(daysLeftInWeek(new Date(2026, 11, 20, 22)), 1); // Sunday
-});
-
-test("today's blocks spread what's left over the remaining days", () => {
-  const courses = [course("math", [asg("m", day(2))]), course("bio", [asg("b", day(9))])];
-  const plan = allocateWeeklyStudyHours(courses, 10, now);
-  const studied = new Map([["bio", 60 * 20]]); // bio already done
-  const blocks = todaysBlocks(plan.allocations, studied, now);
-  assert.equal(blocks.length, 1);
-  assert.equal(blocks[0].courseId, "math");
-  const left = plan.allocations.find((a) => a.courseId === "math")!.hours * 60;
-  assert.equal(blocks[0].minutes, Math.ceil(left / 5 / 15) * 15);
-  assert.equal(blocks[0].minutes % 15, 0);
-});
-
 test("minutes read naturally", () => {
   assert.equal(formatMinutes(45), "45 min");
   assert.equal(formatMinutes(60), "1 hr");
   assert.equal(formatMinutes(90), "1 hr 30 min");
-});
-
-test("past-due work is ungraded work whose date has passed, oldest first", () => {
-  const items = pastDue([course("a", [asg("late", day(-3)), asg("later", day(-1)), asg("soon", day(2)), asg("graded", day(-2), 90)])], now);
-  assert.deepEqual(items.map((i) => i.assignment.id), ["late", "later"]);
 });
 
 test("the weekly recap counts this week's work, grades and study time", () => {

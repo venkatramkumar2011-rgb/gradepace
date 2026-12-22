@@ -1,13 +1,13 @@
 "use client";
 
-import { Check, Clock, Copy, ExternalLink, Link2, Mail, MapPin, Plus, Share2, Trash2, UserRound } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, Copy, ExternalLink, Plus, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { formatTime } from "@/lib/calendar";
 import { LEVELS, normalizeUrl } from "@/lib/school";
 import { courseFromTemplate, courseToTemplate, normalizeCode, type ClassTemplate } from "@/lib/share";
 import { newId, useStore } from "@/lib/store";
 import type { ClassLink, ClassMeeting, Course, Teacher } from "@/lib/types";
-import { Button, Field, IconButton, Modal, cx, inputClass } from "./ui";
+import { Button, Collapse, Field, IconButton, Modal, cx, inputClass } from "./ui";
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -18,73 +18,51 @@ export function describeDays(m: ClassMeeting): string {
 
 /** Teacher, meeting times, links and notes for a class, under its grades. */
 export function ClassInfoSection({ course, onEdit, onShare }: { course: Course; onEdit: () => void; onShare: () => void }) {
+  const [open, setOpen] = useState(false);
   const t = course.teacher;
-  const empty = !t && !course.meetings?.length && !course.links?.length && !course.notes;
+  const room = t?.room ? (/^\d/.test(t.room) ? `room ${t.room}` : t.room) : "";
+  const line = [t?.name, room].filter(Boolean).join(", ") || (course.meetings?.length ? describeDays(course.meetings[0]) : "Teacher, room, times and links");
+  const action = "press block w-full py-3 text-left text-[16px] font-semibold text-accent-ink";
   return (
-    <section className="mt-10 border-t border-line pt-5" aria-labelledby="class-info">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="class-info" className="text-[22px] font-semibold tracking-[-0.03em]">Class info</h2>
-        <div className="flex gap-1">
-          <Button size="sm" variant="ghost" onClick={onShare}><Share2 className="size-3.5" /> Share setup</Button>
-          <Button size="sm" variant="secondary" onClick={onEdit}>{empty ? <><Plus className="size-3.5" /> Add</> : "Edit"}</Button>
-        </div>
-      </div>
-      {empty ? (
-        <p className="surface px-5 py-5 text-sm text-ink-soft">
-          Add your teacher, office hours, when class meets, and links to study guides, Quizlet or Google Docs.
-        </p>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {(t || course.level) && (
-            <div className="surface px-5 py-4">
-              {t?.name && <p className="flex items-center gap-2 font-medium"><UserRound className="size-4 text-ink-faint" aria-hidden />{t.name}</p>}
-              {course.level && <p className="mt-1 text-sm text-ink-soft">{LEVELS.find((l) => l.id === course.level)?.label} class</p>}
-              {t?.email && (
-                <a href={`mailto:${t.email}`} className="mt-2 flex items-center gap-2 text-sm text-accent-ink hover:underline">
-                  <Mail className="size-4" aria-hidden />{t.email}
-                </a>
-              )}
-              {t?.room && <p className="mt-1.5 flex items-center gap-2 text-sm text-ink-soft"><MapPin className="size-4 text-ink-faint" aria-hidden />Room {t.room}</p>}
-              {t?.officeHours && <p className="mt-1.5 flex items-start gap-2 text-sm text-ink-soft"><Clock className="mt-0.5 size-4 shrink-0 text-ink-faint" aria-hidden />Office hours: {t.officeHours}</p>}
+    <section className="mt-10 border-t border-line pt-5" aria-label="Class info">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-4 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="display block text-[30px] leading-none">Class info</span>
+          <span className="mt-1.5 block truncate text-[15px] text-ink-soft">{line}</span>
+        </span>
+        <ChevronDown aria-hidden className={cx("size-5 shrink-0 text-ink-faint transition-transform duration-200", open && "rotate-180")} />
+      </button>
+      <Collapse open={open}>
+        <dl className="mt-3 divide-y-2 divide-line border-t-2 border-line text-[16px]">
+          {course.level && <Fact name="Level">{LEVELS.find((l) => l.id === course.level)?.label}</Fact>}
+          {course.meetings?.map((m) => (
+            <Fact key={m.id} name={describeDays(m)}>{formatTime(m.start)} to {formatTime(m.end)}{m.room && m.room !== t?.room ? `, room ${m.room}` : ""}</Fact>
+          ))}
+          {t?.officeHours && <Fact name="Office hours">{t.officeHours}</Fact>}
+          {t?.email && <Fact name="Email"><a href={`mailto:${t.email}`} className="text-accent-ink hover:underline">{t.email}</a></Fact>}
+          {course.links?.map((l) => (
+            <div key={l.id}>
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-3 font-semibold text-accent-ink hover:underline">
+                <span className="truncate">{l.label}</span>
+                <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden />
+              </a>
             </div>
-          )}
-          {!!course.meetings?.length && (
-            <div className="surface px-5 py-4">
-              <p className="text-[13px] text-ink-soft">When class meets</p>
-              <ul className="mt-1.5 space-y-1">
-                {course.meetings.map((m) => (
-                  <li key={m.id} className="text-sm">
-                    <span className="font-medium">{describeDays(m)}</span>{" "}
-                    <span className="text-ink-soft">{formatTime(m.start)} to {formatTime(m.end)}{m.room ? ` · Room ${m.room}` : ""}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {!!course.links?.length && (
-            <div className="surface px-5 py-4">
-              <p className="text-[13px] text-ink-soft">Links</p>
-              <ul className="mt-1.5 space-y-1.5">
-                {course.links.map((l) => (
-                  <li key={l.id}>
-                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-medium text-accent-ink hover:underline">
-                      <Link2 className="size-4 shrink-0" aria-hidden /><span className="truncate">{l.label}</span>
-                      <ExternalLink className="size-3 shrink-0 opacity-60" aria-hidden />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {course.notes && (
-            <div className="surface px-5 py-4 sm:col-span-2">
-              <p className="text-[13px] text-ink-soft">Notes</p>
-              <p className="mt-1 whitespace-pre-wrap text-sm">{course.notes}</p>
-            </div>
-          )}
-        </div>
-      )}
+          ))}
+          {course.notes && <div className="whitespace-pre-wrap py-3">{course.notes}</div>}
+          <div><button type="button" onClick={onEdit} className={action}>Edit info</button></div>
+          <div className="border-b-2 border-line"><button type="button" onClick={onShare} className={action}>Share this class&apos;s setup</button></div>
+        </dl>
+      </Collapse>
     </section>
+  );
+}
+
+function Fact({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-3">
+      <dt className="shrink-0 font-semibold">{name}</dt>
+      <dd className="min-w-0 break-words text-right text-ink-soft">{children}</dd>
+    </div>
   );
 }
 

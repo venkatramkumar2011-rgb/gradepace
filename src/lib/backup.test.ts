@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseBackup, serializeBackup, backupFileName } from "./backup.ts";
-import { createSeedState } from "./seed.ts";
+import { createTestState } from "./testState.ts";
 
 test("a backup round-trips exactly", () => {
-  const state = createSeedState(new Date(2026, 10, 21));
+  const state = createTestState(new Date(2026, 10, 21));
   assert.deepEqual(parseBackup(serializeBackup(state)), state);
 });
 
@@ -31,4 +31,12 @@ test("drops assignments pointing at missing categories and fixes bad values", ()
 
 test("file name uses the local date", () => {
   assert.equal(backupFileName(new Date(2026, 0, 5)), "gradepace-backup-2026-01-05.json");
+});
+
+test("work that's turned in but not graded stays turned in", () => {
+  const work = (status: string, pointsEarned: number | null) => ({ id: `${status}${pointsEarned}`, categoryId: "g", title: "Essay", pointsEarned, pointsPossible: 10, dueDate: "2026-12-01", status });
+  const r = parseBackup(JSON.stringify({
+    version: 1, courses: [{ id: "c", name: "English", categories: [{ id: "g", name: "Essays", weight: 100 }], assignments: [work("completed", null), work("upcoming", null), work("upcoming", 8)] }],
+  }));
+  assert.deepEqual(r.courses[0].assignments.map((a) => [a.status, a.pointsEarned]), [["completed", null], ["upcoming", null], ["completed", 8]]);
 });

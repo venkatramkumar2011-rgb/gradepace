@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cardAlt, cardSignature, type ClassCardData } from "@/lib/classCards";
 import { prefs } from "@/lib/prefs";
 import FlexCarousel from "./FlexCarousel";
@@ -83,11 +83,13 @@ function pickMode(count: number): Mode {
  * liquid glass lens (FlexCarousel); swiping changes which class the screen shows.
  */
 export function ClassCarousel({
-  cards, selectedId, onSelect,
+  cards, selectedId, onSelect, action,
 }: {
   cards: ClassCardData[];
   selectedId: string;
   onSelect: (id: string) => void;
+  /** Sits at the end of the row under the cards. */
+  action?: ReactNode;
 }) {
   const index = Math.max(0, cards.findIndex((c) => c.id === selectedId));
   const [mode, setMode] = useState<Mode | null>(null);
@@ -158,8 +160,9 @@ export function ClassCarousel({
         )}
       </div>
 
-      {cards.length > 1 && (
-        <div className="relative -mt-11 flex items-center justify-center gap-3 sm:mt-0">
+      <div className="relative -mt-11 flex min-h-11 items-center justify-center gap-3 sm:mt-0">
+        {cards.length > 1 && (
+          <>
           <IconButton label="Previous class" className="!text-ink" onClick={() => step(-1)}>
             <ChevronLeft className="size-4" />
           </IconButton>
@@ -169,8 +172,10 @@ export function ClassCarousel({
           <IconButton label="Next class" className="!text-ink" onClick={() => step(1)}>
             <ChevronRight className="size-4" />
           </IconButton>
-        </div>
-      )}
+          </>
+        )}
+        {action && <div className="absolute right-0 z-20">{action}</div>}
+      </div>
     </div>
   );
 }

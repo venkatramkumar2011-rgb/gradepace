@@ -9,7 +9,7 @@ import {
   daysUntil,
   percentToGpa,
 } from "./gradeEngine.ts";
-import { createSeedState } from "./seed.ts";
+import { createTestState } from "./testState.ts";
 import { setActivePrefs } from "./prefs.ts";
 import { DEFAULT_SETTINGS } from "./types.ts";
 import type { Assignment, Course } from "./types.ts";
@@ -179,7 +179,7 @@ test("upcoming weights and daysUntil", () => {
 });
 
 test("allocation sums to the budget in half-hour steps", () => {
-  const { courses } = createSeedState(NOW);
+  const { courses } = createTestState(NOW);
   for (const budget of [5, 12.5, 15, 23, 40]) {
     const plan = allocateWeeklyStudyHours(courses, budget, NOW);
     assert.equal(plan.totalAllocated, budget);
@@ -188,7 +188,7 @@ test("allocation sums to the budget in half-hour steps", () => {
 });
 
 test("seed data: Orgo is a stretch and gets most of the week", () => {
-  const { courses } = createSeedState(NOW);
+  const { courses } = createTestState(NOW);
   const [orgo, psych] = courses.map(calculateTargetRequirements);
   assert.equal(orgo.status, "STRETCH");
   near(orgo.currentGrade, 88.0625);
@@ -239,7 +239,7 @@ test("GPA scale and overall summary", () => {
   assert.deepEqual(percentToGpa(93), { points: 4.0, letter: "A" });
   assert.deepEqual(percentToGpa(89.99), { points: 3.3, letter: "B+" });
   assert.deepEqual(percentToGpa(12), { points: 0, letter: "F" });
-  const s = calculateOverallSummary(createSeedState(NOW).courses);
+  const s = calculateOverallSummary(createTestState(NOW).courses);
   assert.equal(s.gradedCourses, 2);
   assert.deepEqual(s.counts, { ON_TRACK: 1, STRETCH: 1, IMPOSSIBLE: 0 });
   near(s.gpa, (3.3 + 4.0) / 2);
@@ -247,8 +247,7 @@ test("GPA scale and overall summary", () => {
 
 test("what-if projection matches the required average and moves with scores", async () => {
   const { projectFinalGrade } = await import("./gradeEngine.ts");
-  const { createSeedState } = await import("./seed.ts");
-  const orgo = createSeedState(new Date(2026, 10, 17)).courses[0];
+  const orgo = createTestState(new Date(2026, 10, 17)).courses[0];
   const req = calculateTargetRequirements(orgo);
   // Scoring exactly the required average everywhere lands on the target.
   assert.ok(Math.abs(projectFinalGrade(orgo, {}, req.requiredAverage!) - orgo.targetGrade) < 0.05);

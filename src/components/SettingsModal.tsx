@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  ArrowDown, ArrowUp, BellRing, CalendarDays, ChevronDown, Download, GraduationCap, Link2, Lock, Palette, PenLine, School,
+  BellRing, CalendarDays, ChevronDown, Download, GraduationCap, Link2, Lock, Palette, PenLine, School,
   ShieldCheck, Sparkles, X,
 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { addDays, dateKey, formatTime, parseKey } from "@/lib/calendar";
 import { DISTRACTIONS, STRICTNESS, parseFocusState } from "@/lib/focus";
-import { DEFAULT_CUTOFFS, HOME_CARDS, SCALE_PRESETS, cleanCutoffs, homeCards, letterAndPoints, schoolDaysOf } from "@/lib/prefs";
+import { DEFAULT_CUTOFFS, SCALE_PRESETS, cleanCutoffs, letterAndPoints, schoolDaysOf } from "@/lib/prefs";
 import { dayType, newSchoolYear } from "@/lib/school";
 import { setSoundsEnabled, useSoundsEnabled } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
@@ -388,24 +388,18 @@ function CalendarSettings({ s, set }: SetProps) {
         options={[{ value: 0, label: "Sunday" }, { value: 1, label: "Monday" }]}
         onChange={(v) => set({ weekStartsOn: v === 1 ? undefined : v })} />
       <Seg<string> label="Open the calendar in" value={s.calendarView ?? "last"}
-        options={[{ value: "last", label: "The last view" }, { value: "rays", label: "Rays" }, { value: "month", label: "Month" }, { value: "week", label: "Week" }, { value: "day", label: "Day" }]}
+        options={[{ value: "last", label: "The last view" }, { value: "rays", label: "Rays" }, { value: "month", label: "Month" }, { value: "day", label: "Day" }]}
         onChange={(v) => set({ calendarView: v === "last" ? undefined : (v as Settings["calendarView"]) })} />
       <Seg<string> label="Time" value={s.clock ?? "auto"}
         options={[{ value: "auto", label: "Like my device" }, { value: "12", label: "4:30 PM" }, { value: "24", label: "16:30" }]}
         onChange={(v) => set({ clock: v === "auto" ? undefined : (v as Settings["clock"]) })} />
-      <Switch title="Show class times" hint="Your class schedule on the week and day views."
+      <Switch title="Show class times" hint="Your school day, on the calendar."
         checked={s.showClassTimes !== false} onChange={(v) => set({ showClassTimes: v ? undefined : false })} />
     </>
   );
 }
 
 function LookSettings({ s, set }: SetProps) {
-  const cards = homeCards(s);
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...cards];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    set({ homeCards: next });
-  };
   return (
     <>
       <Switch title="Larger text" hint="Makes everything in GradePace bigger and easier to read."
@@ -416,31 +410,6 @@ function LookSettings({ s, set }: SetProps) {
         checked={s.haptics !== false} onChange={(v) => set({ haptics: v ? undefined : false })} />
       <Switch title="Hide tips" hint="No sample-classes note or tips."
         checked={Boolean(s.hideTips)} onChange={(v) => set({ hideTips: v || undefined })} />
-      <div>
-        <span className="block font-medium">Home</span>
-        <span className="mt-0.5 block text-sm text-ink-soft">What shows on Home, and in what order.</span>
-        <ul className="arrive mt-2 divide-y divide-line-soft rounded-xl border border-line-soft">
-          {cards.map((c, i) => (
-            <li key={c.id} className="flex items-center gap-2 px-3 py-1.5">
-              <label className={cx("flex min-w-0 flex-1 items-center gap-2.5", c.id !== "classes" && "cursor-pointer")}>
-                <input type="checkbox" checked={c.on} disabled={c.id === "classes"}
-                  onChange={(e) => set({ homeCards: cards.map((x) => (x.id === c.id ? { ...x, on: e.target.checked } : x)) })}
-                  className="shrink-0" />
-                <span className={cx("truncate text-sm", !c.on && "text-ink-faint")}>{HOME_CARDS.find((h) => h.id === c.id)!.label}</span>
-              </label>
-              <button type="button" aria-label={`Move ${HOME_CARDS.find((h) => h.id === c.id)!.label} up`} disabled={i === 0} onClick={() => move(i, -1)}
-                className="press flex size-8 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft disabled:opacity-30">
-                <ArrowUp className="size-4" />
-              </button>
-              <button type="button" aria-label={`Move ${HOME_CARDS.find((h) => h.id === c.id)!.label} down`} disabled={i === cards.length - 1} onClick={() => move(i, 1)}
-                className="press flex size-8 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft disabled:opacity-30">
-                <ArrowDown className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        {s.homeCards && <Button size="sm" variant="ghost" className="mt-2" onClick={() => set({ homeCards: undefined })}>Reset Home</Button>}
-      </div>
     </>
   );
 }

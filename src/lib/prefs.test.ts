@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanCutoffs, homeCards, inQuietHours, letterAndPoints, roundGrade, sanitizePrefs, studyWindow } from "./prefs.ts";
+import { cleanCutoffs, inQuietHours, letterAndPoints, roundGrade, sanitizePrefs, studyWindow } from "./prefs.ts";
 import { DEFAULT_SETTINGS, type Settings } from "./types.ts";
 
 const s = (patch: Partial<Settings> = {}): Settings => ({ ...DEFAULT_SETTINGS, ...patch });
@@ -62,12 +62,6 @@ test("study starts after school on school days only", () => {
   assert.equal(studyWindow(2, s()).start, 16 * 60);
 });
 
-test("home cards keep their order and always show classes", () => {
-  const cards = homeCards(s({ homeCards: [{ id: "coming", on: false }, { id: "classes", on: false }] }));
-  assert.deepEqual(cards.slice(0, 2), [{ id: "coming", on: false }, { id: "classes", on: true }]);
-  assert.equal(cards.length, 6);
-});
-
 test("saved settings are checked one by one and junk is dropped", () => {
   const clean = sanitizePrefs({
     letterCutoffs: { A: 93, B: 85, C: 77, D: 70 }, rounding: "whole", gpaScale: 5, gradeDecimals: 2, gradeDisplay: "letter",
@@ -81,9 +75,9 @@ test("saved settings are checked one by one and junk is dropped", () => {
   });
   assert.deepEqual(clean.defaultCategories, [{ name: "Tests", weight: 60 }]);
   assert.deepEqual(clean.schoolDays, [1, 2, 3, 4]);
-  assert.deepEqual(clean.homeCards, [{ id: "coming", on: false }]);
+  assert.equal(clean.calendarView, "rays", "the week view is the rays now");
   assert.equal(clean.gpaScale, 5);
   assert.equal(clean.clock, "24");
-  assert.equal(Object.keys(clean).length, 29);
+  assert.equal(Object.keys(clean).length, 28);
   assert.deepEqual(sanitizePrefs({ rounding: "always", gpaScale: 6, quietStart: "25:00", prepDays: 30, letterCutoffs: { A: 50, B: 60 } }), {});
 });

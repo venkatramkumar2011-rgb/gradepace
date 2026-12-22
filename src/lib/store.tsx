@@ -43,15 +43,13 @@ interface Store {
   dismissGrade(): void;
   /** Create a course from Canvas, or update the one already linked to it. */
   syncCanvasCourse(baseUrl: string, data: CanvasCourseData): CanvasSyncChanges;
-  /** Starts a study timer for a class. A timer already running for another class is saved first. */
-  startTimer(courseId: string): void;
   /** Stops the running timer and logs it. Returns the minutes logged, or null when it ran under a minute. */
   stopTimer(): number | null;
   /** Throws the running timer away without logging it. Returns it, so it can be put back. */
   cancelTimer(): ActiveTimer | null;
   /** Puts a discarded timer back, unless another timer has started since or its class is gone. */
   restoreTimer(timer: ActiveTimer): void;
-  /** Logs study time by hand (forgot to start the timer). */
+  /** Logs study time: a finished focus session, or time added by hand. */
   addSession(courseId: string, minutes: number, startedAt?: Date): void;
   deleteSession(id: string): void;
   addEvent(draft: EventDraft): string;
@@ -227,14 +225,6 @@ export function StoreProvider({
           };
         });
         return summarizeCanvasChanges(before, mergeCanvasCourse(before, data, baseUrl, syncedAt, newId));
-      },
-      startTimer: (courseId) => {
-        const end = new Date();
-        setState((s) => {
-          if (s.timer?.courseId === courseId) return s;
-          const logged = s.timer ? stopped(s, end) : s;
-          return { ...logged, timer: { courseId, startedAt: end.toISOString() } };
-        });
       },
       stopTimer: () => {
         const timer = stateRef.current.timer;

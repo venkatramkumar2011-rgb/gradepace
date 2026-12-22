@@ -13,6 +13,10 @@ export interface RoomMember {
   endsAt: number | null;
   /** What they're on: "Focus" or "Break" (Pomodoro), or empty. */
   phase: string;
+  /** When this stretch of focus (or break) began, for drawing how far along it is. */
+  startedAt: number | null;
+  /** When the whole session ends, breaks and all. */
+  until: number | null;
   /** Last check-in, ms since epoch. */
   seen: number;
 }
@@ -37,13 +41,18 @@ export function sanitizeCheckIn(v: unknown, now: number): Omit<RoomMember, "seen
   if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) return null;
   const name = str(o.name, 24).replace(/[\u0000-\u001f]/g, "") || "Someone";
   const endsAt = typeof o.endsAt === "number" && o.endsAt > now && o.endsAt < now + 8 * 3600_000 ? Math.round(o.endsAt) : null;
-  const phase = o.phase === "Break" ? "Break" : endsAt ? "Focus" : "";
-  return { id, name, endsAt, phase };
+  const phase = !endsAt ? "" : o.phase === "Break" ? "Break" : "Focus";
+  const startedAt = endsAt && typeof o.startedAt === "number" && o.startedAt <= now + 60_000 && o.startedAt > now - 12 * 3600_000 ? Math.round(o.startedAt) : null;
+  const until = endsAt && typeof o.until === "number" && o.until >= endsAt && o.until < now + 12 * 3600_000 ? Math.round(o.until) : endsAt;
+  return { id, name, endsAt, phase, startedAt, until };
 }
 
-/** Drops members who stopped checking in. */
+/**
+ * Drops members who stopped checking in. A locked phone stops checking in too, and
+ * that's the best kind of focusing, so someone mid-session stays until it ends.
+ */
 export function pruneRoom(room: Room, now: number): Room {
-  const members = Object.fromEntries(Object.entries(room.members).filter(([, m]) => now - m.seen < MEMBER_TIMEOUT_MS));
+  const members = Object.fromEntries(Object.entries(room.members).filter(([, m]) => now - m.seen < MEMBER_TIMEOUT_MS || (m.until ?? 0) > now));
   return { ...room, members };
 }
 
@@ -63,6 +72,17 @@ export function leave(room: Room, id: string): Room {
 /** What the room shows: focusing people first, by who finishes soonest. */
 export function roomView(room: Room, now: number): Omit<RoomMember, "seen">[] {
   return Object.values(pruneRoom(room, now).members)
-    .map(({ id, name, endsAt, phase }) => ({ id, name, endsAt: endsAt && endsAt > now ? endsAt : null, phase: endsAt && endsAt > now ? phase : "" }))
+    .map(({ id, name, endsAt, phase, startedAt = null, until = endsAt }) => {
+      const on = endsAt !== null && endsAt > now;
+      // This stretch is over but the session isn't (their phone is asleep): count to the end of it all.
+      const later = !on && until !== null && until > now;
+      return {
+        id, name,
+        endsAt: on ? endsAt : later ? until : null,
+        phase: on ? phase : later ? "Focus" : "",
+        startedAt: on || later ? startedAt : null,
+        until: on || later ? until : null,
+      };
+    })
     .sort((a, b) => (a.endsAt === null ? 1 : 0) - (b.endsAt === null ? 1 : 0) || (a.endsAt ?? 0) - (b.endsAt ?? 0) || a.name.localeCompare(b.name));
 }

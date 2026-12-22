@@ -5,14 +5,13 @@
 export type Route =
   | { screen: "home" }
   | { screen: "course"; courseId: string | null }
-  | { screen: "week" }
   | { screen: "calendar" }
   | { screen: "focus" };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split(/[?]/)[0].split("/").filter(Boolean);
-  if (parts[0] === "week") return { screen: "week" };
-  if (parts[0] === "calendar") return { screen: "calendar" };
+  // The old Week screen lives in the calendar now, so saved links still land somewhere.
+  if (parts[0] === "calendar" || parts[0] === "week") return { screen: "calendar" };
   if (parts[0] === "focus") return { screen: "focus" };
   if (parts[0] === "course") {
     let id: string | null = null;
@@ -27,7 +26,6 @@ export function parseRoute(hash: string): Route {
 }
 
 export function routeToHash(r: Route): string {
-  if (r.screen === "week") return "#/week";
   if (r.screen === "calendar") return "#/calendar";
   if (r.screen === "focus") return "#/focus";
   if (r.screen === "course") return r.courseId ? `#/course/${encodeURIComponent(r.courseId)}` : "#/course";

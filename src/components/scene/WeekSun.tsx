@@ -20,7 +20,7 @@ function sunFor(box: Box) {
   const wide = box.width >= 640;
   const r = wide ? 104 : Math.min(70, box.w * 0.175);
   // Every ray shares one scale, so a longer ray always means a busier day.
-  const max = wide ? 268 : (box.w / 2 - 22) / Math.cos(12 * D) - 24;
+  const max = wide ? 226 : Math.min((box.w / 2 - 22) / Math.cos(12 * D) - 24, sunHeight(box.w) - 78);
   return { wide, cx: box.left + box.width / 2, r, r0: r + 9, min: r + 26, max };
 }
 

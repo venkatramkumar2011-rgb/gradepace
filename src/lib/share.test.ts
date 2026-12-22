@@ -54,7 +54,14 @@ test("rooms: check in, time out, full room, view order", () => {
   const view = roomView(room, now);
   assert.deepEqual(view.map((m) => m.name), ["Kai", "Ana"]);
   assert.equal(view[0].phase, "Focus");
-  assert.equal(roomView(room, now + MEMBER_TIMEOUT_MS + 1).length, 0);
+  // Ana went quiet, so she's gone. Kai's phone is locked mid-session, so he stays until it ends.
+  assert.deepEqual(roomView(room, now + MEMBER_TIMEOUT_MS + 1).map((m) => m.name), ["Kai"]);
+  assert.equal(roomView(room, now + 600_001).length, 0);
+  // Pomodoro: this round ends before the session does.
+  const p = sanitizeCheckIn({ id: "cccccccc", name: "Bo", endsAt: now + 60_000, startedAt: now - 5000, until: now + 900_000, phase: "Break" }, now)!;
+  assert.deepEqual([p.phase, p.startedAt, p.until], ["Break", now - 5000, now + 900_000]);
+  const asleep = roomView({ code: "ABCDEF", members: { cccccccc: { ...p, seen: now } } }, now + 120_000)[0];
+  assert.deepEqual([asleep.phase, asleep.endsAt], ["Focus", now + 900_000]);
   assert.equal(Object.keys(leave(room, "aaaaaaaa").members).length, 1);
   let full = { code: "X", members: {} };
   for (let i = 0; i < MAX_MEMBERS; i++) full = checkIn(full, { ...b, id: `member${i}xx` }, now)!;

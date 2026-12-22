@@ -28,7 +28,10 @@ export function GradedList({
   /** Left out when grades can't be edited here (they come from Canvas). */
   onEditAssignment?: (a: Assignment) => void;
 }) {
-  const graded = course.assignments.filter((a) => a.status === "completed");
+  // Waiting for a grade first, then the newest grades.
+  const graded = course.assignments
+    .filter((a) => a.status === "completed")
+    .sort((a, b) => Number(a.pointsEarned !== null) - Number(b.pointsEarned !== null) || (b.dueDate ?? "").localeCompare(a.dueDate ?? ""));
   const dropped = new Set(req.categories.flatMap((c) => c.droppedIds));
   const categoryName = (id: string) => course.categories.find((c) => c.id === id)?.name ?? "";
   return (
@@ -57,10 +60,16 @@ export function GradedList({
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="tabular text-ink-faint">
-                  {a.pointsEarned}/{a.pointsPossible}
-                </span>
-                <span className="pv tabular w-14 text-right font-medium">{formatPct(assignmentPercent(a))}</span>
+                {a.pointsEarned === null ? (
+                  <span className="text-ink-faint">No grade yet</span>
+                ) : (
+                  <>
+                    <span className="tabular text-ink-faint">
+                      {a.pointsEarned}/{a.pointsPossible}
+                    </span>
+                    <span className="pv tabular w-14 text-right font-medium">{formatPct(assignmentPercent(a))}</span>
+                  </>
+                )}
                 {onEditAssignment && (
                   <IconButton label={`Edit ${a.title}`} onClick={() => onEditAssignment(a)}>
                     <Pencil className="size-3.5" />

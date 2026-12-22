@@ -2,13 +2,12 @@
 
 import type { CSSProperties } from "react";
 import type { Route } from "@/lib/route";
-import { ArchIcon, FlowerIcon, RaysIcon, SproutIcon, SunriseIcon } from "./symbols";
+import { ArchIcon, FlowerIcon, RaysIcon, SunriseIcon } from "./symbols";
 import { cx } from "./ui";
 
 const ITEMS = [
   { screen: "home", label: "Home", icon: ArchIcon },
   { screen: "course", label: "Courses", icon: FlowerIcon },
-  { screen: "week", label: "Week", icon: SproutIcon },
   { screen: "calendar", label: "Calendar", icon: SunriseIcon },
   { screen: "focus", label: "Focus", icon: RaysIcon },
 ] as const;

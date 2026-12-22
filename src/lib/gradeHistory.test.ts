@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { averageHistory, gradeHistory, shoreAt, shoreline, smoothLine, thin } from "./gradeHistory.ts";
 import { calculateTargetRequirements } from "./gradeEngine.ts";
-import { createSeedState } from "./seed.ts";
+import { createTestState } from "./testState.ts";
 import type { Assignment, Course } from "./types.ts";
 
 const work = (id: string, dueDate: string | null, earned: number | null): Assignment => ({
@@ -31,7 +31,7 @@ test("no grades means no history", () => {
 
 test("the last point is the grade shown everywhere else", () => {
   const now = new Date(2026, 9, 20);
-  const { courses } = createSeedState(now);
+  const { courses } = createTestState(now);
   for (const c of courses)
     assert.ok(Math.abs(gradeHistory(c, "2026-10-20").at(-1)!.grade - calculateTargetRequirements(c).currentGrade!) < 1e-9);
   const avg = averageHistory(courses, "2026-10-20").at(-1)!.grade;

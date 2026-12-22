@@ -15,7 +15,7 @@ function subscribe(onChange: () => void) {
 }
 
 type ViewTransition = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> };
-const SCREEN_ORDER: Route["screen"][] = ["home", "course", "week", "calendar", "focus"];
+const SCREEN_ORDER: Route["screen"][] = ["home", "course", "calendar", "focus"];
 
 type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => ViewTransition };
 

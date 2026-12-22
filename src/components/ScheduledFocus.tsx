@@ -1,14 +1,14 @@
 "use client";
 
-import { AlarmClock, CalendarClock, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { AlarmClock, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   dueSchedule, newSchedule, nextScheduledStart, parseFocusState, skipKey,
   type DueFocus, type FocusSchedule, type FocusSession, type FocusState,
 } from "@/lib/focus";
 import { newId } from "@/lib/store";
 import { haptic } from "@/lib/haptics";
-import { Button, IconButton, cx, inputClass } from "./ui";
+import { Button, IconButton, Modal, TimeTap, cx } from "./ui";
 
 export const FOCUS_KEY = "gradepace-focus";
 const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -60,7 +60,7 @@ export function useMinuteClock(enabled = true) {
 /** "It's focus time" on the Focus screen, with Start and Skip tonight. */
 export function DueFocusBanner({ due, onStart, onSkip }: { due: DueFocus; onStart: () => void; onSkip: () => void }) {
   return (
-    <div role="status" className="rise surface mt-6 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3">
+    <div role="status" className="rise surface mb-6 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3">
       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink">
         <AlarmClock className="size-4.5" aria-hidden />
       </span>
@@ -76,84 +76,97 @@ export function DueFocusBanner({ due, onStart, onSkip }: { due: DueFocus; onStar
   );
 }
 
-/** The list of repeating focus times, on the Focus screen. */
-export function ScheduleEditor({ state, save, now }: { state: FocusState; save: (s: FocusState) => void; now: number }) {
+/** "Mon to Fri", "Every day", "Weekends", or the days by name. */
+function daysText(days: number[]): string {
+  const key = [...days].sort().join("");
+  if (key === "0123456") return "Every day";
+  if (key === "12345") return "Weekdays";
+  if (key === "01234") return "School nights";
+  if (key === "06") return "Weekends";
+  return days.map((d) => DAY_NAMES[d].slice(0, 3)).join(", ");
+}
+/** The Focus screen's one line about it: the next time that's coming, or "Off". */
+export function scheduleLine(schedules: FocusSchedule[], now: number): string {
+  const next = nextScheduledStart(schedules, now);
+  return next === null ? "Off" : `${dayLabel(next, now)}, ${clock(next).replace(":00", "")}`;
+}
+
+const IDEAS: { title: string; detail: string; set: Partial<FocusSchedule> }[] = [
+  { title: "School nights", detail: "7 to 9 PM, Sunday to Thursday", set: { days: [0, 1, 2, 3, 4], start: "19:00", end: "21:00" } },
+  { title: "Right after school", detail: "3:30 to 5 PM, Monday to Friday", set: { days: [1, 2, 3, 4, 5], start: "15:30", end: "17:00" } },
+  { title: "Weekend mornings", detail: "10 AM to noon, Saturday and Sunday", set: { days: [0, 6], start: "10:00", end: "12:00" } },
+];
+
+/** Focus times that repeat: pick one that sounds like you, then nudge the time or the days. */
+export function ScheduleSheet({ state, save, onClose }: { state: FocusState; save: (s: FocusState) => void; onClose: () => void }) {
   const set = (id: string, patch: Partial<FocusSchedule>) =>
     save({ ...state, schedules: state.schedules.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
-  const add = () => save({ ...state, schedules: [...state.schedules, newSchedule(newId())] });
+  const add = (patch: Partial<FocusSchedule>) => {
+    haptic("light");
+    save({ ...state, schedules: [...state.schedules, { ...newSchedule(newId()), ...patch }] });
+  };
   const remove = (id: string) => save({ ...state, schedules: state.schedules.filter((s) => s.id !== id) });
-  const next = nextScheduledStart(state.schedules, now);
-  const nextLabel = next === null ? null : `${dayLabel(next, now)} at ${clock(next)}`;
+  const ideas = IDEAS.filter((i) => !state.schedules.some((s) => daysText(s.days) === daysText(i.set.days!)));
 
   return (
-    <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" style={{ "--i": 4 } as CSSProperties} aria-labelledby="sched-h">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="sched-h" className="poster text-[32px] leading-none">Scheduled focus</h2>
-        {nextLabel && <span className="text-sm text-ink-faint">Next: {nextLabel}</span>}
-      </div>
-      {state.schedules.length === 0 && (
-        <p className="mt-2 max-w-prose text-sm text-ink-soft">
-          Set a time that repeats, like 7 to 9 pm on school nights. When it comes around, GradePace offers to start,
-          or starts on its own.
-        </p>
-      )}
-
-      <ul className="mt-3 space-y-3">
-        {state.schedules.map((s) => {
-          const bad = !(s.end > s.start);
-          return (
-            <li key={s.id} className={cx("rounded-2xl bg-line-soft/50 p-3 sm:p-4", !s.on && "opacity-60")}>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                <div className="flex gap-1" role="group" aria-label="Days">
-                  {DAYS.map((d, i) => {
-                    const on = s.days.includes(i);
-                    return (
-                      <button key={i} type="button" aria-pressed={on} aria-label={DAY_NAMES[i]}
-                        onClick={() => set(s.id, { days: on ? s.days.filter((x) => x !== i) : [...s.days, i].sort() })}
-                        className={cx("press grid size-8 place-items-center rounded-full text-[13px] font-semibold ring-1 transition-colors",
-                          on ? "bg-ink text-paper ring-ink" : "bg-card text-ink-soft ring-line hover:text-ink")}>
-                        {d}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center gap-2 text-sm">
-                  <input type="time" aria-label="Starts" className={cx(inputClass, "w-32 min-w-0")} value={s.start}
-                    onChange={(e) => e.target.value && set(s.id, { start: e.target.value })} />
-                  <span className="text-ink-faint">to</span>
-                  <input type="time" aria-label="Ends" className={cx(inputClass, "w-32 min-w-0")} value={s.end}
-                    onChange={(e) => e.target.value && set(s.id, { end: e.target.value })} />
-                </div>
+    <Modal poster title="Schedule" subtitle="Focus at the same time every week, without having to remember." onClose={onClose}>
+      <ul className="space-y-9">
+        {state.schedules.map((s) => (
+          <li key={s.id} className="pop-in text-center">
+            <div className={cx("transition-opacity duration-300", !s.on && "opacity-45")}>
+              <div className="flex items-center justify-center gap-1">
+                <TimeTap label="Starts" className="poster press px-2 text-[46px] leading-none" value={s.start} onChange={(start) => set(s.id, { start })} />
+                <span className="text-[16px] font-semibold text-ink-soft">to</span>
+                <TimeTap label="Ends" className="poster press px-2 text-[46px] leading-none" value={s.end} onChange={(end) => set(s.id, { end })} />
               </div>
-              {bad && <p className="mt-2 text-sm text-bad">The end has to be after the start (same day).</p>}
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                <label className="inline-flex cursor-pointer items-center gap-2">
-                  <input type="checkbox" role="switch" checked={s.on} onChange={(e) => set(s.id, { on: e.target.checked })}
-                    className="size-4 accent-[var(--color-accent)]" />
-                  On
-                </label>
-                <label className="order-last inline-flex w-full cursor-pointer items-center gap-2 sm:order-none sm:w-auto">
-                  <input type="checkbox" checked={s.auto} onChange={(e) => set(s.id, { auto: e.target.checked })}
-                    className="size-4 accent-[var(--color-accent)]" />
-                  Start on its own when the app is open
-                </label>
-                <IconButton label="Remove this focus time" className="ml-auto" onClick={() => remove(s.id)}>
-                  <Trash2 className="size-4" />
-                </IconButton>
+              {s.end <= s.start && <p className="mt-1 text-[14px] text-bad">It has to end after it starts, on the same day.</p>}
+              <div className="mx-auto mt-3 grid max-w-sm grid-cols-7 gap-1.5" role="group" aria-label="Days">
+                {DAYS.map((d, i) => {
+                  const on = s.days.includes(i);
+                  return (
+                    <button key={i} type="button" aria-pressed={on} aria-label={DAY_NAMES[i]}
+                      onClick={() => set(s.id, { days: on ? s.days.filter((x) => x !== i) : [...s.days, i].sort() })}
+                      className={cx("press grid aspect-square place-items-center rounded-full text-[15px] font-semibold transition-colors duration-200", on ? "bg-ink text-paper" : "bg-line-soft text-ink-soft")}>
+                      {d}
+                    </button>
+                  );
+                })}
               </div>
-            </li>
-          );
-        })}
+            </div>
+            <div className="mt-4 divide-y-2 divide-line border-y-2 border-line text-left">
+              <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
+                <span className="text-[17px] font-semibold tracking-[-0.01em]">{daysText(s.days) || "No days yet"}</span>
+                <input type="checkbox" role="switch" aria-label="On" checked={s.on} onChange={(e) => set(s.id, { on: e.target.checked })} />
+              </label>
+              <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
+                <span>
+                  <span className="block text-[17px] font-semibold tracking-[-0.01em]">Start by itself</span>
+                  <span className="block text-[14px] text-ink-soft">{s.auto ? "It just begins." : "It asks you first."}</span>
+                </span>
+                <input type="checkbox" role="switch" checked={s.auto} onChange={(e) => set(s.id, { auto: e.target.checked })} />
+              </label>
+              <button type="button" onClick={() => remove(s.id)} className="press block w-full py-3 text-left text-[17px] font-semibold tracking-[-0.01em] text-bad">Remove</button>
+            </div>
+          </li>
+        ))}
       </ul>
-
-      <div className="mt-3">
-        <Button variant="ghost" size="sm" onClick={add}><Plus className="size-4" /> Add a focus time</Button>
-      </div>
-      <p className="mt-3 flex gap-2.5 text-[13px] leading-relaxed text-ink-faint">
-        <CalendarClock className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>Sessions use your strictness and blocked apps from above, and end when the focus time does.</span>
-      </p>
-    </section>
+      {ideas.length > 0 && (
+        <div className={cx(state.schedules.length > 0 && "mt-9")}>
+          {state.schedules.length > 0 && <h3 className="poster mb-2.5 text-[24px] leading-none">Add another</h3>}
+          <div className="divide-y-2 divide-line border-y-2 border-line">
+            {ideas.map((i) => (
+              <button key={i.title} type="button" onClick={() => add(i.set)} className="press flex w-full items-center gap-3 py-3 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold leading-snug tracking-[-0.01em]">{i.title}</span>
+                  <span className="block text-[14px] text-ink-soft">{i.detail}</span>
+                </span>
+                <Plus className="size-5 shrink-0 text-ink-soft" aria-hidden />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }
 

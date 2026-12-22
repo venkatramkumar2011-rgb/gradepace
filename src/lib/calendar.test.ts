@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   lateNights, parseIcsEvents, planTestPrep, planWindow,
-  addDays, addMonths, courseHues, dateKey, defaultHue, isDateKey, itemsByDay, layoutDay, monthGrid,
+  addDays, addMonths, courseHues, dateKey, defaultHue, isDateKey, itemsByDay, monthGrid,
   occursOn, planStudyBlocks, sanitizeCalendar, shownWeekStart, toIcs, toMinutes, toTime, weekStart, type CalItem,
 } from "./calendar.ts";
 import { setActivePrefs } from "./prefs.ts";
@@ -71,20 +71,8 @@ test("what's on each day, all-day first then by time", () => {
   assert.equal(due.kind === "due" && due.weight, 50);
   assert.equal(due.hue, defaultHue(0));
   assert.equal(thu.find((i) => i.kind === "study")!.hue, 300, "a class's own color");
-  assert.equal(days.size, 2, "practice is on Thursdays only; the quiz has no date; the test's countdown is the day before");
-  assert.deepEqual(days.get("2026-12-16")!.map((i) => `${i.kind}:${i.title}`), ["prep:Unit Test"]);
+  assert.equal(days.size, 1, "practice is on Thursdays only; the quiz has no date");
   assert.equal(courseHues(state.courses).get("b"), 300);
-});
-
-test("overlapping things sit side by side", () => {
-  const laid = layoutDay([
-    { id: 1, start: 600, end: 660 },
-    { id: 2, start: 630, end: 700 },
-    { id: 3, start: 700, end: 720 },
-  ]);
-  const by = new Map(laid.map((l) => [l.item.id, l]));
-  assert.deepEqual([by.get(1)!.col, by.get(2)!.col, by.get(1)!.cols], [0, 1, 2]);
-  assert.deepEqual([by.get(3)!.col, by.get(3)!.cols], [0, 1], "starts after both end");
 });
 
 test("plans the week's study time into free evenings", () => {
@@ -156,7 +144,7 @@ test("cleans saved calendar data", () => {
   assert.deepEqual(sanitizeCalendar({}, new Set()), {});
 });
 
-test("class meetings, steps and test prep on the calendar", () => {
+test("class meetings and steps on the calendar", () => {
   const c = course("a", {
     categories: [{ id: "a-c", name: "Writing", weight: 100, dropLowest: 0 }],
     meetings: [{ id: "m", days: [1, 3], start: "09:00", end: "09:50", room: "12" }],
@@ -169,7 +157,6 @@ test("class meetings, steps and test prep on the calendar", () => {
   assert.deepEqual(days.get("2026-12-14")!.map((i) => `${i.kind}:${i.title}`), ["class:Class a"]);
   assert.deepEqual(days.get("2026-12-15")!.map((i) => `${i.kind}:${i.title}`), ["step:Outline"]);
   assert.equal(days.get("2026-12-16")!.length, 1, "Wednesday class");
-  assert.equal(days.get("2026-12-17"), undefined, "an essay isn't a test: no countdown");
 });
 
 test("test prep: sessions on the three days before, shorter early, around class", () => {

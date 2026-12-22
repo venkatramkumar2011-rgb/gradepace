@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTime } from "@/lib/calendar";
 import { prefs } from "@/lib/prefs";
 import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 
@@ -194,7 +195,7 @@ export function Field({
 }
 
 export function Modal({
-  title, subtitle, onClose, children, footer, wide,
+  title, subtitle, onClose, children, footer, wide, poster,
 }: {
   title: string;
   subtitle?: string;
@@ -202,6 +203,8 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** Title in the big headline type, centered: for sheets that are part of a screen, not a form. */
+  poster?: boolean;
 }) {
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
@@ -239,14 +242,16 @@ export function Modal({
       >
         <div className="sheet-grab shrink-0 touch-none">
           <div aria-hidden className="mx-auto mt-2.5 h-[5px] w-10 rounded-full bg-ink/20 sm:hidden" />
-          <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-3 sm:pt-5">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink">{title}</h2>
-              {subtitle && <p className="mt-0.5 text-sm text-ink-soft">{subtitle}</p>}
+          <div className={cx("relative px-5", poster ? "pb-4 pt-5 text-center" : "flex items-start justify-between gap-4 pb-3 pt-3 sm:pt-5")}>
+            <div className={cx("min-w-0", poster && "px-9")}>
+              <h2 className={poster ? "poster text-balance text-[34px] leading-[0.95] text-ink" : "text-lg font-semibold tracking-[-0.01em] text-ink"}>{title}</h2>
+              {subtitle && <p className={cx("text-ink-soft", poster ? "mt-2 text-balance text-[15px] leading-snug" : "mt-0.5 text-sm")}>{subtitle}</p>}
             </div>
-            <IconButton label="Close" onClick={close} data-no-drag>
-              <X className="size-4" />
-            </IconButton>
+            <div className={cx("shrink-0", poster && "absolute right-3 top-3")}>
+              <IconButton label="Close" onClick={close} data-no-drag>
+                <X className="size-4" />
+              </IconButton>
+            </div>
           </div>
         </div>
         <div ref={body} className="sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
@@ -257,6 +262,24 @@ export function Modal({
         )}
       </div>
     </div>
+  );
+}
+
+/** A time you tap to change: written like you'd say it ("7 PM"), with the device's own picker behind it. */
+export function TimeTap({ label, value, onChange, className }: { label: string; value: string; onChange: (v: string) => void; className?: string }) {
+  return (
+    <span className={cx("relative inline-block whitespace-nowrap rounded-2xl focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent-ink", className)}>
+      <span aria-hidden>{value ? formatTime(value).replace(/:00(?=\s|$)/, "") : "Set"}</span>
+      <input type="time" step={900} aria-label={label} value={value} onChange={(e) => e.target.value && onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker();
+          } catch {
+            // Older browsers open it themselves.
+          }
+        }}
+        className="absolute inset-0 size-full cursor-pointer opacity-0" />
+    </span>
   );
 }
 

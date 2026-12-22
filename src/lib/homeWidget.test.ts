@@ -3,11 +3,11 @@ import test from "node:test";
 import { calculateTargetRequirements } from "./gradeEngine.ts";
 import { widgetSnapshot } from "./homeWidget.ts";
 import { setActivePrefs } from "./prefs.ts";
-import { createSeedState } from "./seed.ts";
+import { createTestState } from "./testState.ts";
 import { DEFAULT_SETTINGS, type Course } from "./types.ts";
 
 const now = new Date(2026, 11, 22, 15);
-const seed = createSeedState(now).courses;
+const seed = createTestState(now).courses;
 const plain = DEFAULT_SETTINGS;
 const snap = (courses: Course[]) =>
   widgetSnapshot(courses, new Map(courses.map((c) => [c.id, calculateTargetRequirements(c)])), now);
