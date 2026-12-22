@@ -4,7 +4,7 @@ import { Lean } from "./Lean";
 import { ArrowRight, Lock } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Blob } from "./Blob";
 import { GradeDial } from "./GradeDial";
 import { ThemeToggle } from "./ThemeToggle";
@@ -51,11 +51,13 @@ export function Welcome({
     );
     return () => cancelAnimationFrame(id);
   }, []);
+  // Leaving for the app starts it at the top, not wherever this page was scrolled to.
+  useLayoutEffect(() => () => window.scrollTo({ top: 0 }), []);
 
   return (
-    <div className="relative min-h-dvh overflow-x-clip">
+    <div className="relative min-h-app overflow-x-clip">
       {/* Hero */}
-      <section className="grain relative flex min-h-[100dvh] flex-col">
+      <section className="grain relative flex min-h-app flex-col">
         <Blob className="-right-[30vw] top-[8vh] size-[115vw] [--blob-blur:60px] sm:-right-[12vw] sm:top-[-6vh] sm:size-[74vw] lg:size-[62vw]" />
         {rays && (
           <div aria-hidden className="hero-rays pointer-events-none absolute inset-0">

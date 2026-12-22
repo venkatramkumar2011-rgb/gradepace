@@ -6,7 +6,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
 
 - [x] Wrap GradePace as an iPhone and Android app (Capacitor around the current web app is the shortest path; Expo if it's rebuilt natively). Done with Capacitor: `ios/` and `android/` open the live site (see `docs/NATIVE_APP.md`).
 - [ ] **Grade scanning with the phone's own text reader** instead of Tesseract.js. Both are free, run on the device and work offline, and read photos of a screen noticeably better:
-  - [ ] iPhone: Apple's Vision framework. **Written** (`ios/App/App/TextReader.swift`) and tested on a Mac with the same framework: every score right on tilted, dark and grainy test pictures. Still to do: build it in Xcode and try it on a phone.
+  - [x] iPhone: Apple's Vision framework (`ios/App/App/TextReader.swift`). Built with Xcode and tested in the app on a virtual iPhone 18 Pro: every score and weight right on a blurry and a tilted dark made-up gradebook. A real iPhone and real MiStar pictures still to try.
   - [x] Android: Google ML Kit Text Recognition v2 (`TextReaderPlugin.java`). Tested in the app on a virtual Pixel 8: every score and weight right on 7 made-up gradebooks, blurry and tilted ones included. Real MiStar pictures still to try.
   - Keep everything after the read the same: map each kit's word boxes to `OcrWord` (`src/lib/ocrLayout.ts`) and the table rebuilding, fixes, parser and review screen all carry over. Keep Tesseract.js for the website.
 - [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.

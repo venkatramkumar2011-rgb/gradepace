@@ -35,5 +35,11 @@ public class TextReaderPlugin: CAPPlugin, CAPBridgedPlugin {
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(TextReaderPlugin())
+        // GradePace's paper color while the site loads, instead of a white flash.
+        // The same colors as THEME_COLORS in src/lib/theme.ts; the launch screen uses them too.
+        let paper = UIColor(named: "Paper")
+        webView?.isOpaque = false
+        webView?.backgroundColor = paper
+        webView?.scrollView.backgroundColor = paper
     }
 }

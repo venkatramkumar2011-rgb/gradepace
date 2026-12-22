@@ -152,7 +152,7 @@ export function Dashboard() {
   else screen = <HomeScreen {...props} />;
 
   return (
-    <div className="relative min-h-dvh overflow-x-clip pb-28 lg:pb-16 lg:pl-24">
+    <div className="relative min-h-app overflow-x-clip pb-28 lg:pb-16 lg:pl-24">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
         <header className="relative z-20 flex items-center justify-between gap-2 py-4 sm:gap-4">
           <button

@@ -298,6 +298,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A full screen, less the notch and home bar the body already makes room for. */
+@utility min-h-app {
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
 /* iPhones zoom the page when a field under 16px is focused. */
 @media (pointer: coarse) {
   input,
@@ -1147,6 +1152,12 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   transform-origin: top right;
   animation: pop-out 130ms ease-in both;
   pointer-events: none;
+}
+/* A menu that opens upward grows from its button too. */
+.menu[data-up] {
+  bottom: 100%;
+  margin: 0 0 6px;
+  transform-origin: bottom right;
 }
 @keyframes pop-out {
   to { opacity: 0; transform: scale(0.97) translateY(-4px); }

@@ -38,6 +38,10 @@ command-line tools, set `JAVA_HOME` and `ANDROID_HOME`, then in `android/` run
 `./gradlew :app:testDebugUnitTest :app:assembleDebug`. The app lands in
 `android/app/build/outputs/apk/debug/`.
 
+The iPhone launch screen is set in `Info.plist` (`UILaunchScreen`): the `LaunchLogo`
+picture on the `Paper` color, which has a light and a dark version. The old
+storyboard version showed a black screen, then no logo, on the simulator.
+
 If the site moves to its own domain, change `server.url` and run `npm run app:sync`.
 
 ## Running it

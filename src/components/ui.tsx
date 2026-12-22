@@ -276,6 +276,14 @@ export type MenuItem = {
   onSelect: () => void;
 };
 
+/** Opens a menu upward when it would run under the phone's tab bar, or off the screen. */
+function placeMenu(menu: HTMLDivElement | null) {
+  const at = menu?.parentElement?.getBoundingClientRect();
+  if (!menu || !at) return;
+  const floor = window.innerHeight - (window.innerWidth < 1024 ? 116 : 8);
+  menu.toggleAttribute("data-up", at.bottom + menu.offsetHeight > floor && at.top - menu.offsetHeight > 64);
+}
+
 /** A small dropdown anchored to its button. Closes on outside click, Escape or select. */
 export function Menu({
   trigger, items, label,
@@ -319,6 +327,7 @@ export function Menu({
       })}
       {open && (
         <div
+          ref={placeMenu}
           role="menu"
           aria-label={label}
           onAnimationEnd={(e) => {
@@ -327,7 +336,7 @@ export function Menu({
               setLeaving(false);
             }
           }}
-          className={cx(leaving ? "pop-out" : "pop-in", "absolute right-0 z-30 mt-1.5 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]")}
+          className={cx(leaving ? "pop-out" : "pop-in", "menu absolute right-0 mt-1.5 z-30 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]")}
         >
           {items.map((item) => (
             <button

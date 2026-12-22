@@ -20,7 +20,7 @@ export function AppGate() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 text-ink-soft">
+      <div className="flex min-h-app flex-col items-center justify-center gap-4 text-ink-soft">
         <Logo className="size-24" />
         <Loader2 className="size-5 animate-spin" aria-label="Loading" />
       </div>
