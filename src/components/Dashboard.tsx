@@ -23,6 +23,7 @@ import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
 import { AppPreferences } from "./AppPreferences";
 import { HomeWidgetSync } from "./HomeWidgetSync";
+import { LaunchSky } from "./LaunchSky";
 import { OfflineBadge } from "./OfflineBadge";
 import { ScheduledFocusNudge } from "./ScheduledFocus";
 import { QuickStartClass } from "./Onboarding";
@@ -133,7 +134,7 @@ export function Dashboard() {
   };
 
   let screen: React.ReactNode;
-  if (!hydrated) screen = <Skeleton />;
+  if (!hydrated) screen = null;
   // Focus works without classes, so an invite from a friend always lands somewhere.
   else if (state.courses.length === 0 && route.screen !== "focus")
     screen = <EmptyState items={addItems} quick={ownGrades ? <QuickStartClass onAdded={(courseId) => navigate({ screen: "course", courseId })} /> : null} />;
@@ -152,6 +153,7 @@ export function Dashboard() {
 
   return (
     <div className="relative isolate min-h-app overflow-x-clip pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-40 lg:pl-24">
+      {!hydrated && <LaunchSky />}
       {hydrated && <PageScenery key={`${route.screen}|${state.courses.length === 0}`} />}
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-10">
         <header className="relative z-40 flex h-[76px] items-center justify-between gap-4">
@@ -232,49 +234,5 @@ function EmptyState({ items, quick }: { items: MenuItem[]; quick: ReactNode }) {
       </div>
       </div>
     </section>
-  );
-}
-
-function Skeleton() {
-  return (
-    <div className="space-y-6">
-      {/* Pure CSS: appears after 8s even if the page's JavaScript never starts. */}
-      <div className="stuck-hint rounded-2xl border border-warn/30 bg-warn-soft px-5 py-4 text-sm text-warn">
-        <p className="font-medium">Still loading? The page didn&apos;t start properly.</p>
-        {process.env.NODE_ENV === "production" ? (
-          <p className="mt-2">
-            Refresh the page. If it keeps happening, check that your browser isn&apos;t blocking
-            scripts for this site, or try another browser.
-          </p>
-        ) : (
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
-            <li>
-              Make sure the address bar says exactly <code className="font-mono">localhost</code>{" "}
-              (for example <code className="font-mono">http://localhost:3000</code>), not a number
-              like 127.0.0.1 or 192.168…
-            </li>
-            <li>
-              Stop the app with Ctrl+C, delete the <code className="font-mono">.next</code> folder,
-              run <code className="font-mono">npm run dev</code> again and hard-refresh.
-            </li>
-            <li>
-              Still stuck? Run <code className="font-mono">npm run local</code> instead, then open{" "}
-              <code className="font-mono">http://localhost:3000</code>.
-            </li>
-          </ol>
-        )}
-        <p className="mt-2">Your classes are safe. They show up as soon as the page starts.</p>
-      </div>
-    <div className="animate-pulse pt-6 sm:pt-10" aria-busy="true" aria-label="Loading">
-      <div className="h-8 w-3/4 max-w-xl rounded-lg bg-line-soft" />
-      <div className="mt-3 h-8 w-1/2 max-w-sm rounded-lg bg-line-soft" />
-      <div className="mt-8 h-10 w-full max-w-sm rounded-lg bg-line-soft" />
-      <div className="mt-10 space-y-3">
-        <div className="h-24 rounded-2xl bg-line-soft" />
-        <div className="h-24 rounded-2xl bg-line-soft" />
-        <div className="h-24 rounded-2xl bg-line-soft" />
-      </div>
-    </div>
-    </div>
   );
 }

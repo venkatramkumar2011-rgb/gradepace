@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAccount } from "@/lib/account";
 import { createServerAdapter } from "@/lib/serverStorage";
@@ -11,6 +10,7 @@ import { Landing } from "./AuthScreens";
 import { Welcome } from "./Welcome";
 import { Dashboard } from "./Dashboard";
 import { HomeWidgetClear } from "./HomeWidgetSync";
+import { LaunchSky } from "./LaunchSky";
 
 const hasInvite = () => typeof window !== "undefined" && inviteIn(window.location.hash) !== null;
 const onHash = (cb: () => void) => {
@@ -33,14 +33,7 @@ export function AppGate() {
     if (letIn) continueAsGuest();
   }, [letIn, continueAsGuest]);
 
-  if (!ready || letIn) {
-    return (
-      // The sky from the launch picture, so opening the app is one sky from the first moment.
-      <div className="launch-sky grid place-items-center">
-        <Loader2 className="launch-wait size-6 text-ink" aria-label="Loading" />
-      </div>
-    );
-  }
+  if (!ready || letIn) return <LaunchSky />;
   if (mode === "guest" && !guest) return <><HomeWidgetClear /><Landing /></>;
   // Tapping the logo in the app comes back here; Get started returns to the app.
   if (welcome === "opened") return <Welcome onStart={closeWelcome} />;
