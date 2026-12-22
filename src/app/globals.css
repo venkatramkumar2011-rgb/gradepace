@@ -339,6 +339,14 @@ input[type="range"].budget::-moz-range-thumb {
   }
 }
 
+/* How much screen there really is. --app-height is set by lib/screen.ts when GradePace is opened
+   from an iPhone's Home Screen, where the CSS units can't be trusted. --screen stays put while a
+   browser's toolbar hides; --screen-now follows it. */
+:root {
+  --screen: var(--app-height, 100svh);
+  --screen-now: var(--app-height, 100dvh);
+}
+
 /* Installed app on phones with a notch / home bar. */
 body {
   padding-top: env(safe-area-inset-top);
@@ -350,7 +358,7 @@ body {
 
 /* A full screen, less the notch and home bar the body already makes room for. */
 @utility min-h-app {
-  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(var(--screen-now) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
 /* iPhones zoom the page when a field under 16px is focused. */
@@ -670,7 +678,7 @@ html.theme-vt .theme-slider {
 
 /* Focus: one screen tall, less a sliver of beach so you can see there's more below. */
 .focus-stage {
-  height: calc(100svh - env(safe-area-inset-top) + 24px);
+  height: calc(var(--screen) - env(safe-area-inset-top) + 24px);
   min-height: 580px;
 }
 /* The round buttons in the minutes row: as big as a thumb, a little smaller on a tiny phone. */
@@ -681,10 +689,10 @@ html.theme-vt .theme-slider {
 }
 .focus-plan {
   /* Its own top is the header's bottom; its bottom clears the tab bar. */
-  min-height: calc(max(100svh - env(safe-area-inset-top), 556px) - 76px - 62px - max(env(safe-area-inset-bottom), 10px) - 14px);
+  min-height: calc(max(var(--screen) - env(safe-area-inset-top), 556px) - 76px - 62px - max(env(safe-area-inset-bottom), 10px) - 14px);
 }
 @media (min-width: 1024px) {
-  .focus-plan { min-height: calc(max(100svh, 580px) - 76px - 44px); }
+  .focus-plan { min-height: calc(max(var(--screen), 580px) - 76px - 44px); }
 }
 /* Words and buttons on open water are light, whatever the sky. */
 .on-sea {
@@ -928,10 +936,10 @@ html[data-large-text] body {
 }
 /* dvh ignores zoom, so sheets would grow past the top of the screen. */
 .sheet-surface {
-  max-height: 92dvh;
+  max-height: calc(var(--screen-now) * 0.92);
 }
 html[data-large-text] .sheet-surface {
-  max-height: calc(92dvh / 1.15);
+  max-height: calc(var(--screen-now) * 0.92 / 1.15);
 }
 /* Little extras (a button's icon) that go first when the header runs out of room. */
 @media (max-width: 359px) {
@@ -1392,7 +1400,7 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 .account { filter: drop-shadow(0 1px 2px rgb(94 66 20 / 0.12)) drop-shadow(0 10px 18px rgb(94 66 20 / 0.12)); }
 :root[data-theme="dark"] .account { filter: drop-shadow(0 12px 22px rgb(3 5 25 / 0.55)); }
 .account-panel {
-  max-height: calc(100svh - env(safe-area-inset-top) - 24px);
+  max-height: calc(var(--screen) - env(safe-area-inset-top) - 24px);
   clip-path: inset(0 0 0 0 round 30px);
   /* A spring that lands softly: quick off the button, then settles. */
   transition: clip-path 520ms linear(0, 0.012, 0.05 4%, 0.2 9.4%, 0.62 21%, 0.78 27.4%, 0.89 34.6%, 0.955 43%, 0.988 54%, 1);

@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { PhoneBars } from "@/components/PhoneBars";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
+import { ScreenHeight } from "@/components/ScreenHeight";
+import { SCREEN_INIT_SCRIPT } from "@/lib/screen";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -22,7 +24,8 @@ export const metadata: Metadata = {
   title: "GradePace",
   description: "Know the grade you need and how to spend your study week.",
   applicationName: "GradePace",
-  appleWebApp: { capable: true, title: "GradePace", statusBarStyle: "default" },
+  // The page runs up behind the clock, like the phone app; the body leaves room for it.
+  appleWebApp: { capable: true, title: "GradePace", statusBarStyle: "black-translucent" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
@@ -42,16 +45,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${britney.variable} ${tanker.variable} h-full antialiased`}
-      // The theme script sets data-theme and data-sky before React loads.
+      // The scripts below set data-theme, data-sky and --app-height before React loads.
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT + SCREEN_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full">
         {children}
         <RegisterServiceWorker />
         <PhoneBars />
+        <ScreenHeight />
       </body>
     </html>
   );
