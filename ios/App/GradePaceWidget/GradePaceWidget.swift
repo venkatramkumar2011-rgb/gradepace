@@ -5,7 +5,7 @@ import WidgetKit
 
 @main
 struct GradePaceWidget: Widget {
-    init() { Tanker.register() }
+    init() { Fonts.register() }
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NextUp", provider: Provider()) { NextUpView(entry: $0) }
@@ -83,14 +83,27 @@ struct NextUpView: View {
         }
     }
 
+    /// The next two, as plain rows with a line between them, like every list in the app.
     private var after: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("After that").font(.tanker(19)).foregroundStyle(Ink.ink)
-            ForEach(ahead.dropFirst().prefix(3)) { Row(item: $0, now: entry.date) }
-            if ahead.count == 1 { Text("Nothing else coming up.").font(.system(size: 13)).foregroundStyle(Ink.soft) }
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 5) {
+            Text("After that").font(.tanker(21)).foregroundStyle(Ink.ink)
+            // A little closer together on smaller phones.
+            ViewThatFits(in: .vertical) {
+                rows(7)
+                rows(3)
+            }
+            if ahead.count == 1 { Text("Nothing else coming up.").font(.geist(13)).foregroundStyle(Ink.soft) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func rows(_ gap: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            ForEach(ahead.dropFirst().prefix(2)) { item in
+                Rectangle().fill(Ink.line).frame(height: 1)
+                Row(item: item, now: entry.date).padding(.vertical, gap)
+            }
+        }
     }
 
     private var isSample: Bool { entry.snapshot?.sample ?? false }
@@ -113,7 +126,7 @@ struct NextUpView: View {
                 DayRays(left: days).widgetAccentable()
                 VStack(spacing: -2) {
                     Text(days == 0 ? "Due" : "\(days)").font(.tanker(days == 0 ? 16 : 21)).minimumScaleFactor(0.6)
-                    Text(days == 0 ? "today" : days == 1 ? "day" : "days").font(.system(size: 8.5, weight: .semibold))
+                    Text(days == 0 ? "today" : days == 1 ? "day" : "days").font(.geist(9, .semibold))
                 }
                 .lineLimit(1)
                 .frame(maxWidth: 34)
@@ -130,11 +143,11 @@ struct NextUpView: View {
         VStack(alignment: .leading, spacing: 1) {
             if let next = ahead.first {
                 Text(WidgetSnapshot.dayName(next.date, entry.date)).font(.tanker(17)).widgetAccentable()
-                Text(next.title).font(.headline).lineLimit(1)
-                Text(next.short).font(.caption).privacySensitive()
+                Text(next.title).font(.geist(15, .semibold)).lineLimit(1)
+                Text(next.short).font(.geist(12.5)).privacySensitive()
             } else {
                 Text(ready ? "All clear" : "Open GradePace").font(.tanker(19))
-                Text(ready ? "Nothing due" : "to fill this in").font(.caption)
+                Text(ready ? "Nothing due" : "to fill this in").font(.geist(12.5))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,8 +170,8 @@ private struct NextCard: View {
             VStack(spacing: 1) {
                 // A long title drops a size and wraps, and the arch gives up a little room.
                 ViewThatFits(in: .horizontal) {
-                    Text(item.title).font(.system(size: 15, weight: .bold)).lineLimit(1)
-                    Text(item.title).font(.system(size: 12.5, weight: .bold)).lineLimit(2).multilineTextAlignment(.center)
+                    Text(item.title).font(.geist(15, .semibold)).lineLimit(1)
+                    Text(item.title).font(.geist(13, .semibold)).lineLimit(2).multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(Ink.ink)
@@ -177,10 +190,9 @@ private struct NextCard: View {
 
     private func when(_ day: String) -> some View {
         HStack(spacing: 4) {
-            Text(day).fontWeight(.bold).foregroundStyle(Ink.bloom).fixedSize()
-            Text(sample ? "Sample class" : item.course).foregroundStyle(Ink.soft)
+            Text(day).font(.geist(11.5, .semibold)).foregroundStyle(Ink.bloom).fixedSize()
+            Text(sample ? "Sample class" : item.course).font(.geist(11.5)).foregroundStyle(Ink.soft)
         }
-        .font(.system(size: 11.5, weight: .medium))
     }
 
     private var spoken: String {
@@ -194,18 +206,16 @@ private struct Row: View {
     let now: Date
 
     var body: some View {
-        HStack(spacing: 9) {
-            Arch().fill(Ink.course(item.hue)).frame(width: 13, height: 25).widgetAccentable()
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(item.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.ink)
-                HStack(spacing: 4) {
-                    Text(WidgetSnapshot.shortDay(item.date, now)).fontWeight(.bold).foregroundStyle(Ink.bloom).fixedSize()
-                    Text(item.course).foregroundStyle(Ink.soft)
-                }
-                .font(.system(size: 11, weight: .medium))
+                Text(item.title).font(.geist(14, .semibold)).foregroundStyle(Ink.ink)
+                Text(item.course).font(.geist(12)).foregroundStyle(Ink.soft)
             }
-            .lineLimit(1)
+            Spacer(minLength: 0)
+            Text(WidgetSnapshot.shortDay(item.date, now)).font(.geist(12, .semibold)).foregroundStyle(Ink.bloom)
+                .fixedSize().widgetAccentable()
         }
+        .lineLimit(1)
         .accessibilityElement(children: .combine)
     }
 }
@@ -232,7 +242,7 @@ private struct QuietWords: View {
         VStack(alignment: centered ? .center : .leading, spacing: 1) {
             Text(ready ? "All clear" : "GradePace").font(.tanker(size)).foregroundStyle(Ink.ink)
             Text(ready ? "Nothing due coming up" : centered ? "Open the app to start" : "Open the app once to see what's due next.")
-                .font(.system(size: centered ? 11.5 : 13, weight: .medium)).foregroundStyle(Ink.soft)
+                .font(.geist(centered ? 11.5 : 13)).foregroundStyle(Ink.soft)
                 .lineLimit(centered ? 1 : 3)
         }
         .frame(maxWidth: centered ? nil : .infinity, alignment: .leading)
@@ -340,7 +350,7 @@ private struct ArchPicture: View {
         if let number {
             VStack(spacing: -1) {
                 Text(number).font(.tanker(37 * k)).minimumScaleFactor(0.5).privacySensitive()
-                if let tag { Text(tag).font(.system(size: max(9, 11.5 * k), weight: .bold)).minimumScaleFactor(0.8) }
+                if let tag { Text(tag).font(.geist(max(9, 11.5 * k), .semibold)).minimumScaleFactor(0.8) }
             }
             .lineLimit(1)
             .foregroundStyle(mode == .fullColor ? Ink.onSun : Color.primary)
@@ -408,21 +418,30 @@ private struct DayRays: View {
 
 // MARK: Type and colors
 
-/// GradePace's poster lettering: Tanker by Indian Type Foundry, free on Fontshare. It's the
-/// website's own file (src/fonts), unchanged.
-private enum Tanker {
+/// The app's two typefaces, from the website's own files (src/fonts), unchanged: Tanker for
+/// anything big (Indian Type Foundry, free on Fontshare) and Geist for the rest (SIL Open Font License).
+private enum Fonts {
     private static let loaded: Void = {
-        guard let file = Bundle.main.url(forResource: "Tanker-Regular", withExtension: "woff2") else { return }
-        CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+        for name in ["Tanker-Regular", "Geist-Variable"] {
+            guard let file = Bundle.main.url(forResource: name, withExtension: "woff2") else { continue }
+            CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
+        }
     }()
 
     static func register() { _ = loaded }
 }
 
 private extension Font {
+    enum GeistWeight: String { case medium = "Geist-Medium", semibold = "Geist-SemiBold" }
+
     static func tanker(_ size: CGFloat) -> Font {
-        Tanker.register()
+        Fonts.register()
         return .custom("Tanker-Regular", fixedSize: size)
+    }
+
+    static func geist(_ size: CGFloat, _ weight: GeistWeight = .medium) -> Font {
+        Fonts.register()
+        return .custom(weight.rawValue, fixedSize: size)
     }
 }
 
@@ -432,19 +451,12 @@ private enum Ink {
     static let ink = pair(0x15110F, 0xFDF1DC)
     static let soft = pair(0x5F5447, 0xB9C0E8)
     static let bloom = pair(0xC00F66, 0xFF86B8)
+    static let line = pair(0xE2D3B5, 0x333E86)
     static let wall = pair(0xFFFAF0, 0x27317C)
     static let wallLow = pair(0xFBECD6, 0x1C2563)
     static let shade = pair(0xCFCDF0, 0x141B4C)
     static let onSun = pair(0x15110F, 0x15110F)
     static let shadow = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.02, green: 0.03, blue: 0.16, alpha: 0.5) : UIColor(red: 0.47, green: 0.33, blue: 0.12, alpha: 0.25) })
-
-    /// A class color: a little deeper on sand, brighter on indigo.
-    static func course(_ hue: Double) -> Color {
-        let h = (hue.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360) / 360
-        return Color(UIColor {
-            UIColor(hue: h, saturation: $0.userInterfaceStyle == .dark ? 0.55 : 0.8, brightness: $0.userInterfaceStyle == .dark ? 0.95 : 0.8, alpha: 1)
-        })
-    }
 
     private static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor { rgb($0.userInterfaceStyle == .dark ? dark : light) })

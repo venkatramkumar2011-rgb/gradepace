@@ -95,14 +95,16 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
 
     const paths = classes.map((_, i) => archPath(x(i), b.arch, crown, base));
     const s = sprites(a, dark);
-    const inside = new Bower(b.width, foot + 6, wallScale, paths);
+    const inside = new Bower(b.width, foot + 6, wallScale);
+    const holes = new Path2D();
+    paths.forEach((p) => holes.addPath(p));
     const over = new Bower(b.width, foot + 6, wallScale);
     classes.forEach((c, i) => {
       const full = level(c.gap) * tall;
       const top = base - full;
       if (full > 0)
         inside.scatter(s, Math.round((b.arch * full) / 58), 31 + i * 7, [x(i) - 3, top - 3, b.arch + 6, full + 8],
-          (_x, y, r) => (y < top + 3 + r() * 10 ? null : clamp((base - y) / tall) * 0.6 + r() * 0.24), { clip: i });
+          (_x, y, r) => (y < top + 3 + r() * 10 ? null : clamp((base - y) / tall) * 0.6 + r() * 0.24));
       const o = spill(c.gap);
       if (o > 0) {
         const mid = x(i) + b.arch / 2;
@@ -157,7 +159,13 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
         g1.fill(reveal, "evenodd");
         g1.restore();
       });
-      inside.draw(g1, t);
+      // The flowers inside, trimmed to the arches in one go. (Clipping every bloom left stripes on Android.)
+      gt.globalCompositeOperation = "source-over";
+      gt.clearRect(0, 0, b.width, foot + 6);
+      inside.draw(gt, t);
+      gt.globalCompositeOperation = "destination-in";
+      gt.fill(holes);
+      g1.drawImage(gt.canvas, 0, 0, b.width, foot + 6);
       g1.fillStyle = st.shade;
       g1.fillRect(0, base, b.width, 5.5);
       over.draw(g1, t);

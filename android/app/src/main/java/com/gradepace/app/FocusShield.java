@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.text.format.DateFormat;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -21,6 +22,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.animation.LinearInterpolator;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Date;
@@ -28,11 +30,15 @@ import java.util.Date;
 /** The full screen that covers a blocked app: "You're focusing", with a way back to studying. */
 final class FocusShield {
 
-    private static final int NIGHT = Color.parseColor("#0C2532");
-    private static final int GLOW = 0xFF5E8BA6;
-    private static final int CREAM = Color.parseColor("#F5EDDC");
-    private static final int MIST = Color.parseColor("#A9C3D2");
-    private static final int SUN = Color.parseColor("#F5966B");
+    // The night colors from src/app/globals.css.
+    private static final int NIGHT = Color.parseColor("#0B1246");
+    private static final int GLOW = Color.parseColor("#6B73CF");
+    private static final int CREAM = Color.parseColor("#FDF1DC");
+    private static final int MIST = Color.parseColor("#B9C0E8");
+    private static final int SUN = Color.parseColor("#FFC91F");
+    private static final int INK = Color.parseColor("#15110F");
+    private static final int LINE = Color.parseColor("#4A55A6");
+    private static final int FILL = Color.parseColor("#333E86");
 
     private final Context context;
     private final WindowManager windows;
@@ -94,18 +100,28 @@ final class FocusShield {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setGravity(Gravity.CENTER);
         page.setPadding(dp(28), dp(48), dp(28), dp(48));
-        // The app underneath decides if the clock is light or dark, so the top is a blue that both show up on.
+        // The app underneath decides if the clock is light or dark, so the top is a violet that both show up on.
         page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { GLOW, NIGHT, NIGHT }));
         page.setClickable(true);
 
-        TextView title = text("You're focusing", 38, CREAM);
-        title.setTypeface(Typeface.create(Typeface.SERIF, Typeface.ITALIC));
-        page.addView(title);
+        // The arch from Focus, wherever there's room for it.
+        DisplayMetrics screen = context.getResources().getDisplayMetrics();
+        if (screen.heightPixels > dp(520)) {
+            ImageView arch = new ImageView(context);
+            arch.setImageResource(R.drawable.focus_arch);
+            page.addView(arch, new LinearLayout.LayoutParams(dp(236), dp(203)));
+        }
+
+        TextView title = text("You're focusing", 44, CREAM);
+        title.setAllCaps(true);
+        Typeface poster = Typeface.create("sans-serif-condensed", Typeface.BOLD);
+        title.setTypeface(Build.VERSION.SDK_INT >= 28 ? Typeface.create(poster, 900, false) : poster);
+        page.addView(title, spaced(24));
         String until = DateFormat.getTimeFormat(context).format(new Date(rules.endsAt));
         TextView line = text(label(app) + " is blocked until " + until + ".", 17, MIST);
-        page.addView(line, spaced(12));
+        page.addView(line, spaced(8));
 
-        Button back = pill("Back to studying", NIGHT, solid(SUN));
+        Button back = pill("Back to studying", INK, solid(SUN));
         back.setOnClickListener((v) -> onLeave.run());
         page.addView(back, wide(36));
 
@@ -121,7 +137,7 @@ final class FocusShield {
             tap.setOnClickListener((v) -> onPass.run());
             return tap;
         }
-        ClipDrawable fill = new ClipDrawable(solid(Color.parseColor("#2C5870")), Gravity.START, ClipDrawable.HORIZONTAL);
+        ClipDrawable fill = new ClipDrawable(solid(FILL), Gravity.START, ClipDrawable.HORIZONTAL);
         Button hold = pill("Hold to use it for 5 minutes", CREAM, new LayerDrawable(new Drawable[] { fill, outline() }));
         ValueAnimator press = ValueAnimator.ofInt(0, 10_000);
         press.setDuration(FocusRules.HOLD_MS);
@@ -187,7 +203,7 @@ final class FocusShield {
 
     private GradientDrawable outline() {
         GradientDrawable shape = solid(Color.TRANSPARENT);
-        shape.setStroke(dp(1), Color.parseColor("#3C6479"));
+        shape.setStroke(dp(1), LINE);
         return shape;
     }
 

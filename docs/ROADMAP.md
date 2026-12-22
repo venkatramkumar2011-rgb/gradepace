@@ -10,7 +10,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - [x] Android: Google ML Kit Text Recognition v2 (`TextReaderPlugin.java`). Tested in the app on a virtual Pixel 8: every score and weight right on 7 made-up gradebooks, blurry and tilted ones included. Real MiStar pictures still to try.
   - Keep everything after the read the same: map each kit's word boxes to `OcrWord` (`src/lib/ocrLayout.ts`) and the table rebuilding, fixes, parser and review screen all carry over. Keep Tesseract.js for the website.
 - [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
-- [x] A Home Screen widget: what's due next and the grade you need. iPhone: small, wide and Lock Screen (`ios/App/GradePaceWidget`). Android: resizable (`NextUpWidget.java`). Both tested on virtual phones, light and dark; the days roll over at midnight with the app closed.
+- [x] A Home Screen widget: what's due next and the grade you need. iPhone: small, wide and Lock Screen (`ios/App/GradePaceWidget`). Android: resizable (`NextUpWidget.java`). Both have the painted arch. Both tested on virtual phones, light and dark; the days roll over at midnight with the app closed.
   - [x] iPhone: the Mediterranean look, matching the app (December 2026).
   - [ ] Android: the same look. It still has the old colors.
 - [ ] **Focus mode that really blocks apps** (like Opal). Built on both phones; what's left is trying it on a real iPhone and getting Apple's approval for the App Store.
@@ -69,7 +69,7 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 - [ ] Real app blocking in the phone app: built, waiting on a real iPhone and Apple's approval (see Native app).
 - [x] Pomodoro mode (25 / 5 rounds) inside Focus; breaks don't count as study time.
 - [x] Study with friends: a shared focus room where everyone's timer shows, no chat.
-- [x] Gentle weekly recap on the Week tab: hours studied vs last week, work done, grades in, focus streak, one win.
+- [x] A little celebration on Home when the whole week is done. (The Week tab and its recap were folded into Calendar on Dec 22, 2026, to keep things simple.)
 
 ### School life
 - [x] Teacher / professor contacts and office hours per class.

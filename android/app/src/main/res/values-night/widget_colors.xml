@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tokens from src/app/globals.css, dark. -->
+<!-- The tokens from src/app/globals.css and components/scene/palettes.ts, dark. -->
 <resources>
-    <color name="widget_card">#123247</color>
-    <color name="widget_ink">#F5EEDD</color>
-    <color name="widget_soft">#B7CFDD</color>
-    <color name="widget_line">#24506A</color>
-    <color name="widget_ok">#6FD3A0</color>
-    <color name="widget_warn">#ECD06E</color>
-    <color name="widget_bad">#FF8F84</color>
+    <color name="paper">#111741</color>
+    <color name="widget_ink">#FDF1DC</color>
+    <color name="widget_soft">#B9C0E8</color>
+    <color name="widget_line">#333E86</color>
+    <color name="widget_bloom">#FF86B8</color>
+    <color name="widget_wall">#27317C</color>
+    <color name="widget_wall_low">#1C2563</color>
+    <color name="widget_shade">#141B4C</color>
 </resources>

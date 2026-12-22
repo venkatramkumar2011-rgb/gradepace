@@ -8,7 +8,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -30,10 +34,12 @@ public class NextUpWidget extends AppWidgetProvider {
     private static final String KEY = "snapshot";
     /** From this width (dp) there's room for "After that". */
     private static final int WIDE = 230;
-    private static final int[] ROWS = { R.id.row_1, R.id.row_2, R.id.row_3 };
-    private static final int[] BARS = { R.id.row_1_bar, R.id.row_2_bar, R.id.row_3_bar };
-    private static final int[] TITLES = { R.id.row_1_title, R.id.row_2_title, R.id.row_3_title };
-    private static final int[] LINES = { R.id.row_1_line, R.id.row_2_line, R.id.row_3_line };
+    /** From this height (dp) "After that" has room for a second row. */
+    private static final int TALL = 150;
+    private static final int[] ROWS = { R.id.row_1, R.id.row_2 };
+    private static final int[] TITLES = { R.id.row_1_title, R.id.row_2_title };
+    private static final int[] LINES = { R.id.row_1_course, R.id.row_2_course };
+    private static final int[] DAYS = { R.id.row_1_day, R.id.row_2_day };
 
     private static SharedPreferences saved(Context context) {
         return context.getSharedPreferences("home_widget", Context.MODE_PRIVATE);
@@ -67,10 +73,27 @@ public class NextUpWidget extends AppWidgetProvider {
         JSONObject snapshot = read(context);
         List<JSONObject> ahead = ahead(snapshot, today);
         for (int id : ids) {
-            boolean wide = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= WIDE;
-            RemoteViews views = ahead.isEmpty()
-                ? quiet(context, snapshot != null)
-                : next(context, ahead, wide, snapshot.optBoolean("sample"), today);
+            Bundle size = manager.getAppWidgetOptions(id);
+            boolean wide = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= WIDE;
+            // Upright, a phone's widgets get the largest height; sideways, the smallest.
+            boolean upright = context.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE;
+            int height = size.getInt(upright ? AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+            if (height <= 0) height = TALL;
+            int width = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+            RemoteViews views;
+            float words;
+            if (ahead.isEmpty()) {
+                views = quiet(context, snapshot != null);
+                words = 48;
+            } else {
+                views = next(context, ahead, wide, height >= TALL, snapshot.optBoolean("sample"), today);
+                float room = wide ? (width - 42) * 0.47f : width - 20;
+                words = longTitle(ahead.get(0).optString("title"), room) ? 62 : 42;
+            }
+            // The arch takes the height the words leave, and no more, so it sits right on top of them.
+            Resources screen = context.getResources();
+            float arch = Math.max(24, height - 18 - words * screen.getConfiguration().fontScale);
+            views.setInt(R.id.arch, "setMaxHeight", Math.round(arch * screen.getDisplayMetrics().density));
             Intent open = new Intent(context, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             views.setOnClickPendingIntent(R.id.widget, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE));
             manager.updateAppWidget(id, views);
@@ -78,6 +101,14 @@ public class NextUpWidget extends AppWidgetProvider {
         // Drawn again just after midnight, so "Tomorrow" turns into "Today". It doesn't wake the phone.
         long midnight = today.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
         context.getSystemService(AlarmManager.class).set(AlarmManager.RTC, midnight + 1000, refresh(context));
+    }
+
+    /** If a title needs its second line. `room` is in dp. */
+    private static boolean longTitle(String title, float room) {
+        Paint paint = new Paint();
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        paint.setTextSize(15);
+        return paint.measureText(title) > room;
     }
 
     private static PendingIntent refresh(Context context) {
@@ -109,48 +140,48 @@ public class NextUpWidget extends AppWidgetProvider {
         return out;
     }
 
-    private static RemoteViews next(Context context, List<JSONObject> ahead, boolean wide, boolean sample, LocalDate today) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_small);
+    /** What's next under its arch, and on a wide widget the two after that. */
+    private static RemoteViews next(Context context, List<JSONObject> ahead, boolean wide, boolean tall, boolean sample, LocalDate today) {
         JSONObject first = ahead.get(0);
-        views.setInt(R.id.next_dot, "setColorFilter", course(first));
-        views.setTextViewText(R.id.next_day, NextUp.dayName(first.optString("date"), today));
+        RemoteViews views = new RemoteViews(context.getPackageName(), wide ? R.layout.widget_wide : R.layout.widget_small);
+        String need = first.optString("need");
+        picture(context, views, first.optDouble("lit", 0), first.optDouble("bloom", 0.8), need, first.optString("tag", "needed"));
+        views.setContentDescription(R.id.arch, need + " " + first.optString("label"));
         views.setTextViewText(R.id.next_title, first.optString("title"));
+        views.setTextViewText(R.id.next_day, NextUp.shortDay(first.optString("date"), today));
         views.setTextViewText(R.id.next_course, sample ? "Sample class" : first.optString("course"));
-        views.setTextViewText(R.id.next_need, first.optString("need"));
-        views.setTextViewText(R.id.next_label, first.optString("label"));
-        int tone = tone(first.optString("tone"));
-        if (Build.VERSION.SDK_INT >= 31) views.setColor(R.id.next_need, "setTextColor", tone);
-        else views.setTextColor(R.id.next_need, context.getColor(tone));
         if (!wide) return views;
         views.setViewVisibility(R.id.nothing_else, ahead.size() == 1 ? View.VISIBLE : View.GONE);
         for (int i = 0; i < ROWS.length; i++) {
-            boolean used = i + 1 < ahead.size();
+            boolean used = i + 1 < ahead.size() && (i == 0 || tall);
             views.setViewVisibility(ROWS[i], used ? View.VISIBLE : View.GONE);
             if (!used) continue;
             JSONObject item = ahead.get(i + 1);
-            views.setInt(BARS[i], "setColorFilter", course(item));
             views.setTextViewText(TITLES[i], item.optString("title"));
-            views.setTextViewText(LINES[i], NextUp.shortDay(item.optString("date"), today) + "  " + item.optString("course"));
+            views.setTextViewText(LINES[i], item.optString("course"));
+            views.setTextViewText(DAYS[i], NextUp.shortDay(item.optString("date"), today));
         }
         return views;
     }
 
-    /** Nothing due, or GradePace hasn't been opened yet. */
+    /** Nothing due: the sun fully out and the arch in full bloom. Not opened yet: first shoots. */
     private static RemoteViews quiet(Context context, boolean ready) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_quiet);
+        picture(context, views, ready ? 1 : 0, ready ? 1 : 0.24, "", "");
         views.setTextViewText(R.id.quiet_title, ready ? "All clear" : "GradePace");
-        views.setTextViewText(R.id.quiet_line, ready ? "Nothing due coming up." : "Open the app once to see what's due next here.");
+        views.setTextViewText(R.id.quiet_line, ready ? "Nothing due coming up" : "Open the app to start");
         return views;
     }
 
-    private static int tone(String name) {
-        if ("bad".equals(name)) return R.color.widget_bad;
-        return "warn".equals(name) ? R.color.widget_warn : R.color.widget_ok;
-    }
-
-    /** The class color, readable on the light card and the dark one. */
-    private static int course(JSONObject item) {
-        float hue = (float) (((item.optDouble("hue", 0) % 360) + 360) % 360);
-        return Color.HSVToColor(new float[] { hue, 0.65f, 0.8f });
+    /** From Android 12 the phone gets both paintings and swaps them itself when its theme changes. */
+    private static void picture(Context context, RemoteViews views, double lit, double bloom, String number, String tag) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            views.setIcon(R.id.arch, "setImageIcon",
+                Icon.createWithBitmap(ArchPicture.draw(context, false, lit, bloom, number, tag)),
+                Icon.createWithBitmap(ArchPicture.draw(context, true, lit, bloom, number, tag)));
+            return;
+        }
+        int mode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        views.setImageViewBitmap(R.id.arch, ArchPicture.draw(context, mode == Configuration.UI_MODE_NIGHT_YES, lit, bloom, number, tag));
     }
 }

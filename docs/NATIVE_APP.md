@@ -44,12 +44,16 @@ These features are written for GradePace itself, not from a plugin package:
   (`HomeWidgetPlugin` on both phones). iPhone: `ios/App/GradePaceWidget`, also on the
   Lock Screen. Android: `NextUpWidget.java`. Signing out clears it, and "hide grades"
   hides them there too.
-  - On iPhone it's drawn like the app: the class's arch, rays lit up to the grade, and
+  - It's drawn like the app: the class's arch, rays lit up to the grade, and
     flowers that meet at the goal. A widget can't run the scene engine, so its pictures
     are painted ahead of time by `scripts/widget-art/page.tsx` (how to run it is at the
-    top of that file). The measurements there and in `GradePaceWidget.swift` must match.
-  - The lettering is `src/fonts/Tanker-Regular.woff2`, bundled as it is. Its license
-    doesn't allow changing or converting the file.
+    top of that file). Then `python3 scripts/widget-art/share.py` copies them to Android and
+    makes the arch on both "this app is blocked" screens. The measurements there, in
+    `GradePaceWidget.swift` and in Android's `ArchPicture.java` must match.
+  - The iPhone lettering is `src/fonts/Tanker-Regular.woff2` and `Geist-Variable.woff2`,
+    bundled as they are. Tanker's license doesn't allow changing or converting the file,
+    and Android can't read this kind, so Android uses its own condensed bold. Geist is
+    open source (SIL Open Font License 1.1; the notice is inside the file).
 
 - **Bar colors** (Android): `AppBarsPlugin.java`, called by `src/components/PhoneBars.tsx`,
   matches the space behind the clock and home bar to GradePace's theme.
@@ -60,7 +64,10 @@ command-line tools, set `JAVA_HOME` and `ANDROID_HOME`, then in `android/` run
 `android/app/build/outputs/apk/debug/`.
 
 The iPhone launch screen is set in `Info.plist` (`UILaunchScreen`): the `LaunchLogo`
-picture on the `Paper` color, which has a light and a dark version. The old
+picture on the `Paper` color, which has a light and a dark version. (Testing a change to
+it? The simulator keeps the old picture: run `xcrun simctl spawn booted launchctl stop
+com.apple.splashboard`, delete the app's `Library/SplashBoard`, and install again.)
+Android's is `res/drawable/splash.xml` on `@color/paper`. The old
 storyboard version showed a black screen, then no logo, on the simulator.
 
 If the site moves to its own domain, change `server.url` and run `npm run app:sync`.
@@ -98,7 +105,7 @@ where the browser allows it.
   team's reverse domain, before the first store upload. It can't change after. On
   iPhone, change the four extensions' bundle ids and the App Group to match
   (`FocusWall.swift`, `WidgetSnapshot.swift` and the `.entitlements` files).
-- App icons and splash screens: `npx @capacitor/assets generate` from a
-  1024×1024 icon.
+- App icons: `npx @capacitor/assets generate` from a 1024×1024 icon. (Leave its splash
+  screens out; ours are above.)
 - Apple asks why an app isn't just a website. The study rooms, haptics, offline
   use, the widget and Focus blocking are the answer.

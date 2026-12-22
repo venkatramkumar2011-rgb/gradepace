@@ -70,7 +70,7 @@ export function FocusArch({ id, w, h, rays, lit, bloom, night, children }: {
     const g2 = brush(cf, w + BLEED * 2, h, scale);
     g2.translate(BLEED, 0);
     const hole = archPath(arch.x, arch.w, arch.crown, arch.base);
-    const vines = new Bower(w + BLEED * 2, h, scale, [], BLEED);
+    const vines = new Bower(w + BLEED * 2, h, scale, BLEED);
     climb(vines, s, arch, Math.round(arch.w * 0.95 + h * 0.2), 23, { deep: Math.max(20, w * 0.066), tip: 9, size: Math.min(1.1, w / 380) });
     vines.ready();
     const L = Math.min(46, w * 0.115);

@@ -40,4 +40,18 @@ public class NextUpTest {
         assertEquals(-1, NextUp.daysUntil("soon", TUESDAY));
         assertEquals("", NextUp.dayName("", TUESDAY));
     }
+
+    /** The same answers as WidgetSnapshot.swift. */
+    @Test
+    public void picksThePicture() {
+        assertEquals(0, NextUp.litRays(-1));
+        assertEquals(35, NextUp.litRays(0.88));
+        assertEquals(40, NextUp.litRays(1.2));
+        assertEquals(0, NextUp.flowers(0));
+        assertEquals(1, NextUp.flowers(0.1));
+        assertEquals(1, NextUp.flowers(0.24));
+        assertEquals(2, NextUp.flowers(0.36));
+        assertEquals(5, NextUp.flowers(0.99));
+        assertEquals(6, NextUp.flowers(1));
+    }
 }

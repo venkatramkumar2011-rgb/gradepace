@@ -69,7 +69,7 @@ export function sprites(a: Artist, dark: boolean): Sprites {
   return made;
 }
 
-interface Bloom { x: number; y: number; r: number; turn: number; img: HTMLCanvasElement; born: number; clip: number }
+interface Bloom { x: number; y: number; r: number; turn: number; img: HTMLCanvasElement; born: number }
 
 /**
  * A mass of blossom that grows in. Blooms open in the order they were born; once one
@@ -85,7 +85,7 @@ export class Bower {
   private readonly open = 0.2;
 
   /** `bleed`: how far past the left edge (and the right) blooms may go; `w` includes both. */
-  constructor(private w: number, private h: number, private scale: number, private clips: Path2D[] = [], private bleed = 0) {
+  constructor(private w: number, private h: number, scale: number, private bleed = 0) {
     this.layer = document.createElement("canvas");
     this.layer.width = Math.max(1, Math.round(w * scale));
     this.layer.height = Math.max(1, Math.round(h * scale));
@@ -96,9 +96,9 @@ export class Bower {
 
   /**
    * Scatters `n` blooms over a box. `at` says when each spot blooms (0 to 1), or
-   * null for nowhere. `clip` picks one of the paths the blooms must stay inside.
+   * null for nowhere.
    */
-  scatter(s: Sprites, n: number, seed: number, box: [number, number, number, number], at: (x: number, y: number, rnd: () => number) => number | null, { size = 1, clip = -1 } = {}) {
+  scatter(s: Sprites, n: number, seed: number, box: [number, number, number, number], at: (x: number, y: number, rnd: () => number) => number | null, { size = 1 } = {}) {
     const rnd = seeded(seed);
     let made = 0;
     for (let i = 0; i < n * 5 && made < n; i++) {
@@ -113,7 +113,7 @@ export class Bower {
       const lit = 0.5 + 0.5 * Math.sin(x * 0.075 + seed) * Math.cos(y * 0.06 - seed * 0.7) + (tone - 0.5) * 0.55;
       const shade = lit > 0.92 ? 3 : lit > 0.62 ? 2 : lit > 0.2 ? 1 : 0;
       this.list.push({
-        x, y, turn, born: clamp(born), clip,
+        x, y, turn, born: clamp(born),
         r: (leaf ? 15 + big * 7 : 10.5 + big * 6.5) * size,
         img: leaf ? s.leaves[Math.floor(tone * 3.99)] : s.blooms[shade * 3 + Math.floor(big * 2.99)],
       });
@@ -129,7 +129,6 @@ export class Bower {
     const R = b.r * 1.32 * k;
     if (R < 0.5) return;
     g.save();
-    if (b.clip >= 0) g.clip(this.clips[b.clip]);
     g.translate(b.x, b.y);
     g.rotate(b.turn + (1 - k) * 0.6);
     g.drawImage(b.img, -R, -R, R * 2, R * 2);

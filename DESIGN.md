@@ -62,17 +62,24 @@ Light, Dark, or **Time of day** (the default): dawn, day, sunset and night follo
 
 Scenes play an intro once, then tick slowly, stop when off screen, and stay still for reduced motion.
 
-### The iPhone widget
+### The Home Screen widgets
 
-The same arch, small: rays lit up to the grade so far, flowers that only meet at the goal, the
+The same arch, small, on iPhone and Android: rays lit up to the grade so far, flowers that only meet at the goal, the
 number you need in Tanker on the sun. Nothing due is the sun fully out and the arch in full
 bloom. On tinted and clear Home Screens it becomes a line drawing with the same rays. On the
 Lock Screen, one ray is lit for each day left. A locked phone or "Hide grades" puts the rays
 out and shows everyone the same flowers.
 
+The wide size adds "After that": the next two things as plain rows with a line between them and
+the day on the right, like every list in the app. No icons. iPhone uses Tanker and Geist, the same
+files as the site. Android can't read Tanker's file, so the big type there is the phone's own
+condensed bold.
+
 ## Surfaces
 
 - Lists sit straight on the page with a line between rows. Cards are for forms and things you pick up.
+- Settings for a screen are rows that say what's set now ("Blocking: 4 apps, firm") and open a sheet. No boxes to fill in on the page itself.
+- Checking work off is a circle in the class's color. A flower is a test.
 - `.surface`: soft top light, hairline border, no blur (lists stay fast).
 - `.sheet-surface`: every modal. Bottom sheet on phones, centered card on larger screens.
 - `.tabbar`: the floating glass dock (phone) / rail (desktop).
@@ -91,7 +98,12 @@ Shared curves: `--ease-out` for entrances, `--ease-drawer` for sheets and screen
 
 ## Screens
 
-Home (the class to work on, arches, coastline, what's next), Courses (one class: glass carousel and what you need), Week (study hours), Calendar (rays / month / week / day), Focus (the arch, then the session).
+Four tabs, and each thing lives in one of them:
+
+- **Home**: the class to work on, arches, coastline, then one list of what's next. Nothing to set up or start here.
+- **Courses**: one class. Glass carousel, what you need, its work.
+- **Calendar**: Rays (the week), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
+- **Focus**: the only place a timer starts. One centered column; what's being studied, blocked and scheduled are plain rows that open a sheet. Friends are little suns whose rays fill in.
 
 ## Rules
 

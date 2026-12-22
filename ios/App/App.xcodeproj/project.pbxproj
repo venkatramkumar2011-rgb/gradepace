@@ -47,6 +47,7 @@
 		6D5F981C9B05C4D79ED51283 /* GradePaceWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6D5FD0343C6A2157DE3C11E4 /* GradePaceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6D5FA55E7500000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FA55E7500000000000001 /* Assets.xcassets */; };
 		6D5FA55E7500000000000004 /* Tanker-Regular.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FA55E7500000000000003 /* Tanker-Regular.woff2 */; };
+		6D5FA55E7500000000000006 /* Geist-Variable.woff2 in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FA55E7500000000000005 /* Geist-Variable.woff2 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -135,6 +136,7 @@
 		6D5FD0343C6A2157DE3C11E4 /* GradePaceWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GradePaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6D5FA55E7500000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6D5FA55E7500000000000003 /* Tanker-Regular.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Tanker-Regular.woff2"; path = "../../src/fonts/Tanker-Regular.woff2"; sourceTree = SOURCE_ROOT; };
+		6D5FA55E7500000000000005 /* Geist-Variable.woff2 */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Geist-Variable.woff2"; path = "../../src/fonts/Geist-Variable.woff2"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -229,6 +231,7 @@
 				6D5F292CB032AB51CDD9062E /* GradePaceWidget.swift */,
 				6D5FA55E7500000000000001 /* Assets.xcassets */,
 				6D5FA55E7500000000000003 /* Tanker-Regular.woff2 */,
+				6D5FA55E7500000000000005 /* Geist-Variable.woff2 */,
 				6D5FA36CBBF8A0A1A390A450 /* Info.plist */,
 				6D5F169F9A94FF884B4661C7 /* GradePaceWidget.entitlements */,
 			);
@@ -473,6 +476,7 @@
 			files = (
 				6D5FA55E7500000000000002 /* Assets.xcassets in Resources */,
 				6D5FA55E7500000000000004 /* Tanker-Regular.woff2 in Resources */,
+				6D5FA55E7500000000000006 /* Geist-Variable.woff2 in Resources */,
 				6D5F1318AB576EC62EA292D2 /* Assets.xcassets in Resources */,
 				6D5F8A9F0A5687E663A036E5 /* PrivacyInfo.xcprivacy in Resources */,
 			);

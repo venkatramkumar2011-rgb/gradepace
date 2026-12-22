@@ -37,16 +37,18 @@ class FocusShield: ShieldConfigurationDataSource {
     }
 
     private func look(_ title: String, _ line: String, main: String, other: String? = nil) -> ShieldConfiguration {
-        let night = UIColor(red: 12 / 255, green: 37 / 255, blue: 51 / 255, alpha: 1)
-        let cream = UIColor(red: 245 / 255, green: 238 / 255, blue: 221 / 255, alpha: 1)
-        let mist = UIColor(red: 183 / 255, green: 207 / 255, blue: 221 / 255, alpha: 1)
-        let sun = UIColor(red: 243 / 255, green: 148 / 255, blue: 107 / 255, alpha: 1)
+        // The night colors from src/app/globals.css, and the arch from Focus.
+        let night = UIColor(red: 11 / 255, green: 18 / 255, blue: 70 / 255, alpha: 1)
+        let cream = UIColor(red: 253 / 255, green: 241 / 255, blue: 220 / 255, alpha: 1)
+        let mist = UIColor(red: 185 / 255, green: 192 / 255, blue: 232 / 255, alpha: 1)
+        let sun = UIColor(red: 255 / 255, green: 201 / 255, blue: 31 / 255, alpha: 1)
+        let ink = UIColor(red: 21 / 255, green: 17 / 255, blue: 15 / 255, alpha: 1)
         return ShieldConfiguration(
             backgroundColor: night,
-            icon: UIImage(named: "LaunchLogo"),
+            icon: UIImage(named: "FocusArch"),
             title: .init(text: title, color: cream),
             subtitle: .init(text: line, color: mist),
-            primaryButtonLabel: .init(text: main, color: night),
+            primaryButtonLabel: .init(text: main, color: ink),
             primaryButtonBackgroundColor: sun,
             secondaryButtonLabel: other.map { .init(text: $0, color: cream) }
         )
