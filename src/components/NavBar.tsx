@@ -1,20 +1,20 @@
 "use client";
 
-import { CalendarDays, CalendarRange, Gauge, House, ShieldCheck } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Route } from "@/lib/route";
+import { ArchIcon, FlowerIcon, RaysIcon, SproutIcon, SunriseIcon } from "./symbols";
 import { cx } from "./ui";
 
 const ITEMS = [
-  { screen: "home", label: "Home", icon: House },
-  { screen: "course", label: "Courses", icon: Gauge },
-  { screen: "week", label: "Week", icon: CalendarRange },
-  { screen: "calendar", label: "Calendar", icon: CalendarDays },
-  { screen: "focus", label: "Focus", icon: ShieldCheck },
+  { screen: "home", label: "Home", icon: ArchIcon },
+  { screen: "course", label: "Courses", icon: FlowerIcon },
+  { screen: "week", label: "Week", icon: SproutIcon },
+  { screen: "calendar", label: "Calendar", icon: SunriseIcon },
+  { screen: "focus", label: "Focus", icon: RaysIcon },
 ] as const;
 
 /**
- * A floating glass dock on phones, a slim rail on desktop. One tangerine pill
+ * A floating glass dock on phones, a slim rail on desktop. One sun-yellow pill
  * flows from the old tab to the new one; during a screen change the bar stays live
  * above the sliding screens (see "Fluid glide" in globals.css).
  */
@@ -46,7 +46,7 @@ export function NavBar({ route, navigate, lastCourseId }: {
               onClick={() => go(screen)}
               className="press relative flex flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-2 text-ink-faint transition-colors duration-300 hover:text-ink"
             >
-              <Icon className="relative size-[20px]" strokeWidth={1.8} />
+              <Icon className="relative size-[21px]" />
               <span className="relative text-[10.5px] font-semibold tracking-[0.01em]">{label}</span>
             </button>
           );
@@ -58,7 +58,7 @@ export function NavBar({ route, navigate, lastCourseId }: {
         <span className="tab-ink absolute inset-0 flex text-on-accent lg:flex-col lg:gap-1">
           {ITEMS.map(({ screen, label, icon: Icon }) => (
             <span key={screen} className="flex flex-1 flex-col items-center gap-0.5 px-1 py-2">
-              <Icon className="size-[20px]" strokeWidth={1.8} />
+              <Icon className="size-[21px]" />
               <span className="text-[10.5px] font-semibold tracking-[0.01em]">{label}</span>
             </span>
           ))}

@@ -1,11 +1,12 @@
 "use client";
 
-import { Lean } from "../Lean";
-import { BookOpen, CalendarClock, Check, GraduationCap, ListChecks, Plus, Repeat, Timer } from "lucide-react";
+import { BookOpen, Check, Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   formatTime, isMovable, isTimed, layoutDay, monthGrid, parseKey, toTime, type CalItem,
 } from "@/lib/calendar";
+import { isTestTitle } from "@/lib/weekRays";
+import { FlowerIcon } from "../symbols";
 import { cx } from "../ui";
 import type { useCalendarDrag } from "./useCalendarDrag";
 
@@ -37,6 +38,11 @@ const handleFor = (drag: Drag, it: CalItem) => (isMovable(it) ? drag.handle(it, 
 
 // ---------- month ----------
 
+/** What the month shows: class times repeat every school day and countdowns repeat their test, so they stay out. */
+export const monthItems = (items: CalItem[] | undefined) => (items ?? []).filter((i) => i.kind !== "class" && i.kind !== "prep");
+const hasTest = (items: CalItem[]) => items.some((i) => i.kind === "due" && isTestTitle(i.title));
+
+/** The whole month at a glance: every day with what's on it by name, today as a little sun, a flower on test days. */
 export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOpen }: {
   anchor: string;
   selected: string;
@@ -47,21 +53,23 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
   onOpen: Open;
 }) {
   const month = anchor.slice(0, 7);
-  const days = monthGrid(anchor);
+  const grid = monthGrid(anchor);
+  // Six weeks only when the month needs them.
+  const days = grid.slice(35).some((d) => d.startsWith(month)) ? grid : grid.slice(0, 35);
   const names = days.slice(0, 7).map((d) => parseKey(d).toLocaleDateString(undefined, { weekday: "short" }));
   return (
-    <div className="overflow-hidden surface">
-      <div className="grid grid-cols-7 border-b border-line-soft">
+    <div className="-mx-3 sm:mx-0">
+      <div className="grid grid-cols-7">
         {names.map((n) => (
-          <div key={n} className="py-2 text-center text-[11px] font-medium uppercase tracking-[0.06em] text-ink-faint">
-            {n}
+          <div key={n} className="pb-2 text-center text-[13px] font-semibold text-ink-soft">
+            <span className="sm:hidden">{n.slice(0, 1)}</span>
+            <span className="hidden sm:inline">{n}</span>
           </div>
         ))}
       </div>
       <div className="grid grid-cols-7">
-        {days.map((d, i) => {
-          // Class times repeat every school day: they'd crowd the month out, so they show in week and day.
-          const items = (byDay.get(d) ?? []).filter((it) => it.kind !== "class");
+        {days.map((d) => {
+          const items = monthItems(byDay.get(d));
           const inMonth = d.startsWith(month);
           const isToday = d === today;
           const isSel = d === selected;
@@ -71,61 +79,59 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
               data-drop-date={d}
               role="button"
               tabIndex={0}
-              aria-label={`${parseKey(d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}, ${items.length ? `${items.length} ${items.length === 1 ? "thing" : "things"}` : "nothing"}`}
+              aria-label={`${parseKey(d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}, ${items.length ? items.map((i) => i.title).join(", ") : "nothing"}`}
               aria-pressed={isSel}
               onClick={() => onSelect(d)}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(d))}
+              onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(d))}
               className={cx(
-                "relative flex min-h-[64px] cursor-pointer flex-col gap-0.5 p-1 text-left outline-none transition-colors sm:min-h-[112px] sm:p-1.5",
-                i % 7 !== 6 && "border-r border-line-soft",
-                i < 35 && "border-b border-line-soft",
-                isSel ? "cal-sel" : "hover:bg-line-soft/60",
-                "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
+                "relative flex min-h-[92px] min-w-0 cursor-pointer flex-col gap-[3px] border-t-2 border-line px-[2px] pb-1.5 pt-1.5 text-left outline-none transition-colors sm:min-h-[124px] sm:px-1.5",
+                isSel ? "cal-sel" : "hover:bg-card/60",
+                !inMonth && "opacity-45",
+                "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
               )}
             >
-              <span
-                className={cx(
-                  "tabular flex size-7 items-center justify-center self-center rounded-full text-[13px] sm:self-start",
-                  isToday ? "cal-today font-semibold" : inMonth ? "text-ink" : "text-ink-faint/60",
-                )}
-              >
-                {parseKey(d).getDate()}
+              <span className="relative mb-0.5 flex h-8 items-center justify-center sm:justify-start sm:pl-1">
+                <span className={cx("poster relative flex size-8 items-center justify-center text-[21px] leading-none sm:text-[24px]", isToday ? "cal-today" : d < today && inMonth ? "text-ink-soft" : "text-ink")}>
+                  {parseKey(d).getDate()}
+                </span>
+                {hasTest(items) && <FlowerIcon className="absolute right-0 top-0 size-3.5 text-bloom sm:right-1 sm:top-1.5 sm:size-4" />}
               </span>
-              {/* Phones: dots. Larger screens: the first few, then "+N". */}
-              <span className="flex flex-wrap justify-center gap-0.5 sm:hidden">
-                {items.slice(0, 4).map((it, j) => (
-                  <span key={j} className="cal-tint size-1.5 rounded-full" style={{ ...tint(it.hue), background: "var(--cal-dot)" }} />
-                ))}
-              </span>
-              <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                {items.slice(0, 3).map((it) => (
-                  <button
-                    key={`${it.kind}-${it.id}`}
-                    type="button"
-                    {...handleFor(drag, it)}
-                    aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!drag.justDragged()) onOpen(it);
-                    }}
-                    className={cx(
-                      "cal-tint flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-left text-[11.5px] font-medium leading-tight",
-                      draggable,
-                      !inMonth && "opacity-60",
-                      isDone(it) && "line-through opacity-60",
-                    )}
-                    style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
-                    title={`${it.title}: ${itemDetail(it)}`}
-                  >
-                    {it.kind === "study" && <BookOpen className="size-3 shrink-0" />}
-                    {isTimed(it) && it.kind === "event" && (
-                      <span className="tabular shrink-0 opacity-75">{formatTime(toTime(it.start)).replace(/:00|\s/g, "").toLowerCase()}</span>
-                    )}
-                    <span className="truncate">{it.title}</span>
-                  </button>
-                ))}
-                {items.length > 3 && <span className="px-1.5 text-[11px] font-medium text-ink-soft">+{items.length - 3} more</span>}
-              </span>
+              {items.slice(0, 3).map((it, i) => (
+                <button
+                  key={`${it.kind}-${it.id}`}
+                  type="button"
+                  tabIndex={-1}
+                  {...handleFor(drag, it)}
+                  aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
+                  onClick={(e) => {
+                    if (drag.justDragged()) return e.stopPropagation();
+                    // On a phone the names are too small to aim for: a tap picks the day, and its list opens below.
+                    if (window.matchMedia("(max-width: 639px)").matches) return;
+                    e.stopPropagation();
+                    onOpen(it);
+                  }}
+                  className={cx(
+                    "cal-tint block w-full min-w-0 overflow-hidden whitespace-nowrap rounded-[5px] px-[3px] py-[2.5px] text-left text-[10px] font-semibold leading-[1.15] tracking-[-0.02em] sm:rounded-md sm:px-1.5 sm:py-[3px] sm:text-[12px] sm:tracking-normal",
+                    draggable,
+                    isDone(it) && "line-through opacity-60",
+                    i === 2 && items.length > 3 && "max-sm:hidden",
+                  )}
+                  style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
+                  title={`${it.title}: ${itemDetail(it)}`}
+                >
+                  {isTimed(it) && it.kind === "event" && (
+                    <span className="mr-1 hidden opacity-75 sm:inline">{formatTime(toTime(it.start)).replace(/:00|\s/g, "").toLowerCase()}</span>
+                  )}
+                  {it.kind === "study" && <BookOpen className="mr-1 hidden size-3 align-[-2px] sm:inline" />}
+                  {it.title}
+                </button>
+              ))}
+              {items.length > 3 && (
+                <span className="px-[3px] text-[10px] font-semibold text-ink-soft sm:px-1.5 sm:text-[12px]">
+                  <span className="sm:hidden">+{items.length - 2}</span>
+                  <span className="hidden sm:inline">+{items.length - 3} more</span>
+                </span>
+              )}
             </div>
           );
         })}
@@ -134,7 +140,44 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
   );
 }
 
-// ---------- agenda for one day ----------
+// ---------- lists ----------
+
+/** One thing on a day: an arch in the class color, what it is, and when or how much it counts. */
+function ItemRow({ item: it, drag, onOpen }: { item: CalItem; drag: Drag; onOpen: Open }) {
+  const done = isDone(it);
+  return (
+    <button
+      type="button"
+      {...handleFor(drag, it)}
+      aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
+      onClick={() => !drag.justDragged() && onOpen(it)}
+      className={cx("cal-tint flex w-full items-center gap-3.5 py-3 text-left", draggable)}
+      style={tint(it.hue)}
+    >
+      <span aria-hidden className="h-8 w-3.5 shrink-0 rounded-t-full" style={{ background: "var(--cal-dot)" }} />
+      <span className="min-w-0 flex-1">
+        <span className={cx("block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]", done && "line-through opacity-60")}>{it.kind === "prep" ? it.title : label(it)}</span>
+        <span className="block truncate text-[14px] text-ink-soft">{rowDetail(it)}</span>
+      </span>
+      {done ? (
+        <Check aria-hidden className="size-5 shrink-0 text-ok" />
+      ) : it.kind === "due" && it.weight !== null ? (
+        <span className="poster shrink-0 text-[24px] leading-none" title="Share of your final grade">{it.weight < 1 ? it.weight.toFixed(1) : Math.round(it.weight * 10) / 10}%</span>
+      ) : isTimed(it) ? (
+        <span className="shrink-0 text-[15px] font-semibold text-ink-soft">{formatTime(toTime(it.start))}</span>
+      ) : null}
+    </button>
+  );
+}
+
+/** The second line of a row, without what's already on its right side. */
+function rowDetail(i: CalItem): string {
+  if (i.kind === "due") return i.done ? `${i.courseName}, done` : i.courseName;
+  if (i.kind === "study") return `${i.prepFor ? `Prep for ${i.prepFor}, ` : ""}${i.end - i.start} min`;
+  if (i.kind === "event" && isTimed(i)) return `Until ${formatTime(toTime(i.end))}${i.repeating ? ", repeats" : ""}`;
+  if (i.kind === "class") return `Until ${formatTime(toTime(i.end))}${i.room ? `, room ${i.room}` : ""}${i.dayType ? `, ${i.dayType} day` : ""}`;
+  return itemDetail(i).replace(" · ", ", ");
+}
 
 export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
   date: string;
@@ -147,71 +190,79 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, header }: {
 }) {
   const day = parseKey(date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
   return (
-    <section aria-label={`What's on ${day}`} className="surface p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="display truncate text-[24px] leading-tight"><Lean>
-            {date === today ? "Today" : parseKey(date).toLocaleDateString(undefined, { weekday: "long" })}
-            <span className="ml-2 font-sans text-[14px] font-medium not-italic tracking-normal text-ink-soft">
-              {parseKey(date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-            </span>
-          </Lean></h2>
-          <p className="text-[13px] text-ink-soft">
-            {items.length === 0 ? "Nothing planned" : `${items.length} ${items.length === 1 ? "thing" : "things"}`}
-          </p>
-        </div>
+    <section aria-label={`What's on ${day}`} data-drop-date={date}>
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="poster min-w-0 truncate text-[34px] leading-none">
+          {date === today ? "Today" : parseKey(date).toLocaleDateString(undefined, { weekday: "long" })}
+          <span className="ml-2 font-sans text-[15px] font-medium text-ink-soft">
+            {parseKey(date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+          </span>
+        </h2>
         <div className="flex shrink-0 items-center gap-1">
           {header}
           <button
             type="button"
             onClick={onAdd}
             aria-label={`Add something on ${day}`}
-            className="press flex size-9 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-strong"
+            className="press flex size-10 items-center justify-center rounded-full bg-card text-ink hover:bg-line-soft"
           >
-            <Plus className="size-4" />
+            <Plus className="size-5" />
           </button>
         </div>
       </div>
-      {items.length > 0 && (
-        <ul className="mt-3 space-y-1.5">
-          {items.map((it) => (
-            <li key={`${it.kind}-${it.id}`}>
-              <button
-                type="button"
-                {...handleFor(drag, it)}
-                aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
-                onClick={() => !drag.justDragged() && onOpen(it)}
-                className={cx(
-                  "cal-tint flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-[filter] hover:brightness-[0.97]",
-                  draggable,
-                )}
-                style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
-              >
-                <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: "var(--cal-bar)" }} />
-                <span className="min-w-0 flex-1">
-                  <span className={cx("block truncate text-[15px] font-semibold", isDone(it) && "line-through opacity-70")}>
-                    {label(it)}
-                  </span>
-                  <span className="block truncate text-[12.5px] opacity-80">{itemDetail(it)}</span>
-                </span>
-                <ItemIcon item={it} />
-              </button>
-            </li>
-          ))}
+      {items.length > 0 ? (
+        <ul key={date} className="arrive mt-3 divide-y-2 divide-line border-t-2 border-line">
+          {items.map((it) => <li key={`${it.kind}-${it.id}`}><ItemRow item={it} drag={drag} onOpen={onOpen} /></li>)}
         </ul>
+      ) : (
+        <p className="mt-3 border-t-2 border-line pt-3 text-[16px] text-ink-soft">Nothing planned. Enjoy it, or tap + to add something.</p>
       )}
     </section>
   );
 }
 
-function ItemIcon({ item }: { item: CalItem }) {
-  const cls = "size-4 shrink-0 opacity-70";
-  if (item.kind === "due") return item.done ? <Check className={cls} /> : <CalendarClock className={cls} />;
-  if (item.kind === "study") return <BookOpen className={cls} />;
-  if (item.kind === "class") return <GraduationCap className={cls} />;
-  if (item.kind === "step") return item.done ? <Check className={cls} /> : <ListChecks className={cls} />;
-  if (item.kind === "prep") return <Timer className={cls} />;
-  return item.repeating ? <Repeat className={cls} /> : null;
+/** Everything else in the month, day by day (the picked day has its own list above). This month starts from today, with earlier days a tap away. */
+export function MonthList({ anchor, today, byDay, drag, onOpen, onSelect }: {
+  /** The picked day, which also says which month. */
+  anchor: string;
+  today: string;
+  byDay: Map<string, CalItem[]>;
+  drag: Drag;
+  onOpen: Open;
+  onSelect: (date: string) => void;
+}) {
+  const month = anchor.slice(0, 7);
+  const [earlier, setEarlier] = useState(false);
+  const all = monthGrid(anchor).filter((d) => d.startsWith(month) && d !== anchor).map((d) => ({ d, items: monthItems(byDay.get(d)) })).filter((x) => x.items.length > 0);
+  const past = month === today.slice(0, 7) ? all.filter((x) => x.d < today) : [];
+  const shown = earlier ? all : all.slice(past.length);
+  const name = parseKey(`${month}-01`).toLocaleDateString(undefined, { month: "long" });
+  return (
+    <section aria-label={`Everything in ${name}`}>
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="poster text-[34px] leading-none">{`Rest of ${name}`}</h2>
+        {past.length > 0 && (
+          <button type="button" onClick={() => setEarlier((v) => !v)} className="press -mr-3 h-9 rounded-full px-3 text-[15px] font-semibold text-accent-ink hover:bg-card">
+            {earlier ? "Hide earlier" : "Show earlier"}
+          </button>
+        )}
+      </div>
+      {shown.length === 0 && <p className="mt-3 border-t-2 border-line pt-3 text-[16px] text-ink-soft">Nothing else {past.length > 0 ? "left " : ""}this month.</p>}
+      <ul className="mt-3">
+        {shown.map(({ d, items }) => (
+          <li key={d} className="flex gap-3 border-t-2 border-line">
+            <button type="button" onClick={() => onSelect(d)} className="flex w-11 shrink-0 flex-col items-center self-start pt-3" aria-label={`Pick ${parseKey(d).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}`}>
+              <span className={cx("poster flex size-9 items-center justify-center text-[27px] leading-none", d === today && "cal-today !text-[22px]")}>{parseKey(d).getDate()}</span>
+              <span className="text-[13px] font-semibold text-ink-soft">{parseKey(d).toLocaleDateString(undefined, { weekday: "short" })}</span>
+            </button>
+            <ul className="min-w-0 flex-1 divide-y divide-line">
+              {items.map((it) => <li key={`${it.kind}-${it.id}`}><ItemRow item={it} drag={drag} onOpen={onOpen} /></li>)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 // ---------- week and day: time grid ----------
@@ -285,7 +336,7 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
                     <span
                       className={cx(
                         "tabular mt-0.5 flex size-7 items-center justify-center rounded-full text-[15px] font-semibold",
-                        isToday ? "bg-accent text-on-accent" : "text-ink",
+                        isToday ? "cal-today" : "text-ink",
                       )}
                     >
                       {date.getDate()}

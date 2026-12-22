@@ -1,21 +1,21 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun, Sunset } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
-import { applyThemePreference, readThemePreference, type ThemePreference } from "@/lib/theme";
+import { applyThemePreference, isDark, readThemePreference, skyTime, type ThemePreference } from "@/lib/theme";
 import { tapThrough } from "@/lib/tapThrough";
 import { IconButton } from "./ui";
 
 const NEXT: Record<ThemePreference, ThemePreference> = {
-  system: "light",
+  time: "light",
   light: "dark",
-  dark: "system",
+  dark: "time",
 };
 
 const LABEL: Record<ThemePreference, string> = {
-  system: "Theme: matches your device (tap for light)",
+  time: "Theme: follows the time of day (tap for light)",
   light: "Theme: light (tap for dark)",
-  dark: "Theme: dark (tap to match your device)",
+  dark: "Theme: dark (tap to follow the time of day)",
 };
 
 const CHANGE_EVENT = "gradepace-theme-change";
@@ -29,23 +29,43 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** The saved theme choice, kept in sync everywhere it's shown, and live-following the device in "system". */
+/** The saved theme choice, kept in sync everywhere it's shown. */
 export function useThemePreference(): ThemePreference {
-  const pref = useSyncExternalStore(subscribe, readThemePreference, () => "system" as const);
-  useEffect(() => {
-    if (pref !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyThemePreference("system");
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [pref]);
-  return pref;
+  return useSyncExternalStore(subscribe, readThemePreference, () => "time" as const);
 }
 
-const resolved = (pref: ThemePreference) =>
-  pref === "system"
-    ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
-    : pref;
+/** In "time of day", moves the sky on as the day goes: checked every minute and whenever you come back. Renders nothing. */
+export function SkyClock() {
+  const pref = useThemePreference();
+  useEffect(() => {
+    if (pref !== "time") return;
+    const tick = () => {
+      const root = document.documentElement;
+      if (document.hidden || root.dataset.sky === skyTime(new Date())) return;
+      setThemePreference("time");
+    };
+    tick();
+    const id = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [pref]);
+  return null;
+}
+
+const watchTheme = (cb: () => void) => {
+  const seen = new MutationObserver(cb);
+  seen.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => seen.disconnect();
+};
+
+/** Whether the app is dark right now, however it got there. */
+export const useDark = () =>
+  useSyncExternalStore(watchTheme, () => document.documentElement.dataset.theme === "dark", () => false);
+
+const resolved = (pref: ThemePreference) => (isDark(pref) ? "dark" : "light");
 
 /** The latest pick, which the page may still be a frame or two behind. */
 let wanted: ThemePreference | null = null;
@@ -94,12 +114,12 @@ export function setThemePreference(pref: ThemePreference, origin?: { x: number; 
   });
 }
 
-/** Cycles system → light → dark. */
+/** Cycles time of day → light → dark. */
 export function ThemeToggle() {
   const pref = useThemePreference();
 
   const current = pref;
-  const Icon = current === "dark" ? Moon : current === "light" ? Sun : Monitor;
+  const Icon = current === "dark" ? Moon : current === "light" ? Sun : Sunset;
 
   return (
     <IconButton

@@ -3,11 +3,10 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-britney), var(--font-geist-sans), sans-serif;
+  --font-display: var(--font-tanker), var(--font-geist-sans), sans-serif;
   --font-wordmark: var(--font-tanker), var(--font-britney), sans-serif;
 
-  /* Merino / Rock Blue / Venice Blue with a Tangerine Dream accent.
-     The actual values live in :root / [data-theme="dark"] below so the
+  /* The actual values live in :root / [data-theme="dark"] below so the
      theme can switch at runtime. */
   --color-paper: var(--paper);
   --color-card: var(--card);
@@ -22,6 +21,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-accent-mark: var(--accent-mark);
+  --color-bloom: var(--bloom);
   --color-on-accent: var(--on-accent);
   --color-scrim: var(--scrim);
 
@@ -36,40 +36,42 @@
 
 :root {
   color-scheme: light;
-  /* Merino paper, Venice Blue ink, Rock Blue lines, Tangerine Dream accent. */
-  --paper: #f5eedd; /* Merino */
-  --card: #fbf7ec;
-  /* The logo's sun gradient. Every brand glow, ring and ray reads these, so a new palette is four lines. */
-  --sun-1: #f3946b; /* tangerine */
-  --sun-2: #f5c6a8; /* peach */
-  --sun-3: #84b3ce; /* sky */
-  --sun-4: #16587b; /* deep blue */
-  --rays: #f6c19f;
-  --focus-bg: #0c2533;
-  --field: #fffcf5;
-  --line: #d8cfba;
-  --line-soft: #e8e0cc;
-  --ink: #0f2e40; /* deepened Venice Blue */
-  --ink-soft: #33586d;
-  --ink-faint: #556f7d; /* 4.6:1 on paper */
-  --track-color: #5f8aa6; /* Rock Blue, deepened to 3:1 */
-  --focus: #16587b; /* Venice Blue, 6.7:1 */
-  --accent: #f3946b; /* Tangerine Dream */
-  --accent-strong: #f0804f;
-  --accent-soft: #fbe2d3;
-  --accent-ink: #a9451a; /* tangerine dark enough for text, 5.1:1 */
-  --accent-mark: #d0602f; /* tangerine for bars, arcs and big numerals, 3.4:1 */
-  --on-accent: #3a1606;
-  --scrim: rgb(8 30 44 / 0.4);
-  --ok: #17704a;
-  --ok-soft: #dcefdf;
-  --warn: #7f5e00;
-  --warn-soft: #f6ebc4;
-  --bad: #b12f27;
-  --bad-soft: #f8e0da;
-  --shadow-surface: 0 1px 2px rgb(15 46 64 / 0.06), 0 1px 1px rgb(15 46 64 / 0.03);
-  --shadow-pop: 0 18px 40px -12px rgb(15 46 64 / 0.28), 0 2px 6px rgb(15 46 64 / 0.08);
-  --glow: 0 10px 30px -6px rgb(243 148 107 / 0.55);
+  /* Mediterranean by day: warm sand, near-black ink, sun yellow, cobalt sea, hot-pink bougainvillea.
+     The scenes' own colors live in components/scene/palettes.ts. */
+  --paper: #f8edd5; /* sand */
+  --card: #fffaf0; /* stucco */
+  /* The sun, its light, the flowers and the sea. Every brand glow, ring and ray reads these. */
+  --sun-1: #ffb31f;
+  --sun-2: #ffd65c;
+  --sun-3: #ff7ab0;
+  --sun-4: #1b3fd6;
+  --rays: #ffd98a;
+  --focus-bg: #0b1246;
+  --field: #fffdf8;
+  --line: #e2d3b5;
+  --line-soft: #efe2c6;
+  --ink: #15110f;
+  --ink-soft: #5f5447; /* 6.4:1 on sand */
+  --ink-faint: #736756; /* 4.8:1 */
+  --track-color: #dfd0ae;
+  --focus: #1b3fd6; /* cobalt, 6.6:1 */
+  --accent: #ffc91f; /* sun yellow, always with ink on it */
+  --accent-strong: #ffbb00;
+  --accent-soft: #ffe9ad;
+  --accent-ink: #1b3fd6; /* cobalt, for links and accented words */
+  --accent-mark: #e2571c; /* burnt orange for bars and big numerals, 3.2:1 */
+  --bloom: #c00f66; /* bougainvillea dark enough for text, 5.2:1 */
+  --on-accent: #15110f;
+  --scrim: rgb(21 17 60 / 0.42);
+  --ok: #0f7048;
+  --ok-soft: #d9efd8;
+  --warn: #8a5200;
+  --warn-soft: #ffe6b3;
+  --bad: #b3261e;
+  --bad-soft: #fbdcd3;
+  --shadow-surface: 0 1px 2px rgb(94 66 20 / 0.06);
+  --shadow-pop: 0 18px 40px -12px rgb(60 40 20 / 0.3), 0 2px 6px rgb(60 40 20 / 0.08);
+  --glow: 0 12px 26px -12px rgb(226 140 10 / 0.6);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* A gentle spring-like overshoot. */
@@ -77,36 +79,41 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* Dark: night Venice. Set on <html> by the theme script in layout.tsx. */
+/* Dark: the same shore under the moon. Set on <html> by the theme script in layout.tsx. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  /* Night Venice: deep blue paper, Merino ink, Rock Blue secondary text. */
-  --paper: #0c2533;
-  --card: #123247;
-  --field: #0f2c3e;
-  --line: #24506a;
-  --line-soft: #1a4057;
-  --ink: #f5eedd; /* Merino */
-  --ink-soft: #b7cfdd;
-  --ink-faint: #84b3ce; /* Rock Blue, 7:1 */
-  --track-color: #4f84a3;
-  --focus: #f3946b;
-  --accent: #f3946b; /* Tangerine Dream */
-  --accent-strong: #f7aa88;
-  --accent-soft: #3d2519;
-  --accent-ink: #f3946b;
-  --accent-mark: #f3946b;
-  --on-accent: #2a0f03;
-  --scrim: rgb(3 12 18 / 0.7);
-  --ok: #6fd3a0;
-  --ok-soft: #12392e;
-  --warn: #ecd06e;
-  --warn-soft: #353016;
-  --bad: #ff8f84;
-  --bad-soft: #3e1f1e;
+  --paper: #111741;
+  --card: #1b2360;
+  --sun-1: #ffc046;
+  --sun-2: #ffdf8a;
+  --sun-3: #ff86b8;
+  --sun-4: #4a6dff;
+  --rays: #8d92e8;
+  --field: #161d52;
+  --line: #333e86;
+  --line-soft: #262f70;
+  --ink: #fdf1dc;
+  --ink-soft: #b9c0e8; /* 9.6:1 */
+  --ink-faint: #939cd2; /* 6.5:1 */
+  --track-color: #36418f;
+  --focus: #ffc91f;
+  --accent: #ffc91f;
+  --accent-strong: #ffd657;
+  --accent-soft: #4a3f26;
+  --accent-ink: #ffd257;
+  --accent-mark: #ffb13d;
+  --bloom: #ff86b8;
+  --on-accent: #15110f;
+  --scrim: rgb(5 7 30 / 0.66);
+  --ok: #74dba6;
+  --ok-soft: #143f49;
+  --warn: #ffd166;
+  --warn-soft: #403a3a;
+  --bad: #ff9a92;
+  --bad-soft: #4a2347;
   --shadow-surface: 0 0 0 transparent;
-  --shadow-pop: 0 24px 50px -12px rgb(0 0 0 / 0.65);
-  --glow: 0 12px 34px -6px rgb(243 148 107 / 0.55);
+  --shadow-pop: 0 24px 50px -12px rgb(3 5 25 / 0.7);
+  --glow: 0 12px 30px -10px rgb(255 190 40 / 0.4);
 }
 
 html {
@@ -224,35 +231,37 @@ textarea {
 input[type="range"].budget {
   -webkit-appearance: none;
   appearance: none;
-  height: 28px; /* tall enough that the knob is never clipped (iOS Safari) */
+  height: 32px; /* tall enough that the knob is never clipped (iOS Safari) */
   background: transparent;
   outline-offset: 2px;
   touch-action: pan-y;
   --track: linear-gradient(
     to right,
-    var(--color-accent-ink) calc(11px + (100% - 22px) * var(--p, 0.5)),
-    var(--color-track) calc(11px + (100% - 22px) * var(--p, 0.5))
+    #ffc91f,
+    #ff8a2f calc(13px + (100% - 26px) * var(--p, 0.5)),
+    var(--color-track) calc(13px + (100% - 26px) * var(--p, 0.5))
   );
 }
 input[type="range"].budget::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: var(--track);
 }
 input[type="range"].budget::-moz-range-track {
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: var(--track);
 }
+/* The knob is a little sun you slide along. */
 input[type="range"].budget::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -8px; /* centre on the 4px track */
+  width: 26px;
+  height: 26px;
+  margin-top: -10px; /* centre on the 6px track */
   border-radius: 999px;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 0 0 1px rgb(9 30 26 / 0.08), 0 2px 6px rgb(9 30 26 / 0.22);
+  background: linear-gradient(180deg, #ffd84a, #ff9a2c);
+  border: 3px solid #fffaf0;
+  box-shadow: 0 0 0 1px rgb(120 84 30 / 0.28), 0 3px 8px rgb(120 84 30 / 0.3);
   cursor: grab;
   transition: transform 160ms var(--ease-out);
 }
@@ -264,9 +273,9 @@ input[type="range"].budget::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 0 0 1px rgb(9 30 26 / 0.08), 0 2px 6px rgb(9 30 26 / 0.22);
+  background: linear-gradient(180deg, #ffd84a, #ff9a2c);
+  border: 3px solid #fffaf0;
+  box-shadow: 0 0 0 1px rgb(120 84 30 / 0.28), 0 3px 8px rgb(120 84 30 / 0.3);
   cursor: grab;
 }
 
@@ -326,19 +335,14 @@ body {
   margin-top: 0.4rem;
 }
 
-/* Big headlines and big numbers: Britney, the "Pace" face from the logo. */
-.display {
+/* Big headlines and big numbers: Tanker, the poster face (also the GRADE in the logo). It has one weight. */
+.display,
+.display-em,
+.poster {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-feature-settings: "tnum";
-}
-/* The one emphasised word in a headline: same face, heavier, coloured by the caller. */
-.display-em {
-  font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-feature-settings: "tnum";
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: 0.004em;
 }
 
 /* The GradePace wordmark, set like the logo: GRADE in Tanker, Pace in Britney. */
@@ -355,7 +359,7 @@ body {
   letter-spacing: 0.01em;
 }
 .wordmark-pace {
-  font-family: var(--font-display);
+  font-family: var(--font-britney), var(--font-display);
   font-weight: 700;
   font-size: 1.06em;
   letter-spacing: -0.01em;
@@ -408,43 +412,7 @@ html.theme-vt::view-transition-new(root) {
   font-weight: 500;
 }
 
-/* ---------- Gradient blob (fluid-shape reference) ---------- */
-.blob {
-  position: absolute;
-  pointer-events: none;
-  filter: blur(var(--blob-blur, 48px)) saturate(1.15);
-  opacity: var(--blob-opacity, 0.9);
-  isolation: isolate;
-}
-.blob > span {
-  position: absolute;
-  inset: 0;
-  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
-  mix-blend-mode: normal;
-  animation: blob-morph 18s var(--ease-in-out) infinite alternate;
-}
-.blob > span:nth-child(1) {
-  background: radial-gradient(circle at 30% 30%, #f3946b, #16587b 55%, transparent 70%);
-}
-.blob > span:nth-child(2) {
-  inset: 12% -8% -6% 22%;
-  background: radial-gradient(circle at 60% 40%, #84b3ce, #16587b 50%, transparent 70%);
-  animation-duration: 22s;
-  animation-delay: -6s;
-}
-.blob > span:nth-child(3) {
-  inset: 38% 26% -14% -12%;
-  background: radial-gradient(circle at 50% 50%, #f5c6a8, #84b3ce 45%, transparent 68%);
-  animation-duration: 26s;
-  animation-delay: -12s;
-}
-@keyframes blob-morph {
-  0% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; transform: translate(0, 0) rotate(0deg) scale(1); }
-  50% { border-radius: 61% 39% 33% 67% / 55% 62% 38% 45%; transform: translate(4%, -3%) rotate(40deg) scale(1.06); }
-  100% { border-radius: 36% 64% 55% 45% / 63% 35% 65% 37%; transform: translate(-3%, 4%) rotate(-25deg) scale(0.96); }
-}
-
-/* Fine grain over the blob so it reads printed, not rendered. */
+/* Fine grain, so a panel reads printed, not rendered. */
 .grain::after {
   content: "";
   position: absolute;
@@ -490,7 +458,6 @@ html.theme-vt::view-transition-new(root) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blob > span { animation: none; }
   .rise { animation: none; }
   ::view-transition-old(screen), ::view-transition-new(screen) { animation-duration: 120ms; animation-name: scrim-in; }
 }
@@ -549,13 +516,13 @@ html.theme-vt::view-transition-new(root) {
 
 /* Calendar: each class or event tints its chips from one hue (--h). */
 .cal-tint {
-  --cal-bg: hsl(var(--h) 72% 89%);
+  --cal-bg: hsl(var(--h) 80% 83%);
   --cal-bar: hsl(var(--h) 62% 47%);
-  --cal-ink: hsl(var(--h) 55% 20%);
+  --cal-ink: hsl(var(--h) 62% 17%);
   --cal-dot: hsl(var(--h) 65% 52%);
 }
 :root[data-theme="dark"] .cal-tint {
-  --cal-bg: hsl(var(--h) 38% 27%);
+  --cal-bg: hsl(var(--h) 42% 33%);
   --cal-bar: hsl(var(--h) 75% 64%);
   --cal-ink: hsl(var(--h) 70% 92%);
   --cal-dot: hsl(var(--h) 75% 64%);
@@ -581,11 +548,11 @@ html.theme-vt::view-transition-new(root) {
 /* Theme slider in Settings: a frosted track with a glass thumb over a faint sun-gradient glow. */
 .theme-slider {
   background:
-    radial-gradient(120% 140% at 12% 20%, color-mix(in oklab, #f3946b 22%, transparent), transparent 60%),
-    radial-gradient(120% 140% at 88% 80%, color-mix(in oklab, #84b3ce 26%, transparent), transparent 60%),
+    radial-gradient(120% 140% at 12% 20%, color-mix(in oklab, #ffc91f 26%, transparent), transparent 60%),
+    radial-gradient(120% 140% at 88% 80%, color-mix(in oklab, #1b3fd6 20%, transparent), transparent 60%),
     color-mix(in oklab, var(--line-soft) 70%, transparent);
   box-shadow:
-    inset 0 1px 2px color-mix(in oklab, #0c2533 14%, transparent),
+    inset 0 1px 2px color-mix(in oklab, #2a1f10 14%, transparent),
     inset 0 0 0 1px color-mix(in oklab, var(--line) 70%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -596,7 +563,7 @@ html.theme-vt::view-transition-new(root) {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.9),
     inset 0 0 0 1px rgb(255 255 255 / 0.55),
-    0 4px 14px -4px color-mix(in oklab, #0c2533 30%, transparent);
+    0 4px 14px -4px color-mix(in oklab, #2a1f10 30%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.6);
   backdrop-filter: blur(10px) saturate(1.6);
   cursor: grab;
@@ -651,8 +618,8 @@ html.theme-vt .theme-slider {
   border: 1px solid color-mix(in oklab, var(--line) 75%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
-    0 1px 2px rgb(15 46 64 / 0.04),
-    0 18px 40px -28px rgb(15 46 64 / 0.25);
+    0 1px 2px rgb(94 66 20 / 0.04),
+    0 18px 40px -28px rgb(94 66 20 / 0.25);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
   backdrop-filter: blur(16px) saturate(1.3);
 }
@@ -673,7 +640,6 @@ html.theme-vt .theme-slider {
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--sun-1) 70%, var(--line)), 0 10px 24px -16px color-mix(in oklab, var(--sun-1) 70%, transparent);
 }
 
-/* The big start button: the logo gradient, slowly drifting, with a soft glow. */
 /* Behind the pinned Start button: page content blurs and fades out, all the way
    down past the tab bar to the bottom of the screen. */
 .start-dock {
@@ -695,44 +661,16 @@ html.theme-vt .theme-slider {
 @media (min-width: 1024px) {
   .start-dock { --dock: 0px; }
 }
-.start-button {
-  color: var(--on-accent);
-  background: linear-gradient(110deg, var(--sun-1), var(--sun-2) 45%, var(--sun-1) 70%, var(--sun-3));
-  background-size: 220% 100%;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), var(--glow);
-  animation: start-drift 8s ease-in-out infinite alternate;
-}
-@keyframes start-drift {
-  to { background-position: 100% 0; }
-}
-
-/* Running session: a night sky with the sun rising behind the ring. */
+/* Running session: a sunlit wall with one arch in it. */
 .focus-overlay {
-  background: radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--sun-4) 70%, var(--focus-bg)), var(--focus-bg) 70%);
-  animation: focus-in 700ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  background: linear-gradient(180deg, #fffaf0, #fbecd6);
+  color: var(--ink);
+  animation: focus-in 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
+:root[data-theme="dark"] .focus-overlay { background: linear-gradient(180deg, #27317c, #1c2563); }
 @keyframes focus-in {
-  from { opacity: 0; transform: scale(1.04); filter: blur(8px); }
+  from { opacity: 0; transform: scale(1.03); }
 }
-.focus-sun {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(120vw, 720px);
-  aspect-ratio: 1;
-  translate: -50% -52%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--sun-1) 45%, transparent), color-mix(in oklab, var(--sun-3) 18%, transparent) 60%, transparent);
-  filter: blur(30px);
-  animation: sun-breathe 6s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-@keyframes sun-breathe {
-  from { scale: 0.92; opacity: 0.75; }
-  to { scale: 1.06; opacity: 1; }
-}
-
-/* Hold to confirm: slow, linear fill while pressed; fast snap back on release. */
 .hold-fill {
   clip-path: inset(0 100% 0 0);
   transition: clip-path 200ms var(--ease-out);
@@ -748,7 +686,7 @@ html.theme-vt .theme-slider {
   border: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
-    0 18px 40px -18px rgb(15 46 64 / 0.35);
+    0 18px 40px -18px rgb(94 66 20 / 0.35);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
   backdrop-filter: blur(22px) saturate(1.6);
 }
@@ -803,12 +741,10 @@ html.theme-vt .theme-slider {
   animation: none;
 }
 .tab-pill {
-  background: linear-gradient(135deg, var(--sun-1), color-mix(in oklab, var(--sun-1) 70%, var(--sun-2)));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 6px 16px -6px color-mix(in oklab, var(--sun-1) 80%, transparent);
+  background: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .start-button, .focus-sun { animation: none; }
   .focus-overlay { animation: scrim-in 150ms ease-out both; }
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -822,70 +758,12 @@ html.theme-vt .theme-slider {
   border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
-    0 1px 2px rgb(15 46 64 / 0.04),
-    0 14px 30px -26px rgb(15 46 64 / 0.3);
+    0 1px 2px rgb(94 66 20 / 0.04),
+    0 14px 30px -26px rgb(94 66 20 / 0.3);
 }
 :root[data-theme="dark"] .surface {
   background: linear-gradient(180deg, color-mix(in oklab, var(--card) 94%, white 4%), var(--card) 64px);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 34px -24px rgb(0 0 0 / 0.55);
-}
-
-/* Home's Focus shortcut: a warm sunrise wash over the card. */
-.focus-cta {
-  background:
-    radial-gradient(90% 160% at 0% 50%, color-mix(in oklab, var(--sun-1) 22%, transparent), transparent 60%),
-    radial-gradient(70% 140% at 100% 0%, color-mix(in oklab, var(--sun-3) 18%, transparent), transparent 70%),
-    var(--card);
-  border: 1px solid color-mix(in oklab, var(--sun-1) 35%, var(--line));
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 50%, transparent), 0 14px 30px -24px color-mix(in oklab, var(--sun-1) 80%, transparent);
-}
-.focus-cta-sun {
-  color: var(--on-accent);
-  background: radial-gradient(circle at 30% 30%, var(--sun-2), var(--sun-1) 70%);
-  box-shadow: 0 0 0 6px color-mix(in oklab, var(--sun-1) 16%, transparent), 0 8px 20px -6px color-mix(in oklab, var(--sun-1) 70%, transparent);
-}
-
-/* Week: ranked class cards. The top class gets the sun's warmth along its left edge. */
-.rank-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 24px;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, white 8%), var(--card) 70px);
-  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent), 0 14px 30px -26px rgb(15 46 64 / 0.3);
-  transition: box-shadow 300ms var(--ease-out), border-color 300ms var(--ease-out);
-}
-.rank-card.is-top {
-  background:
-    radial-gradient(70% 120% at 0% 0%, color-mix(in oklab, var(--sun-1) 16%, transparent), transparent 60%),
-    linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, white 8%), var(--card) 70px);
-  border-color: color-mix(in oklab, var(--sun-1) 30%, var(--line));
-}
-.rank-card.is-open { box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent), var(--shadow-pop); }
-:root[data-theme="dark"] .rank-card { background: linear-gradient(180deg, color-mix(in oklab, var(--card) 94%, white 4%), var(--card) 70px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 34px -24px rgb(0 0 0 / 0.55); }
-:root[data-theme="dark"] .rank-card.is-top {
-  background:
-    radial-gradient(70% 120% at 0% 0%, color-mix(in oklab, var(--sun-1) 20%, transparent), transparent 60%),
-    color-mix(in oklab, var(--card) 96%, white 4%);
-}
-.rank-num { width: 1.2ch; text-align: center; }
-
-/* Week: today's slice, lit like a sunrise. */
-.today-card {
-  border-radius: 28px;
-  background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--sun-2) 40%, transparent), transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--sun-3) 22%, transparent), transparent 60%),
-    var(--card);
-  border: 1px solid color-mix(in oklab, var(--sun-1) 28%, var(--line));
-  box-shadow: inset 0 1px 0 color-mix(in oklab, white 60%, transparent), 0 24px 50px -30px color-mix(in oklab, var(--sun-1) 70%, transparent);
-}
-:root[data-theme="dark"] .today-card {
-  background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--sun-1) 22%, transparent), transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, color-mix(in oklab, var(--sun-3) 16%, transparent), transparent 60%),
-    var(--card);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 24px 50px -30px rgb(0 0 0 / 0.6);
 }
 
 /* Course: the band of grades you can still finish with. */
@@ -911,51 +789,53 @@ html.theme-vt .theme-slider {
   bottom: 4px;
   border-radius: 9999px;
   background: var(--paper);
-  box-shadow: 0 1px 2px rgb(15 46 64 / 0.1), 0 6px 14px -6px rgb(15 46 64 / 0.25), inset 0 1px 0 color-mix(in oklab, white 70%, transparent);
+  box-shadow: 0 1px 2px rgb(94 66 20 / 0.1), 0 6px 14px -6px rgb(94 66 20 / 0.25), inset 0 1px 0 color-mix(in oklab, white 70%, transparent);
 }
 :root[data-theme="dark"] .seg-pill { background: color-mix(in oklab, var(--card) 70%, white 14%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.6); }
 .seg > button[role="tab"] { flex: 1 1 0; }
 
-/* Calendar: today wears the sun; the picked day gets a soft lit outline. */
+/* Calendar: today is a little sun with rays; the picked day gets a lit patch. */
 .cal-today {
+  position: relative;
+  isolation: isolate;
   color: var(--on-accent);
-  background: radial-gradient(circle at 30% 30%, var(--sun-2), var(--sun-1) 70%);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sun-1) 18%, transparent), 0 4px 10px -3px color-mix(in oklab, var(--sun-1) 70%, transparent);
+}
+.cal-today::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ffd22e, #ff9a2c);
+  box-shadow: 0 0 0 2.5px var(--paper);
+}
+.cal-today::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: -2;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(from -7.5deg, #ff9a2c 0 15deg, transparent 15deg 30deg);
 }
 .cal-sel {
-  background: color-mix(in oklab, var(--sun-1) 9%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--sun-1) 55%, transparent);
+  background: color-mix(in oklab, var(--sun-1) 22%, transparent);
 }
 @media (prefers-reduced-motion: reduce) { .seg-pill, .finish-band { transition: none; } }
 
-/* Welcome: sun rays fade in over the hero; a night band teases Focus. */
-.hero-rays { opacity: 0.55; mix-blend-mode: soft-light; animation: scrim-in 1200ms var(--ease-out) both; }
-:root[data-theme="dark"] .hero-rays { opacity: 0.7; mix-blend-mode: screen; }
-.focus-band {
-  isolation: isolate;
-  background: radial-gradient(120% 90% at 80% 0%, color-mix(in oklab, var(--sun-4) 75%, var(--focus-bg)), var(--focus-bg) 70%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 40px 80px -40px color-mix(in oklab, var(--focus-bg) 80%, transparent);
-}
-.focus-band .focus-sun { left: 78%; width: min(90vw, 560px); }
-.band-ring { stroke-dashoffset: 100; animation: band-fill 2.4s var(--ease-out) 300ms forwards; }
-@keyframes band-fill { to { stroke-dashoffset: 28; } }
 .swap-in { animation: swap-in 360ms var(--ease-out) both; }
 @keyframes swap-in { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
 @media (prefers-reduced-motion: reduce) {
-  .band-ring { animation: none; stroke-dashoffset: 28; }
-  .swap-in, .hero-rays { animation: none; }
+  .swap-in { animation: none; }
 }
 
-/* Rolling numbers: keep Britney's slanted digits from being clipped by the roll mask. */
-.num-flow { --number-flow-mask-height: 0.18em; --number-flow-mask-width: 0.4em; font-variant-numeric: tabular-nums; }
-.display .num-flow, .num-flow.display { --number-flow-mask-width: 0.55em; }
+/* Rolling numbers: room around the digits so the roll mask never clips them. */
+.num-flow { --number-flow-mask-height: 0.18em; --number-flow-mask-width: 0.3em; font-variant-numeric: tabular-nums; }
 
-/* Britney at the GradePace mark's angle: the font leans ~24°, the mark's P ~12°, so each
-   word is skewed back by the difference (tan 24° − tan 12° ≈ tan 13.5°). See Lean.tsx. */
-:root { --lean: 13.5deg; }
-.lean, .wordmark-pace, .num-flow.display {
+/* The "Pace" in the wordmark is Britney at the GradePace mark's angle: the font leans ~24°, the
+   mark's P ~12°, so it's skewed back by the difference (tan 24° − tan 12° ≈ tan 13.5°). */
+.wordmark-pace {
   display: inline-block;
-  transform: skewX(var(--lean));
+  transform: skewX(13.5deg);
   transform-origin: 0 78%; /* about the baseline, so words don't drift sideways */
 }
 
@@ -1054,7 +934,7 @@ input[role="switch"] {
   margin: 0;
   border-radius: 9999px;
   background: color-mix(in oklab, var(--line) 85%, transparent);
-  box-shadow: inset 0 1px 2px rgb(12 37 51 / 0.18);
+  box-shadow: inset 0 1px 2px rgb(40 28 12 / 0.18);
   cursor: pointer;
   transition: background-color 240ms ease, box-shadow 240ms ease;
 }
@@ -1067,7 +947,7 @@ input[role="switch"]::before {
   height: 1.25rem;
   border-radius: 9999px;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(12 37 51 / 0.3), 0 0 0 0.5px rgb(12 37 51 / 0.08);
+  box-shadow: 0 1px 3px rgb(40 28 12 / 0.3), 0 0 0 0.5px rgb(40 28 12 / 0.08);
   transition: translate 320ms cubic-bezier(0.34, 1.4, 0.5, 1), width 160ms var(--ease-out);
 }
 input[role="switch"]:checked {
@@ -1218,7 +1098,7 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   }
   .lift:hover {
     translate: 0 -2px;
-    box-shadow: 0 14px 30px -18px rgb(12 37 51 / 0.35);
+    box-shadow: 0 14px 30px -18px rgb(40 28 12 / 0.35);
   }
   .lift:active {
     translate: 0 0;
@@ -1318,3 +1198,42 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 @media (prefers-reduced-motion: reduce) {
   .seg-pill, .tab-indicator, .tab-ink, .theme-slider-thumb { transition: none; }
 }
+
+
+/* ======================================================================
+   The scenes: painted skies, arches and shores (components/scene).
+   ====================================================================== */
+.scene canvas { display: block; max-width: none; }
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+/* An arch dips a hair when pressed and lights up under a mouse or the keyboard. */
+.arch-button { transition: background-color 200ms ease; }
+.arch-button:active { background: rgb(255 255 255 / 0.12); }
+@media (hover: hover) and (pointer: fine) {
+  .arch-button:hover { background: rgb(255 255 255 / 0.1); }
+}
+.arch-button:focus-visible { outline-offset: -3px; border-radius: 999px 999px 12px 12px; }
+
+/* The one big thing to press on a screen: solid sun. */
+.sun-button {
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: var(--glow);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sun-button:hover { background: var(--accent-strong); }
+}
+
+
+/* What a piece of work is worth, as a bar of sunset. */
+.weight-bar { background: linear-gradient(90deg, #ffc91f, #ff7a2f); }
+
+
+
+
+/* Home's way into Focus: the sky behind its arch, the same by day and night. */
+.focus-card {
+  color: #fffaf0;
+  background: linear-gradient(115deg, #1438c4, #2a5fe8);
+}
+

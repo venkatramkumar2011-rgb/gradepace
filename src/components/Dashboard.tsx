@@ -4,7 +4,6 @@ import { displayKey } from "@/lib/prefs";
 import { FinalCalcModal } from "./FinalCalcModal";
 import { GpaModal } from "./GpaModal";
 import { ClassInfoModal, JoinClassModal, ShareClassModal } from "./ClassInfo";
-import { Lean } from "./Lean";
 import { Camera, ClipboardPaste, FileUp, Link2, Plus, Users } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -17,8 +16,10 @@ import { useRoute } from "@/lib/useRoute";
 import { openWelcome } from "@/lib/welcome";
 import { LogoMark, Wordmark } from "./LogoMark";
 import { AccountMenu } from "./AccountMenu";
-import { ThemeToggle } from "./ThemeToggle";
+import { SkyClock, ThemeToggle } from "./ThemeToggle";
 import { MoveLocalCourses } from "./MoveLocalCourses";
+import { SkyBand } from "./scene/SkyBand";
+import { useSize } from "./scene/useLive";
 import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
 import { CanvasAutoSync } from "./CanvasAutoSync";
@@ -179,6 +180,7 @@ export function Dashboard() {
 
         {hydrated && <MoveLocalCourses />}
         {hydrated && <AppPreferences />}
+        <SkyClock />
         {/* Starts over when a display setting changes, like hiding grades. */}
         {hydrated && <HomeWidgetSync key={gradingKey} courses={state.courses} requirements={derived.requirements} now={now} />}
         {hydrated && <OfflineBadge />}
@@ -215,17 +217,18 @@ export function Dashboard() {
 }
 
 function EmptyState({ items, quick }: { items: MenuItem[]; quick: ReactNode }) {
+  const [head, setHead] = useState<HTMLElement | null>(null);
+  const size = useSize(head);
   return (
-    <section className="rise pt-8 sm:pt-14">
-      <h2 className="display text-[44px] leading-[1.05] sm:text-[68px]">
-        <Lean>
-          Add your first <span className="display-em text-accent-ink">course</span>.
-        </Lean>
-      </h2>
-      <p className="mt-2 max-w-md text-ink-soft">
-        GradePace works out the average you need on what&apos;s left, and where your study hours
-        should go.
-      </p>
+    <section>
+      <SkyBand own="noon" sunAt={0.76} horizon={size.h ? size.h + 74 : 0} column={head} />
+      <div ref={setHead} className="rise relative z-10 pt-3 sm:pt-8">
+        <h2 className="poster text-[min(21vw,100px)] leading-[0.88] sm:text-[132px]">Add your <br />first class</h2>
+        <p className="mt-3 max-w-[30ch] text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:max-w-md sm:text-[21px]">
+          You&apos;ll see the average you need on what&apos;s left, and where your hours should go.
+        </p>
+      </div>
+      <div className="relative z-10 pt-[166px]">
       {quick}
       {quick && <p className="mt-7 text-[13px] font-medium text-ink-soft">Or bring it in from somewhere</p>}
       <div className={cx("grid max-w-2xl gap-2 sm:grid-cols-2", quick ? "mt-2" : "mt-7")}>
@@ -243,6 +246,7 @@ function EmptyState({ items, quick }: { items: MenuItem[]; quick: ReactNode }) {
             </span>
           </button>
         ))}
+      </div>
       </div>
     </section>
   );

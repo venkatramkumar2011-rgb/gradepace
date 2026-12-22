@@ -5,7 +5,6 @@ import { useState, type CSSProperties } from "react";
 import { finalNeedsByHand, finalNeedsForCourse, pickFinal, type FinalNeed } from "@/lib/finals";
 import { calculateTargetRequirements, calculateUpcomingWeights } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
-import { Lean } from "./Lean";
 import { AnimatedNumber, Field, Modal, cx, inputClass } from "./ui";
 
 /** "What do I need on the final?" for a class in the app, or by hand for any class. */
@@ -123,7 +122,7 @@ function Needs({ needs }: { needs: FinalNeed[] }) {
       {needs.map((n) => (
         <li key={n.label} className="flex items-center gap-4 px-4 py-3">
           <span className="w-16 shrink-0">
-            <span className="display block text-[28px] leading-none"><Lean>{n.label === "Target" ? "Goal" : n.label}</Lean></span>
+            <span className="display block text-[28px] leading-none">{n.label === "Target" ? "Goal" : n.label}</span>
             <span className="mt-1 block text-xs text-ink-faint">{Math.round(n.target)}%+</span>
           </span>
           <span className="min-w-0 flex-1 text-right">

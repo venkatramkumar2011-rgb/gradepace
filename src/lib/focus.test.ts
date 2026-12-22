@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   STRICTNESS, endRule, focusedMinutes, parseFocusState, pomodoroFocusMinutes, pomodoroPhase, pomodoroTotalMin,
   remainingMs, streakDays, type FocusSession,
-  DEFAULT_FOCUS, dueSchedule, nextScheduledStart, scheduleWindow, skipKey, type FocusSchedule,
+  DEFAULT_FOCUS, dueSchedule, nextScheduledStart, raysFor, scheduleWindow, skipKey, type FocusSchedule,
 } from "./focus.ts";
 
 const at = (d: string) => new Date(d).getTime();
@@ -129,4 +129,15 @@ test("saved schedules are cleaned up", () => {
     { nope: true },
   ] }));
   assert.deepEqual(s.schedules, [{ id: "a", days: [1, 3], start: "19:00", end: "21:00", on: true, auto: true }]);
+});
+
+test("a sun ray stands for a round amount of time, and there are never too few or too many", () => {
+  assert.deepEqual(raysFor(5), { count: 20, each: "15 seconds" });
+  assert.deepEqual(raysFor(45), { count: 45, each: "a minute" });
+  assert.deepEqual(raysFor(90), { count: 45, each: "2 minutes" });
+  assert.deepEqual(raysFor(240), { count: 48, each: "5 minutes" });
+  for (let m = 1; m <= 240; m++) {
+    const { count } = raysFor(m);
+    assert.ok(count >= 4 && count <= 60, `${m} minutes gives ${count} rays`);
+  }
 });

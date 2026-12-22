@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, DoorOpen, LogOut, Users } from "lucide-react";
+import { Copy, DoorOpen, LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { RoomMember } from "@/lib/rooms";
 import { normalizeCode } from "@/lib/share";
@@ -127,7 +127,7 @@ export function StudyRoom({ endsAt, phase }: { endsAt: number | null; phase: "Fo
   return (
     <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" aria-labelledby="study-room">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="study-room" className="flex items-center gap-2 text-sm font-medium text-ink-soft"><Users className="size-4" aria-hidden />Study with friends</h2>
+        <h2 id="study-room" className="poster text-[32px] leading-none">Study with friends</h2>
         {code && <span className="text-sm text-ink-faint">{members.length} here</span>}
       </div>
 

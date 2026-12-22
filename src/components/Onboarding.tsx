@@ -90,7 +90,7 @@ export function DemoBanner() {
     });
   };
   return (
-    <div role="note" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-accent/30 bg-accent-soft/50 px-4 py-3">
+    <div role="note" className="relative z-10 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-card px-4 py-3 shadow-[var(--shadow-pop)]">
       <FlaskConical className="size-5 shrink-0 text-accent-ink" aria-hidden />
       <p className="min-w-0 flex-1 text-sm">
         <span className="font-semibold">These are sample classes.</span>{" "}

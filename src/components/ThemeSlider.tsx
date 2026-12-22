@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Moon, Sun, Sunset } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { ThemePreference } from "@/lib/theme";
 import { latestThemePick, setThemePreference, useThemePreference } from "./ThemeToggle";
@@ -8,12 +8,12 @@ import { cx } from "./ui";
 
 const OPTIONS: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
   { value: "light", label: "Light", Icon: Sun },
-  { value: "system", label: "System", Icon: Monitor },
   { value: "dark", label: "Dark", Icon: Moon },
+  { value: "time", label: "Time of day", Icon: Sunset },
 ];
 
 /**
- * Light / System / Dark as a three-stop glass slider. Tap a stop, drag the glass
+ * Light / Dark / Time of day as a three-stop glass slider. Tap a stop, drag the glass
  * thumb, or use the arrow keys. A radio group underneath, so screen readers get it.
  */
 export function ThemeSlider() {
@@ -90,7 +90,7 @@ export function ThemeSlider() {
             tabIndex={on ? 0 : -1}
             onClick={() => choose(i)}
             className={cx(
-              "relative z-10 flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-medium transition-colors",
+              "relative z-10 flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-medium transition-colors",
               on ? "text-ink" : "text-ink-soft hover:text-ink",
             )}
           >

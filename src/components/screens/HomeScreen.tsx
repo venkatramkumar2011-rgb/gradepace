@@ -1,16 +1,18 @@
 "use client";
 
 import { FinalsShortcut, GpaTile, PastDue, TodayPlan, WeekCleared } from "../HomeToday";
-import { Lean } from "../Lean";
-import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
-import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
-import { describeDue } from "@/lib/gradeEngine";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { describeDue, type TargetRequirements } from "@/lib/gradeEngine";
+import { averageHistory } from "@/lib/gradeHistory";
+import { FitTitle, HOME, HomeScene } from "../scene/HomeScene";
 import { dueAcrossCourses } from "@/lib/insights";
 import { useStore } from "@/lib/store";
 import { homeCards, prefs } from "@/lib/prefs";
 import { settingsOf, type HomeCardId } from "@/lib/types";
 import { dateKey, daysBetween } from "@/lib/calendar";
 import { percentToGpa } from "@/lib/gradeEngine";
+import { RaysIcon } from "../symbols";
 import { AnimatedNumber, Button, Menu, StatusBadge, cx, formatPct } from "../ui";
 import type { ScreenProps } from "./types";
 
@@ -40,43 +42,43 @@ export function HomeScreen(p: ScreenProps) {
     classes: classesCard(),
   };
 
+  const { now } = useStore();
+  const today = dateKey(now);
+  const history = useMemo(() => averageHistory(courses, today), [courses, today]);
+  const [column, setColumn] = useState<HTMLElement | null>(null);
+  const say = standing(focus && { name: focus.c.name, req: focus.r }, avg !== null, settings.gradeDecimals ?? 1, Boolean(settings.hideGrades));
+
   return (
-    <div className="pt-4 sm:pt-10">
-      <section className="rise">
-        <h1 className="display max-w-4xl text-balance text-[40px] leading-[1.06] sm:text-[66px]"><Lean>
-          {avg === null ? (
-            "No grades logged yet."
-          ) : (
-            <>
-              You&apos;re averaging{" "}
-              {show !== "letter" && (
-                <span className="display-em pv text-accent-ink">
-                  <AnimatedNumber value={avg} suffix="%" />
-                </span>
-              )}
-              {show === "letter" ? <span className="display-em pv text-accent-ink">{letter}</span> : show === "both" && <span className="pv text-ink-faint"> {letter}</span>}
-            </>
+    <div>
+      <HomeScene
+        classes={courses.map((c) => {
+          const now_ = requirements.get(c.id)!.currentGrade;
+          return { id: c.id, name: c.name, gap: now_ === null ? null : now_ - c.targetGrade };
+        })}
+        history={history}
+        average={avg}
+        today={today}
+        hidden={Boolean(settings.hideGrades)}
+        column={column}
+        onOpen={(courseId) => p.navigate({ screen: "course", courseId })}
+      />
+      <section ref={setColumn} className="pointer-events-none relative z-10 flex flex-col justify-between" style={{ height: HOME.h }}>
+        <h1 className="rise text-ink">
+          <span className="block text-[17px] font-semibold leading-tight tracking-[-0.01em] sm:text-[22px]">{say.lead}</span>
+          <span className="mt-1.5 block max-w-3xl"><FitTitle text={say.title} max={148} maxHeight={132} /></span>
+        </h1>
+        <div className="rise flex flex-wrap items-baseline gap-x-2.5" style={{ "--i": 3 } as CSSProperties}>
+          {avg !== null && (
+            <p className="pointer-events-auto flex items-baseline gap-2">
+              <span className="poster pv text-[34px] leading-none">
+                {show !== "letter" && <AnimatedNumber value={avg} suffix="%" />}
+                {show !== "percent" && <span className={cx(show === "both" && "ml-2 text-bloom")}>{letter}</span>}
+              </span>
+              <span className="text-[15px] font-medium text-ink-soft">average today</span>
+            </p>
           )}
-        </Lean></h1>
-        <p className="mt-4 max-w-2xl text-pretty text-lg text-ink-soft sm:text-xl">
-          {!focus ? (
-            "Every class is on track. Keep it rolling."
-          ) : focus.r.status === "IMPOSSIBLE" ? (
-            <>
-              {focus.c.name}&apos;s {formatPct(focus.c.targetGrade, 0)} target is{" "}
-              <span className="font-medium text-bad">out of reach</span>.
-            </>
-          ) : (
-            <>
-              {focus.c.name} needs{" "}
-              <span className="font-medium text-warn">
-                <AnimatedNumber value={focus.r.requiredAverage} suffix="%" />
-              </span>{" "}
-              on what&apos;s left.
-            </>
-          )}
-        </p>
-        <SchoolYearLine />
+          <SchoolYearLine />
+        </div>
       </section>
 
       {order.filter((id) => on.has(id)).map((id) => <Fragment key={id}>{cards[id]}</Fragment>)}
@@ -107,17 +109,15 @@ export function HomeScreen(p: ScreenProps) {
       <button
         type="button"
         onClick={() => p.navigate({ screen: "focus" })}
-        className="press rise focus-cta group mt-3 flex w-full items-center gap-4 overflow-hidden rounded-[22px] px-5 py-4 text-left"
+        className="press rise group mt-3 flex w-full items-center gap-4 overflow-hidden focus-card rounded-[22px] px-5 py-4 text-left"
         style={{ "--i": 1 } as CSSProperties}
       >
-        <span className="focus-cta-sun grid size-11 shrink-0 place-items-center rounded-full">
-          <ShieldCheck className="size-5" />
-        </span>
+        <RaysIcon className="size-11 shrink-0 text-[#ffd22e]" />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">Lock in for a study session</span>
-          <span className="block text-sm text-ink-soft">Block TikTok, Instagram and the rest until you&apos;re done.</span>
+          <span className="poster block text-[30px] leading-none">Lock in</span>
+          <span className="mt-1 block text-[14px] opacity-85">Block TikTok, Instagram and the rest until you&apos;re done.</span>
         </span>
-        <ArrowUpRight className="size-5 shrink-0 text-ink-faint transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        <ArrowUpRight className="size-5 shrink-0 opacity-70 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
       </button>
     );
   }
@@ -126,7 +126,7 @@ export function HomeScreen(p: ScreenProps) {
     return (
       <section className="reveal mt-12">
         <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em]">Your classes</h2>
+          <h2 className="poster text-[40px] leading-none sm:text-[52px]">Your classes</h2>
           <Menu
             label="Add coursework"
             items={p.addItems}
@@ -138,7 +138,7 @@ export function HomeScreen(p: ScreenProps) {
             )}
           />
         </div>
-        <ul className="space-y-2.5">
+        <ul className="divide-y-2 divide-line border-y-2 border-line">
           {courses.map((c, i) => {
             const r = requirements.get(c.id)!;
             const hours = plan.allocations.find((a) => a.courseId === c.id)?.hours ?? 0;
@@ -147,7 +147,7 @@ export function HomeScreen(p: ScreenProps) {
                 <button
                   type="button"
                   onClick={() => p.navigate({ screen: "course", courseId: c.id })}
-                  className="press lift group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 surface px-5 py-4 text-left hover:ring-ink/25 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
+                  className="press group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 text-left sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:py-5"
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-[19px] font-semibold tracking-[-0.02em] sm:text-[22px]">{c.name}</span>
@@ -159,7 +159,7 @@ export function HomeScreen(p: ScreenProps) {
                   <span className="text-right">
                     <span
                       className={cx(
-                        "tabular block text-[28px] font-semibold leading-none tracking-[-0.04em] sm:text-[34px]",
+                        "poster block text-[38px] leading-none sm:text-[48px]",
                         r.status === "IMPOSSIBLE" ? "text-bad" : r.status === "STRETCH" ? "text-warn" : "text-ok",
                       )}
                     >
@@ -168,7 +168,7 @@ export function HomeScreen(p: ScreenProps) {
                     <span className="mt-1 block text-xs text-ink-faint">needed</span>
                   </span>
                   <span className="hidden text-right sm:block">
-                    <span className="tabular block text-[28px] font-semibold leading-none tracking-[-0.04em] sm:text-[34px]">
+                    <span className="poster block text-[38px] leading-none sm:text-[48px]">
                       {hours}
                     </span>
                     <span className="mt-1 block text-xs text-ink-faint">hrs this week</span>
@@ -206,7 +206,7 @@ export function Budget({
         )}
       </div>
       <div className="mt-1 flex items-baseline gap-2">
-        <AnimatedNumber value={budget} decimals={0} className="text-[34px] font-semibold leading-none tracking-[-0.04em] sm:text-[40px]" />
+        <AnimatedNumber value={budget} decimals={0} className="poster text-[42px] leading-none sm:text-[48px]" />
         <span className="text-sm text-ink-soft">
           hrs/wk<span className="hidden sm:inline">{planned > 0 ? `, about ${(budget / 7).toFixed(1)} a day` : ""}</span>
         </span>
@@ -237,10 +237,10 @@ function DueSoon(p: ScreenProps) {
   const shown = all ? items : items.slice(0, 5);
   return (
     <section className="reveal mt-12">
-      <h2 className="mb-4 text-[26px] font-semibold tracking-[-0.035em]">
+      <h2 className="poster mb-4 text-[40px] leading-none sm:text-[52px]">
         Coming up <AnimatedNumber value={items.length} decimals={0} className="text-ink-faint" />
       </h2>
-      <ul className="arrive overflow-hidden surface py-1">
+      <ul className="arrive divide-y-2 divide-line border-y-2 border-line">
         {shown.map((u) => {
           const d = u.daysUntil as number;
           return (
@@ -248,22 +248,22 @@ function DueSoon(p: ScreenProps) {
               <button
                 type="button"
                 onClick={() => p.navigate({ screen: "course", courseId: u.courseId })}
-                className="group grid w-full grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-line-soft/60"
+                className="group grid w-full grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-3 py-3 text-left transition-colors hover:bg-card/60"
               >
                 <span
                   className={cx(
-                    "text-[13px] font-medium first-letter:uppercase",
+                    "text-[14px] font-semibold first-letter:uppercase",
                     d < 0 ? "text-bad" : d <= 2 ? "text-warn" : "text-ink-faint",
                   )}
                 >
                   {describeDue(d).replace(/^due /, "")}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-medium">{u.assignment.title}</span>
-                  <span className="block truncate text-xs text-ink-faint">{u.courseName}</span>
+                  <span className="block truncate text-[17px] font-semibold tracking-[-0.01em]">{u.assignment.title}</span>
+                  <span className="block truncate text-[14px] text-ink-soft">{u.courseName}</span>
                 </span>
-                <span className="tabular text-right text-xs text-ink-soft">
-                  {u.weight.toFixed(1)}%<span className="hidden sm:inline"> of grade</span>
+                <span className="poster text-right text-[24px] leading-none" title="Share of your final grade">
+                  {u.weight < 1 ? u.weight.toFixed(1) : Math.round(u.weight * 10) / 10}%
                 </span>
               </button>
             </li>
@@ -274,13 +274,27 @@ function DueSoon(p: ScreenProps) {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="tap mt-2 text-sm font-medium text-accent-ink hover:underline"
+          className="tap mt-3 text-[15px] font-semibold text-accent-ink hover:underline"
         >
           {all ? "Show less" : `Show ${items.length - 5} more`}
         </button>
       )}
     </section>
   );
+}
+
+/** The one thing Home says first: the class that needs you most, as a short line and a big name. */
+function standing(focus: { name: string; req: TargetRequirements } | undefined, graded: boolean, decimals: number, hidden: boolean): { lead: string; title: string } {
+  if (!graded) return { lead: "Log a grade and the flowers start growing.", title: "Fresh start" };
+  if (!focus) return { lead: "Every class is", title: "On track" };
+  const { req, name } = focus;
+  if (hidden) return { lead: "The one to work on is", title: name };
+  if (req.status === "IMPOSSIBLE")
+    return { lead: `The most you can finish with is ${req.maxAchievable.toFixed(decimals)}% in`, title: name };
+  const behind = req.currentGrade === null ? 0 : req.targetGrade - req.currentGrade;
+  if (behind < 0.05) return { lead: `Average ${req.requiredAverage!.toFixed(decimals)}% from here to keep your goal in`, title: name };
+  const n = behind.toFixed(decimals);
+  return { lead: `You're ${n} ${Number(n) === 1 ? "point" : "points"} behind in`, title: name };
 }
 
 /** "Finals start in 12 days. 5 weeks left this term." from the dates in Settings. */
@@ -297,5 +311,5 @@ function SchoolYearLine() {
     parts.push(d < 14 ? `${d} day${d === 1 ? "" : "s"} left this term.` : `${Math.round(d / 7)} weeks left this term.`);
   }
   if (parts.length === 0) return null;
-  return <p className="mt-2 text-sm text-ink-faint">{parts.join(" ")}</p>;
+  return <p className="text-sm text-ink-soft">{parts.join(" ")}</p>;
 }

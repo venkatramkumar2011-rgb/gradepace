@@ -180,7 +180,7 @@ export function sanitizePrefs(s: Record<string, unknown>): Partial<Settings> {
   put("prepMinutes", int(s.prepMinutes, 15, 120));
   put("reminderTiming", pick(s.reminderTiming, ["evening", "morning", "twoDays"] as const));
   put("weekStartsOn", pick(s.weekStartsOn, [0, 1] as const));
-  put("calendarView", pick(s.calendarView, ["month", "week", "day"] as const));
+  put("calendarView", pick(s.calendarView, ["rays", "month", "week", "day"] as const));
   put("clock", pick(s.clock, ["12", "24"] as const));
   if (Array.isArray(s.homeCards)) {
     const ids = new Set(HOME_CARDS.map((h) => h.id));

@@ -1,6 +1,5 @@
 "use client";
 
-import { Lean } from "./Lean";
 import { ChevronDown, Play, Plus, Square, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store";
@@ -136,7 +135,7 @@ export function StudyBar({ studied, planned, className }: { studied: number; pla
   return (
     <span className={cx("block h-1.5 overflow-hidden rounded-full bg-track", className)}>
       <span
-        className="block h-full rounded-full bg-accent-mark transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
+        className="weight-bar block h-full rounded-full transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
         style={{ width: `${share * 100}%` }}
       />
     </span>
@@ -173,7 +172,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
     <div className="surface p-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="display text-[30px] leading-none"><Lean>Studying</Lean></h2>
+          <h2 className="display text-[30px] leading-none">Studying</h2>
           <p className="tabular mt-1 text-sm text-ink-soft">
             <b className="font-semibold text-ink">{formatHours(studied)}</b> of {plannedHours} {plannedHours === 1 ? "hr" : "hrs"} this week
           </p>

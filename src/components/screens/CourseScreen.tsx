@@ -1,19 +1,20 @@
 "use client";
 
-import { Lean } from "../Lean";
 import { ChevronDown, FlaskConical, PenLine, Plus, Settings2, GraduationCap } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { settingsOf, type Course } from "@/lib/types";
 import { useStore } from "@/lib/store";
-import { courseHues } from "@/lib/calendar";
 import { ClassCarousel } from "../ClassCarousel";
-import { ClassGlowCard } from "../ClassGlowCard";
 import { GradeMoment } from "../GradeMoment";
-import { GradedList, UpcomingRow, WhatIfPanel, headline } from "../CourseCard";
+import { GradedList, UpcomingRow, WhatIfPanel } from "../CourseCard";
+import { COURSE_SEA, CourseScene } from "../scene/CourseScene";
+import { FitTitle } from "../scene/HomeScene";
 import { StudyPanel } from "../StudyTimer";
 import { ClassInfoSection } from "../ClassInfo";
 import { AnimatedNumber, Button, Collapse, IconButton, cx, formatPct } from "../ui";
-import type { TargetRequirements } from "@/lib/gradeEngine";
+import { courseHues, dateKey } from "@/lib/calendar";
+import { gradeHistory } from "@/lib/gradeHistory";
+import { percentToGpa, type TargetRequirements } from "@/lib/gradeEngine";
 import type { ScreenProps } from "./types";
 
 /** One class at a time. Swipe the glass carousel of class cards to switch classes. */
@@ -28,7 +29,9 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
   const [logTarget, setLogTarget] = useState<{ id: string; n: number } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   // "Just use Canvas": grades for Canvas classes only come from Canvas.
-  const fromCanvas = settingsOf(useStore().state).gradeEntry === "canvas" && course.source?.kind === "canvas";
+  const { state, now } = useStore();
+  const settings = settingsOf(state);
+  const fromCanvas = settings.gradeEntry === "canvas" && course.source?.kind === "canvas";
 
   useEffect(() => onSeen(course.id), [course.id, onSeen]);
 
@@ -54,45 +57,70 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
   const shown = showAll ? items : items.slice(0, 3);
   const graded = course.assignments.filter((a) => a.status === "completed").length;
 
+  const today = dateKey(now);
+  const history = useMemo(() => gradeHistory(course, today), [course, today]);
+  const [column, setColumn] = useState<HTMLElement | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const [horizon, setHorizon] = useState(0);
+  useLayoutEffect(() => {
+    const el = top.current;
+    if (!el) return;
+    const read = () => setHorizon(el.offsetHeight);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const say = needed(req, settings.gradeDecimals ?? 1);
+  const letters = settings.gradeDisplay === "letter";
+  const short = (v: number, d: number) => (letters ? percentToGpa(v).letter : `${Number(v.toFixed(d))}%`);
+
   return (
-    <div className="pt-2 sm:pt-6">
-      <ClassCarousel cards={cards} selectedId={course.id} onSelect={select} />
+    <div>
+      <CourseScene
+        horizon={horizon} history={history} req={req} today={today} hidden={Boolean(settings.hideGrades)} column={column}
+        goal={`goal ${short(req.targetGrade, 1)}`} now={req.currentGrade === null ? "" : short(req.currentGrade, settings.gradeDecimals ?? 1)}
+      />
+      <div ref={top} className="relative z-10 pb-3 pt-1 sm:pt-4">
+        <ClassCarousel cards={cards} selectedId={course.id} onSelect={select} />
+      </div>
+      <div ref={setColumn} aria-hidden className="mx-auto max-w-3xl" style={{ height: COURSE_SEA - 12 }} />
       <GradeMoment course={course} onSeePlan={() => p.navigate({ screen: "week" })} />
 
-      <section className="rise mx-auto mt-6 max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
-        <ClassGlowCard key={course.id} hue={hues.get(course.id) ?? 0}>
-        <div className="p-5 sm:p-6">
-          <p className="max-w-[60ch] text-pretty text-lg leading-snug text-ink-soft sm:text-xl">{headline(req)}</p>
-          <FinishRange req={req} />
-          <div className="mt-4 flex items-center gap-2">
-            {fromCanvas ? (
-              <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
-            ) : (
-              <>
-                <Button variant="primary" onClick={logNext}>
-                  {items[0] ? <PenLine className="size-4" /> : <Plus className="size-4" />}
-                  {items[0] ? "Log a grade" : "Add an assignment"}
-                </Button>
-                {items[0] && <span className="min-w-0 truncate text-sm text-ink-faint">for {items[0].assignment.title}</span>}
-              </>
-            )}
-            <IconButton label="What do I need on the final?" className="ml-auto" onClick={() => p.openModal({ kind: "finals", courseId: course.id })}>
-              <GraduationCap className="size-4" />
-            </IconButton>
-            <IconButton label="Edit course" onClick={() => p.openModal({ kind: "course", course })}>
-              <Settings2 className="size-4" />
-            </IconButton>
-          </div>
-          {course.source?.kind === "canvas" && !fromCanvas && <p className="mt-3 text-xs text-ink-faint">Synced from Canvas</p>}
+      <section key={course.id} className="rise relative z-10 mx-auto max-w-3xl" style={{ "--i": 1 } as CSSProperties}>
+        <h1>
+          <span className={cx("block", say.isGrade && "pv")}><FitTitle text={say.big} max={128} maxHeight={116} /></span>
+          <span className="mt-2 block max-w-[34ch] text-pretty text-[21px] font-semibold leading-[1.22] tracking-[-0.02em] sm:text-[24px]">{say.rest}</span>
+        </h1>
+        {req.currentGrade !== null && req.remainingWeight > 0 && (
+          <p className="mt-2 text-[15px] text-ink-soft">
+            You can still finish anywhere from <span className="pv">{Math.max(0, req.minAchievable).toFixed(0)}%</span> to <span className="pv">{Math.min(100, req.maxAchievable).toFixed(0)}%</span>.
+          </p>
+        )}
+        <div className="mt-5 flex items-center gap-2">
+          {fromCanvas ? (
+            <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
+          ) : (
+            <button type="button" onClick={logNext} className="sun-button press flex h-[60px] min-w-0 flex-1 items-center gap-3 rounded-full px-6 text-left text-[18px] font-bold tracking-[-0.02em] sm:flex-none sm:pr-8">
+              {items[0] ? <PenLine className="size-[18px] shrink-0" /> : <Plus className="size-[18px] shrink-0" />}
+              <span className="truncate">{items[0] ? `Log ${items[0].assignment.title}` : "Add an assignment"}</span>
+            </button>
+          )}
+          <IconButton label="What do I need on the final?" className="ml-auto !size-12 shrink-0 bg-card" onClick={() => p.openModal({ kind: "finals", courseId: course.id })}>
+            <GraduationCap className="size-5" />
+          </IconButton>
+          <IconButton label="Edit course" className="!size-12 shrink-0 bg-card" onClick={() => p.openModal({ kind: "course", course })}>
+            <Settings2 className="size-5" />
+          </IconButton>
         </div>
-        </ClassGlowCard>
+        {course.source?.kind === "canvas" && !fromCanvas && <p className="mt-3 text-xs text-ink-faint">Synced from Canvas</p>}
       </section>
 
       <section className="reveal mx-auto mt-10 max-w-3xl">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 className="display text-[30px] leading-none"><Lean>
+          <h2 className="display text-[30px] leading-none">
             Up <span className="display-em text-accent-ink">next</span> <AnimatedNumber value={items.length} decimals={0} className="text-ink-faint" />
-          </Lean></h2>
+          </h2>
           <div className="flex items-center gap-1">
             {items.length > 0 && (
               <Button size="sm" variant={whatIf ? "primary" : "ghost"} aria-expanded={whatIf} onClick={() => setWhatIf((v) => !v)}>
@@ -109,18 +137,18 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
           </div>
         </div>
 
-        <div className="-mx-5 sm:mx-0">
+        <div>
           <Collapse open={whatIf}>
             <WhatIfPanel key={course.id} course={course} req={req} upcoming={items} />
           </Collapse>
         </div>
 
         {items.length === 0 ? (
-          <p className="surface px-5 py-6 text-sm text-ink-soft">
+          <p className="border-t-2 border-line py-5 text-[15px] text-ink-soft">
             {fromCanvas ? "Nothing coming up in Canvas." : "Nothing left on the list. Add an assignment to plan for it."}
           </p>
         ) : (
-          <ul ref={listRef} className="arrive overflow-hidden surface py-1">
+          <ul ref={listRef} className="arrive divide-y-2 divide-line border-y-2 border-line">
             {shown.map((u) => {
               const auto = logTarget?.id === u.assignment.id;
               return (
@@ -160,9 +188,9 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
             onClick={() => setShowGraded((v) => !v)}
             className="flex w-full items-center justify-between text-left"
           >
-            <span className="display text-[30px] leading-none"><Lean>
+            <span className="display text-[30px] leading-none">
               Graded <AnimatedNumber value={graded} decimals={0} className="text-ink-faint" />
-            </Lean></span>
+            </span>
             <ChevronDown className={cx("size-5 text-ink-faint transition-transform duration-200", showGraded && "rotate-180")} />
           </button>
           <Collapse open={showGraded}>
@@ -180,40 +208,16 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
   );
 }
 
-/**
- * Where this class can still finish: the band between zeros on everything left and
- * full marks on everything left, with your grade now and your target marked on it.
- */
-function FinishRange({ req }: { req: TargetRequirements }) {
-  if (req.currentGrade === null || req.remainingWeight <= 0) return null;
-  const lo = Math.max(0, Math.min(100, req.minAchievable));
-  const hi = Math.max(0, Math.min(100, req.maxAchievable));
-  // Zoom the scale in on the part that matters so small bands still read.
-  const start = Math.max(0, Math.floor(Math.min(lo, req.targetGrade) / 10) * 10 - 10);
-  const span = 100 - start;
-  const at = (v: number) => `${((Math.max(start, Math.min(100, v)) - start) / span) * 100}%`;
-  const reachable = req.targetGrade <= hi;
-  return (
-    <div className="mt-5">
-      <div className="flex items-baseline justify-between text-[13px] text-ink-soft">
-        <span>Where you can still finish</span>
-        <span>
-          <AnimatedNumber value={lo} decimals={0} suffix="%" /> to <AnimatedNumber value={hi} decimals={0} suffix="%" />
-        </span>
-      </div>
-      <div className="finish-track relative mt-2 h-3 rounded-full">
-        <span className="finish-band absolute inset-y-0 rounded-full" style={{ left: at(lo), right: `calc(100% - ${at(hi)})` }} />
-        <span
-          aria-hidden
-          className={cx("absolute -inset-y-1.5 w-0.5 -translate-x-1/2 rounded-full", reachable ? "bg-ink" : "bg-bad")}
-          style={{ left: at(req.targetGrade) }}
-        />
-      </div>
-      <div className="relative mt-1.5 h-4 text-[12px] text-ink-faint">
-        <span className="tabular absolute -translate-x-1/2 whitespace-nowrap font-medium text-ink" style={{ left: at(req.targetGrade) }}>
-          Target {formatPct(req.targetGrade, 0)}
-        </span>
-      </div>
-    </div>
-  );
+/** The number that matters for this class right now, and the rest of its sentence. */
+function needed(req: TargetRequirements, d: number): { big: string; rest: string; isGrade?: boolean } {
+  const goal = `${Number(req.targetGrade.toFixed(1))}%`;
+  if (req.requiredAverage === null) {
+    return req.currentGrade === null
+      ? { big: "Nothing yet", rest: "Add an assignment or log a grade to start tracking this class." }
+      : { big: `${req.maxAchievable.toFixed(d)}%`, rest: "is your final grade. Everything listed is graded.", isGrade: true };
+  }
+  if (req.targetSecured) return { big: "Locked in", rest: `You finish with ${goal} or better, whatever happens from here.` };
+  if (req.status === "IMPOSSIBLE")
+    return { big: `${req.maxAchievable.toFixed(d)}%`, rest: `is the best you can still finish with. ${goal} would take ${formatPct(req.requiredAverage)} on everything left, so every point counts now.`, isGrade: true };
+  return { big: `${req.requiredAverage.toFixed(d)}%`, rest: `is what you need to average from here to finish with ${goal}.`, isGrade: true };
 }

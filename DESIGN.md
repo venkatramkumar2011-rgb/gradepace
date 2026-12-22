@@ -2,26 +2,24 @@
 name: GradePace
 description: Know the grade you need, where your study hours go, and lock in to do them.
 colors:
-  paper: "#f5eedd"
-  card: "#fbf7ec"
-  field: "#fffcf5"
-  line: "#d8cfba"
-  line-soft: "#e8e0cc"
-  ink: "#0f2e40"
-  ink-soft: "#33586d"
-  ink-faint: "#556f7d"
-  accent: "#f3946b"
-  accent-ink: "#a9451a"
-  sun-1: "#f3946b"
-  sun-2: "#f5c6a8"
-  sun-3: "#84b3ce"
-  sun-4: "#16587b"
-  dark-paper: "#0c2533"
-  dark-card: "#123247"
-  dark-ink: "#f5eedd"
+  paper: "#f8edd5"
+  card: "#fffaf0"
+  field: "#fffdf8"
+  line: "#e2d3b5"
+  line-soft: "#efe2c6"
+  ink: "#15110f"
+  ink-soft: "#5f5447"
+  ink-faint: "#736756"
+  accent: "#ffc91f"
+  accent-ink: "#1b3fd6"
+  accent-mark: "#e2571c"
+  bloom: "#c00f66"
+  dark-paper: "#111741"
+  dark-card: "#1b2360"
+  dark-ink: "#fdf1dc"
 typography:
-  display: "Britney (Fontshare, ITF Free Font License), 700-800"
-  wordmark: "Tanker (Fontshare, ITF FFL) + Britney Bold"
+  display: "Tanker (Fontshare, ITF Free Font License)"
+  wordmark: "Tanker + Britney Bold (Fontshare, ITF Free Font License)"
   body: "Geist"
 rounded:
   control: "12px"
@@ -34,40 +32,63 @@ rounded:
 
 ## The idea
 
-A warm sun over a calm night. The logo is a rounded 12-bump sun filled with a tangerine, peach, sky and deep-blue gradient; the whole app is lit by that sun. Light mode is Merino paper in daylight; dark mode is night Venice with the sun glowing through. The palette is expected to change: every color is a token in `src/app/globals.css`, and the four `--sun-*` tokens drive every glow, ring, ray and gradient, so a new palette is a handful of lines.
+A Mediterranean poster you can use. White arches, bougainvillea, a big sun with rays, and the sea. Every picture shows something real: flowers grow as a grade nears its goal, the shoreline is the grade graph, sun rays count minutes or days. If a drawing doesn't show anything, it stays small or goes.
+
+Night is the same place after dark: indigo sky, a lilac moon, cream type.
 
 ## Type
 
-- **Britney** for headlines and big numbers (`.display`, `.display-em`). It is the "Pace" of the logo, slanted and bold, so screens and logo speak with one voice. One emphasized word per headline is heavier and colored (`text-accent-ink` / `text-accent-mark`).
-- **Tanker + Britney** for the wordmark (`<Wordmark />`): GRADE in Tanker, Pace in Britney Bold.
+- **Tanker** (`.poster`) for headlines and big numbers. Huge, uppercase, tight. One per screen.
+- **Tanker + Britney** for the wordmark only (`<Wordmark />`).
 - **Geist** for everything you read and tap, with tabular numbers.
+
+## Color
+
+Sand and stucco for the page, ink for text, sun yellow for the one main action (always with ink on it), cobalt for links, bougainvillea pink for "ahead" and flowers. Sunset orange is for bars and rays. Every color is a token in `src/app/globals.css`; scene palettes live in `src/components/scene/palettes.ts`.
+
+## Theme
+
+Light, Dark, or **Time of day** (the default): dawn, day, sunset and night follow a sunrise and sunset worked out on the device (`src/lib/theme.ts`). No location is asked for.
+
+## The painted scenes (`src/components/scene/`)
+
+- `gl.ts`: one shared WebGL painter that draws into plain canvases. Skies, countable rays, sea, foam and grain.
+- `flora.ts`: bougainvillea, hibiscus and lotus, drawn once and reused.
+- `HomeScene`: an arch per class, and the coastline that is your average over time.
+- `CourseScene`: one class's grade history as the shore, with a dotted line to the goal.
+- `WeekSun`: the calendar week as sun rays. Longer means more work; a flower is a test.
+- `FocusArch`: the timer. Each ray is a set slice of time (`raysFor`).
+- `SkyBand`: the sun and sea behind every other headline.
+
+Scenes play an intro once, then tick slowly, stop when off screen, and stay still for reduced motion.
 
 ## Surfaces
 
-- `.surface`: everyday cards. Soft top light, hairline border, tinted shadow, no blur (lists stay fast).
-- `.glass-panel`: hero panels (Focus setup). Frosted with `backdrop-filter`, lit top edge.
+- Lists sit straight on the page with a line between rows. Cards are for forms and things you pick up.
+- `.surface`: soft top light, hairline border, no blur (lists stay fast).
 - `.sheet-surface`: every modal. Bottom sheet on phones, centered card on larger screens.
 - `.tabbar`: the floating glass dock (phone) / rail (desktop).
 - Reduced transparency swaps glass for solid cards.
 
 ## Motion
 
-Everything moves on a few shared curves: `--ease-out` for entrances, `--ease-drawer` (iOS sheet curve) for sheets and screen slides, `--spring` (slight overshoot) for the tab pill.
+Shared curves: `--ease-out` for entrances, `--ease-drawer` for sheets and screen slides, `--spring` for the tab pill.
 
-- **Screens** slide sideways toward the tab you tapped (View Transitions), with a little blur; the tab pill travels as its own shared element.
-- **Sheets** rise from the bottom and follow your finger down; let go past a third of the way, or flick, and they close. Escape, the X and the backdrop all play the same exit.
-- **Theme** changes grow out of the control you tapped as a circle (View Transition clip-path), 720 ms.
-- **Focus** opens as a full-screen night sky: React Bits Light Rays from the top, a breathing sun behind a gradient progress ring.
-- **Hold to confirm** (ending a Firm or Locked focus session): a fill sweeps slowly while pressed, snaps back fast on release.
+- **Screens** slide sideways toward the tab you tapped (View Transitions).
+- **Sheets** rise from the bottom and follow your finger down.
+- **Theme** changes grow out of the control you tapped as a circle.
+- **Hold to confirm** ends a Firm or Locked session: fills slowly, snaps back fast.
 - **Press feedback**: everything pressable scales to 0.97.
-- Reduced motion: no slides, rays or breathing; screens and sheets just fade.
+- Reduced motion: no slides or moving water; screens and sheets just fade.
 
 ## Screens
 
-Home (where you stand in one sentence, Focus shortcut, coming up, classes), Courses (one class on the grade dial), Week (study hours ranked), Calendar (month / week / day), Focus (how long, how strict, what to block, then the session).
+Home (the class to work on, arches, coastline, what's next), Courses (one class: glass carousel and what you need), Week (study hours), Calendar (rays / month / week / day), Focus (the arch, then the session).
 
 ## Rules
 
 - Status colors (`ok`, `warn`, `bad`) only mean status.
-- No white text on tangerine; text on accent is `on-accent`.
-- Colors only through tokens. Never hard-code a hex in a component (the Focus overlay's white text on its own night background is the one deliberate exception).
+- Text on yellow is always ink (`on-accent`), never white.
+- UI colors only through tokens. Scene code may use its own palette.
+- No tile patterns and no petals drifting over content.
+- "Hide grades" must also hide anything that gives a grade away: points behind, bloom height, lit rays.

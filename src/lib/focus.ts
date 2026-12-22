@@ -302,3 +302,11 @@ export function parseFocusState(raw: string | null): FocusState {
     return { ...DEFAULT_FOCUS, schedules: [] };
   }
 }
+
+/** How a stretch of time is drawn as sun rays: how many, and how long each one stands for. */
+export function raysFor(minutes: number): { count: number; each: string } {
+  if (minutes < 12) return { count: Math.max(4, Math.round(minutes * 4)), each: "15 seconds" };
+  if (minutes <= 60) return { count: Math.round(minutes), each: "a minute" };
+  if (minutes <= 120) return { count: Math.round(minutes / 2), each: "2 minutes" };
+  return { count: Math.round(minutes / 5), each: "5 minutes" };
+}

@@ -75,55 +75,6 @@ export function GradedList({
   );
 }
 
-export function headline(req: TargetRequirements): string {
-  const target = formatPct(req.targetGrade);
-  if (req.requiredAverage === null) {
-    return req.currentGrade === null
-      ? "Add assignments to start tracking this course."
-      : `All listed work is graded. Final grade: ${formatPct(req.maxAchievable)}.`;
-  }
-  const left = `the remaining ${req.remainingWeight.toFixed(0)}% of the course`;
-  if (req.targetSecured) return `Your ${target} target is secured, whatever happens on ${left}.`;
-  if (req.status === "IMPOSSIBLE") {
-    return `Hitting ${target} would take ${formatPct(req.requiredAverage)} on ${left}. The best you can still finish with is ${formatPct(req.maxAchievable)}, so every point you add from here counts.`;
-  }
-  if (req.status === "STRETCH") {
-    return `You need to average ${formatPct(req.requiredAverage)} on ${left}, which is ${req.gradeGap.toFixed(1)} points above your current pace.`;
-  }
-  return `Average ${formatPct(req.requiredAverage)} on ${left} and you finish at ${target}.`;
-}
-
-/** Locked-in points, points still in play, and where the target sits. */
-export function Runway({ req }: { req: TargetRequirements }) {
-  const earned = Math.min(100, req.minAchievable);
-  const max = Math.min(100, req.maxAchievable);
-  const target = Math.min(100, Math.max(0, req.targetGrade));
-  const glide = "transition-[width,left] duration-500 [transition-timing-function:var(--ease-out)]";
-  return (
-    <div>
-      <div className="relative h-1.5 rounded-full bg-track">
-        <div
-          className={cx("grow-in absolute inset-y-0 left-0 rounded-full bg-accent-mark/20", glide)}
-          style={{ width: `${max}%` }}
-        />
-        <div
-          className={cx("grow-in absolute inset-y-0 left-0 rounded-full bg-accent-mark", glide)}
-          style={{ width: `${earned}%` }}
-        />
-        <div
-          className={cx("absolute -inset-y-1.5 w-[2px] rounded-full bg-ink", glide)}
-          style={{ left: `calc(${target}% - 1px)` }}
-          title={`Target ${formatPct(req.targetGrade)}`}
-        />
-      </div>
-      <div className="tabular mt-2 flex justify-between gap-x-3 whitespace-nowrap text-xs text-ink-faint">
-        <span>{earned.toFixed(1)} pts locked in</span>
-        <span>up to {req.maxAchievable.toFixed(1)}% possible</span>
-      </div>
-    </div>
-  );
-}
-
 export function UpcomingRow({
   courseId, item, onEdit, autoLog = false,
 }: {
@@ -150,16 +101,17 @@ export function UpcomingRow({
   };
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2.5">
-      <div className="min-w-0 flex-1 basis-40">
-        <div className="truncate text-sm font-medium">{a.title}</div>
-        <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-ink-faint">
-          <span>{item.categoryName}</span>
-          <span className="tabular text-ink-soft">{item.weight.toFixed(1)}% of grade</span>
-          <span className={cx(overdue ? "text-bad" : soon ? "font-medium text-warn" : "")}>
-            {describeDue(item.daysUntil)}
-          </span>
-        </div>
+    <li className="py-3.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{a.title}</span>
+        <span className="poster shrink-0 text-[26px] leading-none" title="Share of your final grade">{Number(item.weight.toFixed(1))}%</span>
+      </div>
+      {/* How much it moves your grade: the longer the bar, the more it's worth. */}
+      <span aria-hidden className="weight-bar mt-2 block h-2.5 rounded-full" style={{ width: `${Math.max(4, Math.min(100, item.weight * 3.4))}%` }} />
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center gap-x-2 text-[14px] text-ink-soft">
+        <span className={cx(overdue ? "font-semibold text-bad" : soon && "font-semibold text-bloom")}>{describeDue(item.daysUntil)}</span>
+        <span>{item.categoryName}</span>
       </div>
       {logging ? (
         <form
@@ -198,6 +150,7 @@ export function UpcomingRow({
           </IconButton>
         </div>
       )}
+      </div>
     </li>
   );
 }
@@ -219,11 +172,11 @@ export function WhatIfPanel({
   const { letter } = percentToGpa(final);
 
   return (
-    <div className="mx-5 mb-2 mt-2 rounded-xl bg-accent-soft p-4">
+    <div className="mb-4 mt-2 rounded-[22px] bg-accent-soft p-5">
       <div>
         <div className="text-xs text-ink-soft">Projected final grade</div>
         <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="text-[28px] font-semibold tracking-[-0.03em]">
+          <span className="poster text-[44px] leading-none">
             <AnimatedNumber value={final} suffix="%" />
           </span>
           <span className="text-sm font-medium text-ink-soft">{letter}</span>

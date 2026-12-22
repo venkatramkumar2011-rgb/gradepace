@@ -20,7 +20,7 @@ export function MoveLocalCourses() {
   if (mode !== "account" || dismissed || state.courses.length > 0 || !local || local.courses.length === 0) return null;
   const n = local.courses.length;
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/25 bg-accent-soft px-5 py-4">
+    <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-5 py-4 shadow-[var(--shadow-pop)]">
       <p className="text-sm">
         <b className="font-medium">This device has {n} course{n === 1 ? "" : "s"} saved from before you signed in</b>{" "}
         <span className="text-ink-soft">({local.courses.map((c) => c.name).join(", ")}).</span>

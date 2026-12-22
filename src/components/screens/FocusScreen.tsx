@@ -1,16 +1,13 @@
 "use client";
 
-import { Lean } from "../Lean";
-import { Check, Flame, Lock, Minus, Plus, ShieldCheck, Timer } from "lucide-react";
-import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Check, Lock, Minus, Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   DISTRACTIONS, dueSchedule, skipKey, POMODORO_REST, POMODORO_WORK, STRICTNESS, endRule, focusedMinutes, parseFocusState,
-  pomodoroPhase, pomodoroTotalMin, remainingMs, sessionFocusMinutes, streakDays,
+  pomodoroPhase, pomodoroTotalMin, raysFor, remainingMs, sessionFocusMinutes, streakDays,
   type FocusSession, type FocusState,
 } from "@/lib/focus";
-import { formatMinutes } from "@/lib/insights";
 import { play } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
 import { AnimatedDuration, AnimatedNumber, Countdown, cx } from "../ui";
@@ -18,17 +15,32 @@ import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
 import { screenTime } from "@/lib/appBlock";
 import { AppBlocking, IphoneBlocking, useAppBlocking, useBlockSchedules } from "../AppBlocking";
+import { FocusArch, archLayout } from "../scene/FocusArch";
+import { useSize } from "../scene/useLive";
 import { StudyRoom } from "../StudyRoom";
 import { DueFocusBanner, FOCUS_KEY, ScheduleEditor, scheduledSession, useMinuteClock } from "../ScheduledFocus";
-
-// WebGL sun rays behind a running session; loaded only when a session starts.
-const LightRays = dynamic(() => import("../bits/LightRays"), { ssr: false });
 
 const KEY = FOCUS_KEY;
 const PRESETS = [25, 45, 60, 90];
 
 function load(): FocusState {
   return parseFocusState(typeof window === "undefined" ? null : localStorage.getItem(KEY));
+}
+
+/** A session starting now, from what's picked on screen. */
+function newSession(state: FocusState, courseId: string | null): FocusSession {
+  const pomodoro = state.mode === "pomodoro" ? { rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST } : null;
+  return {
+    id: newId(),
+    startedAt: Date.now(),
+    plannedMin: pomodoro ? pomodoroTotalMin(pomodoro) : state.minutes,
+    ...(pomodoro ? { pomodoro } : {}),
+    endedAt: null,
+    completed: false,
+    strictness: state.strictness,
+    blocked: state.blocked,
+    courseId,
+  };
 }
 
 export function FocusScreen(p: ScreenProps) {
@@ -92,18 +104,8 @@ export function FocusScreen(p: ScreenProps) {
 
   const pomodoro = state.mode === "pomodoro" ? { rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST } : null;
   const start = () => {
-    const session: FocusSession = {
-      id: newId(),
-      startedAt: Date.now(),
-      plannedMin: pomodoro ? pomodoroTotalMin(pomodoro) : state.minutes,
-      ...(pomodoro ? { pomodoro } : {}),
-      endedAt: null,
-      completed: false,
-      strictness: state.strictness,
-      blocked: state.blocked,
-      courseId,
-    };
-    setNow(Date.now());
+    const session = newSession(state, courseId);
+    setNow(session.startedAt);
     save({ ...state, sessions: [...state.sessions, session] });
   };
 
@@ -135,112 +137,99 @@ export function FocusScreen(p: ScreenProps) {
   const toggleApp = (id: string) =>
     save({ ...state, blocked: state.blocked.includes(id) ? state.blocked.filter((x) => x !== id) : [...state.blocked, id] });
 
-  return (
-    <div className="pt-4 sm:pt-10">
-      <section className="rise relative">
-        <h1 className="display text-[52px] leading-[0.98] sm:text-[88px]"><Lean>
-          Lock <span className="display-em text-accent-mark">in.</span>
-        </Lean></h1>
-        <p className="mt-3 max-w-md text-[17px] leading-snug text-ink-soft">
-          Pick how long, how strict, and what to block. Your phone stays quiet until you&apos;re done.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2 text-sm">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 ring-1 ring-line">
-            <Timer className="size-4 text-ink-faint" /> <AnimatedNumber value={todayMin} decimals={0} className="font-semibold" /> min today
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 ring-1 ring-line">
-            <Flame className={cx("size-4", streak ? "text-accent-mark" : "text-ink-faint")} />
-            <AnimatedNumber value={streak} decimals={0} className="font-semibold" /> day streak
-          </span>
-        </div>
-      </section>
+  // The arch in the plan: as many rays as there are minutes to come.
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  const archW = Math.min(useSize(frame).w, 460);
+  const archH = Math.round(archW * 1.02);
+  const planned = pomodoro ? pomodoro.work : state.minutes;
+  const rays = raysFor(planned);
+  const bump = (dir: 1 | -1) => {
+    haptic("light");
+    save(pomodoro ? { ...state, rounds: Math.min(8, Math.max(1, state.rounds + dir)) } : { ...state, minutes: Math.min(240, Math.max(5, state.minutes + dir * 5)) });
+  };
 
+  return (
+    <div className="pt-1 sm:pt-6">
       {due && !due.schedule.auto && (
         <DueFocusBanner due={due} onStart={startScheduled}
           onSkip={() => save({ ...state, skipped: skipKey(due.schedule.id, clockNow) })} />
       )}
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        {/* How long */}
-        <section className="rise glass-panel p-5 sm:p-6" style={{ "--i": 1 } as CSSProperties}>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-medium text-ink-soft">How long</h2>
-            <div className="seg relative flex w-[13.5rem] rounded-full p-1" role="tablist" aria-label="Focus style"
-              style={{ "--i": state.mode === "block" ? 0 : 1, "--n": 2 } as CSSProperties}>
-              <span aria-hidden className="seg-pill" />
-              {(["block", "pomodoro"] as const).map((m) => (
-                <button key={m} type="button" role="tab" aria-selected={state.mode === m} onClick={() => save({ ...state, mode: m })}
-                  className={cx("relative z-10 h-8 rounded-full text-[13px] font-medium transition-colors",
-                    state.mode === m ? "text-ink" : "text-ink-faint hover:text-ink")}>
-                  {m === "block" ? "One block" : "Pomodoro"}
-                </button>
-              ))}
-            </div>
-          </div>
-          {state.mode === "pomodoro" ? (
-            <>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <button type="button" aria-label="One round less" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
-                  onClick={() => save({ ...state, rounds: Math.max(1, state.rounds - 1) })}>
-                  <Minus className="size-4" />
-                </button>
-                <p className="display text-center text-[72px] leading-none tabular-nums" aria-live="polite"><Lean>
-                  <AnimatedNumber value={state.rounds} decimals={0} />
-                  <span className="ml-1 font-sans text-lg font-medium text-ink-faint">{state.rounds === 1 ? "round" : "rounds"}</span>
-                </Lean></p>
-                <button type="button" aria-label="One round more" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
-                  onClick={() => save({ ...state, rounds: Math.min(8, state.rounds + 1) })}>
-                  <Plus className="size-4" />
-                </button>
-              </div>
-              <p className="mt-4 text-center text-sm text-ink-soft">
-                {POMODORO_WORK} min focus, {POMODORO_REST} min break, repeat. About{" "}
-                <AnimatedDuration minutes={pomodoroTotalMin({ rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST })} className="font-medium text-ink" /> in all.
-              </p>
-            </>
-          ) : (
-          <>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <button type="button" aria-label="5 minutes less" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
-              onClick={() => save({ ...state, minutes: Math.max(5, state.minutes - 5) })}>
-              <Minus className="size-4" />
-            </button>
-            <p className="display text-center text-[72px] leading-none tabular-nums" aria-live="polite"><Lean>
-              <AnimatedNumber value={state.minutes} decimals={0} />
-              <span className="ml-1 font-sans text-lg font-medium text-ink-faint">min</span>
-            </Lean></p>
-            <button type="button" aria-label="5 minutes more" className="press tap grid size-11 place-items-center rounded-full ring-1 ring-line hover:bg-line-soft"
-              onClick={() => save({ ...state, minutes: Math.min(240, state.minutes + 5) })}>
-              <Plus className="size-4" />
-            </button>
-          </div>
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            {PRESETS.map((m) => (
-              <button key={m} type="button" onClick={() => save({ ...state, minutes: m })}
-                className={cx("press h-10 rounded-full text-sm font-medium transition-colors",
-                  state.minutes === m ? "bg-ink text-paper" : "bg-line-soft/70 text-ink-soft hover:text-ink")}>
-                {m}
+      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <div className="rise lg:self-end">
+          <h1 className="poster text-[84px] leading-[0.86] sm:text-[132px]">Lock in</h1>
+          <p className="mt-2.5 text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:text-[21px]">
+            {todayMin > 0 ? <><AnimatedNumber value={todayMin} decimals={0} /> min today</> : "Nothing yet today"}
+            {streak > 0 && <>, <AnimatedNumber value={streak} decimals={0} /> {streak === 1 ? "day" : "days"} in a row</>}
+          </p>
+        </div>
+
+        <div ref={setFrame} className="rise mt-1.5 lg:row-span-2 lg:mt-0" style={{ "--i": 1 } as CSSProperties}>
+          <div className="relative mx-auto" style={{ width: archW || undefined, height: archH || undefined }}>
+            {archW > 0 && (
+              <FocusArch id="focus-plan" w={archW} h={archH} rays={rays.count} lit={1} bloom={0.62}>
+                <p className="poster leading-[0.8]" style={{ fontSize: archW * 0.29 }} aria-live="polite">
+                  <AnimatedNumber value={pomodoro ? state.rounds : state.minutes} decimals={0} />
+                </p>
+                <p className="text-[16px] font-semibold sm:text-[18px]" style={{ marginTop: archW * -0.035 }}>{pomodoro ? (state.rounds === 1 ? "round" : "rounds") : "minutes"}</p>
+              </FocusArch>
+            )}
+            {([-1, 1] as const).map((dir) => (
+              <button key={dir} type="button" onClick={() => bump(dir)}
+                aria-label={pomodoro ? `One round ${dir < 0 ? "less" : "more"}` : `5 minutes ${dir < 0 ? "less" : "more"}`}
+                className={cx("press absolute bottom-[8%] grid size-13 place-items-center rounded-full bg-card text-ink shadow-[0_6px_18px_-6px_rgb(10_20_90/0.5)] hover:bg-line-soft", dir < 0 ? "left-[17%]" : "right-[17%]")}>
+                {dir < 0 ? <Minus className="size-5" /> : <Plus className="size-5" />}
               </button>
             ))}
           </div>
-          </>
+          <p className="mt-1 text-center text-[14px] text-ink-soft">
+            {pomodoro
+              ? <>{POMODORO_WORK} min on, {POMODORO_REST} min off. About <AnimatedDuration minutes={pomodoroTotalMin(pomodoro)} className="font-semibold text-ink" /> in all.</>
+              : <>Every ray is {rays.each}. They light up as you go.</>}
+          </p>
+        </div>
+
+        <div className="rise mt-4 max-w-md lg:mt-6 lg:self-start" style={{ "--i": 2 } as CSSProperties}>
+          <div className="seg relative flex w-full rounded-full p-1" role="tablist" aria-label="Focus style"
+            style={{ "--i": state.mode === "block" ? 0 : 1, "--n": 2 } as CSSProperties}>
+            <span aria-hidden className="seg-pill" />
+            {(["block", "pomodoro"] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={state.mode === m} onClick={() => save({ ...state, mode: m })}
+                className={cx("relative z-10 h-9 rounded-full text-[14px] font-medium transition-colors",
+                  state.mode === m ? "text-ink" : "text-ink-soft hover:text-ink")}>
+                {m === "block" ? "One block" : "Pomodoro"}
+              </button>
+            ))}
+          </div>
+          {!pomodoro && (
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {PRESETS.map((m) => (
+                <button key={m} type="button" onClick={() => save({ ...state, minutes: m })} aria-pressed={state.minutes === m} aria-label={`${m} minutes`}
+                  className={cx("press poster h-12 rounded-full text-[24px] transition-colors",
+                    state.minutes === m ? "bg-ink text-paper" : "bg-card text-ink-soft hover:text-ink")}>
+                  {m}
+                </button>
+              ))}
+            </div>
           )}
           {p.courses.length > 0 && (
             <label className="mt-5 block">
-              <span className="text-sm font-medium text-ink-soft">Studying for</span>
+              <span className="text-[15px] font-semibold">Studying for</span>
               <select value={courseId ?? ""} onChange={(e) => setCourseId(e.target.value || null)}
-                className="mt-1.5 h-11 w-full rounded-xl bg-field px-3 text-[15px] text-ink ring-1 ring-line">
+                className="mt-1.5 h-12 w-full rounded-2xl bg-card px-4 text-[16px] text-ink ring-1 ring-line">
                 {p.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 <option value="">Nothing in particular</option>
               </select>
-              <span className="mt-1 block text-xs text-ink-faint">Finished time is logged as study time for this class.</span>
+              <span className="mt-1.5 block text-[13px] text-ink-faint">Your time gets logged as studying for this class.</span>
             </label>
           )}
-        </section>
+        </div>
+      </section>
 
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
         {/* How strict */}
         <section className="rise glass-panel p-5 sm:p-6" style={{ "--i": 2 } as CSSProperties}>
-          <h2 className="text-sm font-medium text-ink-soft">How strict</h2>
+          <h2 className="poster text-[32px] leading-none">How strict</h2>
           <div role="radiogroup" aria-label="Strictness" className="mt-3 grid gap-2">
             {STRICTNESS.map((s, i) => {
               const on = state.strictness === s.value;
@@ -270,9 +259,9 @@ export function FocusScreen(p: ScreenProps) {
         </section>
 
         {/* What to block */}
-        <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" style={{ "--i": 3 } as CSSProperties}>
+        <section className="rise glass-panel p-5 sm:p-6" style={{ "--i": 3 } as CSSProperties}>
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium text-ink-soft">Block during focus</h2>
+            <h2 className="poster text-[32px] leading-none">What to block</h2>
             {!iphone && <span className="text-sm text-ink-faint"><AnimatedNumber value={state.blocked.length} decimals={0} /> selected</span>}
           </div>
           {iphone ? <IphoneBlocking blocker={iphone} state={state} /> : (
@@ -304,8 +293,7 @@ export function FocusScreen(p: ScreenProps) {
 
       <div className="start-dock pointer-events-none sticky z-10 -mx-4 mt-4 px-4 pb-3 pt-10 sm:-mx-6 sm:px-6 lg:pb-6">
         <button type="button" onClick={start}
-          className="press start-button pointer-events-auto mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-lg font-semibold">
-          <ShieldCheck className="size-5" />
+          className="press sun-button pointer-events-auto mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-[19px] font-semibold">
           {pomodoro ? (
             <>Start <AnimatedNumber value={state.rounds} decimals={0} /> {state.rounds === 1 ? "round" : "rounds"}</>
           ) : (
@@ -361,11 +349,22 @@ function FocusOverlay({ session, now, done, courseName, showBlocked, onEnd, onCl
   const rule = endRule(session.strictness);
   const label = STRICTNESS.find((s) => s.value === session.strictness)!.label;
   const minutes = session.endedAt ? Math.round(sessionFocusMinutes(session)) : 0;
-  const R = 46;
-  const C = 2 * Math.PI * R;
-  const [rays] = useState(
-    () => getComputedStyle(document.documentElement).getPropertyValue("--rays").trim() || "#f6c19f",
-  );
+  // Each stretch of focus or break gets its own sun; the flowers climb over the whole session.
+  const span = raysFor(phase ? phase.phaseTotalMs / 60_000 : session.plannedMin);
+  const whole = Math.min(1, ((done ? (session.endedAt ?? now) : now) - session.startedAt) / total);
+  const [win, setWin] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    // Large text zooms the page, so measure in the page's own pixels.
+    const zoom = () => parseFloat(getComputedStyle(document.body).zoom) || 1;
+    const read = () => setWin({ w: window.innerWidth / zoom(), h: window.innerHeight / zoom() });
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  const chips = !done && showBlocked && session.blocked.length > 0;
+  const h = Math.round(Math.max(230, Math.min(620, win.h - (chips ? 262 : 214) - (rule.kind === "locked" ? 34 : 0))));
+  const w = Math.round(Math.min(win.w - 12, 480, h / 1.02));
+  const { sun } = archLayout(w, h);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -376,80 +375,60 @@ function FocusOverlay({ session, now, done, courseName, showBlocked, onEnd, onCl
   }, []);
 
   return (
-    <div className="focus-overlay fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-6" role="dialog" aria-modal="true" aria-label="Focus session">
-      <div className="absolute inset-0 opacity-90">
-        <LightRays raysOrigin="top-center" raysColor={rays} raysSpeed={0.6} lightSpread={0.9} rayLength={2.4} glow={0.5} haze={0.3} intro />
-      </div>
-      <div className="focus-sun" aria-hidden />
-
-      <div className="relative flex w-full max-w-sm flex-col items-center text-center">
-        <p className="text-sm font-medium text-white/70">
-          {done ? (session.completed ? "Session complete" : "Session ended")
-            : phase ? (phase.phase === "break"
-              ? `Break · round ${phase.round} of ${session.pomodoro!.rounds} done`
-              : `Round ${phase.round} of ${session.pomodoro!.rounds}${courseName ? ` · ${courseName}` : ""}`)
-            : `${label} focus${courseName ? ` · ${courseName}` : ""}`}
+    <div className="focus-overlay fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label="Focus session">
+      <div className="flex w-full max-w-md flex-col items-center text-center">
+        <p className="max-w-full truncate text-[17px] font-semibold tracking-[-0.01em]">
+          {done ? (session.completed ? "You did it" : "Session ended")
+            : phase ? (phase.phase === "break" ? "Break time" : `Round ${phase.round} of ${session.pomodoro!.rounds}${courseName ? `, ${courseName}` : ""}`)
+            : courseName ?? "Focus"}
+        </p>
+        <p className="text-[14px] text-ink-soft">
+          {done ? (session.completed ? "Every ray is lit." : "What you did still counts.")
+            : phase?.phase === "break" ? `Stretch, drink water, no scrolling. ${phase.round} of ${session.pomodoro!.rounds} done.`
+            : `${label} focus, every ray is ${span.each}`}
         </p>
 
-        <div className="relative mt-6 aspect-square w-[min(78vw,340px)]">
-          <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
-            <defs>
-              <linearGradient id="focus-ring" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="var(--sun-1)" />
-                <stop offset="55%" stopColor="var(--sun-3)" />
-                <stop offset="100%" stopColor="var(--sun-4)" />
-              </linearGradient>
-            </defs>
-            <circle cx="50" cy="50" r={R} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="3" />
-            <circle cx="50" cy="50" r={R} fill="none" stroke="url(#focus-ring)" strokeWidth="3" strokeLinecap="round"
-              strokeDasharray={C} strokeDashoffset={C * (1 - progress)}
-              className="transition-[stroke-dashoffset] duration-1000 ease-linear" />
-          </svg>
-          <div className="absolute inset-0 grid place-items-center">
-            {done ? (
-              <div>
-                <p className="display text-[84px] leading-none text-white tabular-nums"><Lean><AnimatedNumber value={minutes} decimals={0} prefix="+" /></Lean></p>
-                <p className="mt-1 text-white/70">{minutes === 1 ? "minute" : "minutes"} focused</p>
-              </div>
-            ) : (
-              <div>
-                <p className="display text-[76px] leading-none text-white tabular-nums" aria-live="off"><Lean>
+        <div className="-mx-4 mt-3">
+          {win.w > 0 && (
+            <FocusArch id={`focus-${session.id}`} w={w} h={h} rays={span.count} lit={done ? (session.completed ? 1 : whole) : progress} bloom={done && session.completed ? 1 : whole}>
+              {done ? (
+                <>
+                  <p className="poster leading-[0.8]" style={{ fontSize: sun.r * 1.05 }}><AnimatedNumber value={minutes} decimals={0} prefix="+" /></p>
+                  <p className="text-[16px] font-semibold" style={{ marginTop: sun.r * -0.12 }}>{minutes === 1 ? "minute" : "minutes"}</p>
+                </>
+              ) : (
+                <p className="poster leading-[0.8] tabular-nums" style={{ fontSize: sun.r * (left >= 6_000_000 ? 0.66 : 0.8) }} aria-live="off">
                   <Countdown ms={left} />
-                </Lean></p>
-                {phase && (
-                  <p className="mt-2 text-sm text-white/70">
-                    {phase.phase === "break" ? "Stretch, drink water, no scrolling" : `${formatMinutes(session.pomodoro!.work)} of focus`}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+                </p>
+              )}
+            </FocusArch>
+          )}
         </div>
 
-        {!done && showBlocked && session.blocked.length > 0 && (
-          <div className="mt-8 flex flex-wrap justify-center gap-1.5">
+        {chips && (
+          <div className="mt-4 flex max-h-[34px] flex-wrap justify-center gap-1.5 overflow-hidden">
             {session.blocked.map((id) => (
-              <span key={id} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/75 ring-1 ring-white/15 backdrop-blur">
+              <span key={id} className="inline-flex h-[30px] items-center gap-1.5 rounded-full bg-card px-3 text-[13px] font-medium text-ink-soft">
                 <Lock className="size-3" /> {DISTRACTIONS.find((d) => d.id === id)?.label ?? id}
               </span>
             ))}
           </div>
         )}
 
-        <div className="mt-10 w-full">
+        <div className="mt-4 w-full">
           {done ? (
-            <button type="button" onClick={onClose} className="press h-14 w-full rounded-full bg-white text-base font-semibold text-[var(--focus-bg)]">
+            <button type="button" onClick={onClose} className="press sun-button h-14 w-full rounded-full text-[17px] font-semibold">
               Done
             </button>
           ) : rule.kind === "tap" ? (
-            <button type="button" onClick={onEnd} className="press h-14 w-full rounded-full bg-white/12 text-base font-semibold text-white ring-1 ring-white/20 backdrop-blur">
+            <button type="button" onClick={onEnd} className="press h-14 w-full rounded-full bg-card text-[17px] font-semibold text-ink">
               End session
             </button>
           ) : rule.kind === "hold" ? (
             <HoldButton ms={rule.ms} onDone={onEnd} label="Hold to end early" />
           ) : (
             <div>
-              <p className="mb-3 text-sm text-white/70">Locked until the timer ends.</p>
+              <p className="mb-2.5 text-[14px] text-ink-soft">Locked until the timer ends.</p>
               <HoldButton ms={rule.emergencyHoldMs} onDone={onEnd} label="Emergency unlock (hold 10s)" quiet />
             </div>
           )}
@@ -500,13 +479,13 @@ function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => vo
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}
       className={cx(
-        "press hold-button relative h-14 w-full select-none overflow-hidden rounded-full text-base font-semibold ring-1 backdrop-blur",
-        quiet ? "bg-white/5 text-white/70 ring-white/15" : "bg-white/12 text-white ring-white/20",
+        "press hold-button relative h-14 w-full select-none overflow-hidden rounded-full text-[17px] font-semibold",
+        quiet ? "bg-card/60 text-ink-soft" : "bg-card text-ink",
       )}
       style={{ "--hold": `${ms}ms` } as CSSProperties}
       data-holding={holding}
     >
-      <span aria-hidden className="hold-fill absolute inset-0 bg-white/25" />
+      <span aria-hidden className="hold-fill absolute inset-0 bg-accent" />
       <span className="relative">{label}</span>
     </button>
   );

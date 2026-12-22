@@ -88,7 +88,7 @@ export function ScheduleEditor({ state, save, now }: { state: FocusState; save: 
   return (
     <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" style={{ "--i": 4 } as CSSProperties} aria-labelledby="sched-h">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="sched-h" className="text-sm font-medium text-ink-soft">Scheduled focus</h2>
+        <h2 id="sched-h" className="poster text-[32px] leading-none">Scheduled focus</h2>
         {nextLabel && <span className="text-sm text-ink-faint">Next: {nextLabel}</span>}
       </div>
       {state.schedules.length === 0 && (

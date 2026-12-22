@@ -240,7 +240,7 @@ export interface Settings {
   /** 0 = weeks start on Sunday, 1 = Monday (default). */
   weekStartsOn?: 0 | 1;
   /** The view the calendar opens in. Unset: the one you used last. */
-  calendarView?: "month" | "week" | "day";
+  calendarView?: "rays" | "month" | "week" | "day";
   /** "12" or "24" hour time. Unset: the device's choice. */
   clock?: "12" | "24";
   /** Class times on the week and day views. On unless turned off. */

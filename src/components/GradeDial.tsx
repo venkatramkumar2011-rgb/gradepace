@@ -61,15 +61,22 @@ export function GradeDial({
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 size-full overflow-visible" aria-hidden>
         {/* Outer ring the course names sit on, and the marker for the selected one. */}
+        <defs>
+          <linearGradient id="dial-sun" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#ff5a2e" />
+            <stop offset="100%" stopColor="#ffc91f" />
+          </linearGradient>
+        </defs>
         <path d={arcPath(CX, CY, R_RING, -90, 90)} fill="none" className="stroke-line" strokeWidth={1} />
         <circle cx={CX} cy={CY - R_RING} r={4.5} className="fill-ink" />
         {/* Grade track, current grade, target tick. */}
-        <path d={arcPath(CX, CY, R_GRADE, -90, 90)} fill="none" className="stroke-track" strokeWidth={14} strokeLinecap="round" />
+        <path d={arcPath(CX, CY, R_GRADE, -90, 90)} fill="none" className="stroke-track" strokeWidth={20} strokeLinecap="round" />
         <path
           d={arcPath(CX, CY, R_GRADE, -90, 90)}
           fill="none"
-          className="stroke-accent-mark dial-fill"
-          strokeWidth={14}
+          stroke="url(#dial-sun)"
+          className="dial-fill"
+          strokeWidth={20}
           strokeLinecap="round"
           pathLength={180}
           style={{ strokeDasharray: 180, strokeDashoffset: 180 - (currentAngle + 90) } as CSSProperties}
@@ -125,7 +132,7 @@ export function GradeDial({
 
       {/* The answer, in the middle of the dial. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center text-center">
-        <span aria-hidden className={cx("font-semibold leading-none tracking-[-0.045em] text-ink", compact ? "text-[11cqw]" : "text-[13cqw] sm:text-[64px]")}>
+        <span aria-hidden className={cx("poster leading-none text-ink", compact ? "text-[15cqw]" : "text-[18cqw] sm:text-[92px]")}>
           {needed === null ? "Done" : <AnimatedNumber value={needed} suffix="%" />}
         </span>
         <span aria-hidden className={cx("mt-1.5 text-ink-soft", compact ? "text-[11px]" : "text-[13px]")}>

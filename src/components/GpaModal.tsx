@@ -73,7 +73,7 @@ function GpaTile({ label, value, note }: { label: string; value: number | null; 
   return (
     <div className="surface px-4 py-3.5">
       <div className="text-[13px] text-ink-soft">{label}</div>
-      <AnimatedNumber value={value} decimals={2} className="mt-1 block text-[30px] font-semibold leading-none tracking-[-0.04em]" />
+      <AnimatedNumber value={value} decimals={2} className="mt-1 block poster text-[38px] leading-none" />
       <div className="mt-1 text-xs text-ink-faint">{note}</div>
     </div>
   );

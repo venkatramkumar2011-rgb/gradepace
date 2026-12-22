@@ -2,8 +2,11 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { cardAlt, cardSignature, drawClassCards, type ClassCardData } from "@/lib/classCards";
+import { cardAlt, cardSignature, type ClassCardData } from "@/lib/classCards";
+import { prefs } from "@/lib/prefs";
 import FlexCarousel from "./FlexCarousel";
+import { drawClassCards } from "./scene/cards";
+import { useDark } from "./ThemeToggle";
 import { IconButton } from "./ui";
 
 type Mode = "glass" | "plain";
@@ -53,10 +56,10 @@ function fitGlass(width: number, height: number): Glass {
 /** The last set of card pictures, kept so coming back to this screen doesn't redraw them. */
 let drawn: { signature: string; urls: Promise<string[]> } | null = null;
 
-function cardPictures(signature: string, cards: ClassCardData[], compact: boolean): Promise<string[]> {
+function cardPictures(signature: string, cards: ClassCardData[], dark: boolean): Promise<string[]> {
   if (drawn?.signature === signature) return drawn.urls;
   const old = drawn?.urls;
-  drawn = { signature, urls: drawClassCards(cards, compact) };
+  drawn = { signature, urls: drawClassCards(cards, { dark, hidden: Boolean(prefs().hideGrades) }) };
   // The old pictures stay up until the new ones are on screen.
   void drawn.urls.then(() => old?.then((u) => window.setTimeout(() => u.forEach((x) => URL.revokeObjectURL(x)), 4000)));
   return drawn.urls;
@@ -89,17 +92,15 @@ export function ClassCarousel({
   const index = Math.max(0, cards.findIndex((c) => c.id === selectedId));
   const [mode, setMode] = useState<Mode | null>(null);
   const [srcs, setSrcs] = useState<string[] | null>(null);
-  // Cards are smaller on a phone, so their words are drawn bigger.
-  const [compact, setCompact] = useState<boolean | null>(null);
-  const signature = `${cardSignature(cards)}|${compact}`;
+  const dark = useDark();
+  const signature = `${cardSignature(cards)}|${dark}`;
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser check can only run after mount
   useEffect(() => setMode(pickMode(cards.length)), [cards.length]);
 
   useEffect(() => {
-    if (compact === null) return;
     let live = true;
-    cardPictures(signature, cards, compact).then((u) => { if (live) setSrcs(u); });
+    cardPictures(signature, cards, dark).then((u) => { if (live) setSrcs(u); });
     return () => {
       live = false;
     };
@@ -115,7 +116,6 @@ export function ClassCarousel({
     const fit = () => {
       const width = Math.max(1, el.clientWidth);
       setGlass(fitGlass(width, el.clientHeight));
-      setCompact(isPhone(width));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -129,19 +129,14 @@ export function ClassCarousel({
   return (
     <div>
       <div ref={stripRef} className="relative -mx-4 h-[360px] max-w-3xl sm:mx-auto sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
-        {/* Under the middle card: a soft shadow and a glow in the class color.
-            Keyed by class so it blooms again each time a new class lands. */}
+        {/* Under the middle card: a soft shadow that settles in each time a class lands. */}
         {ready && mode === "glass" && (
-          <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black_82%,transparent)]">
-            <div
-              className="absolute left-1/2 top-[50%] h-[36%] sm:top-[58%] sm:h-[42%] w-[min(52%,300px)] -translate-x-1/2 rounded-full blur-3xl"
-              style={{ background: `hsl(${cards[index]?.hue ?? 152} 75% 50% / 0.55)` }}
-            />
-            <div className="absolute bottom-[19%] left-1/2 h-[7%] sm:bottom-[9%] w-[min(40%,220px)] -translate-x-1/2 rounded-[50%] bg-black/45 blur-xl" />
+          <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0">
+            <div className="absolute bottom-[19%] left-1/2 h-[6%] w-[min(36%,220px)] -translate-x-1/2 rounded-[50%] bg-[#2a0a3a]/40 blur-xl sm:bottom-[9%]" />
           </div>
         )}
         {!ready ? (
-          <div className="absolute inset-y-[11%] left-1/2 aspect-[240/312] -translate-x-1/2 animate-pulse rounded-[26px] bg-line-soft" />
+          <div className="absolute inset-y-[11%] left-1/2 aspect-[240/312] -translate-x-1/2 animate-pulse rounded-[26px] bg-card/60" />
         ) : mode === "glass" ? (
           <FlexCarousel
             items={cards.map((c, i) => ({ src: srcs[i], alt: cardAlt(c), title: c.name }))}
@@ -164,14 +159,14 @@ export function ClassCarousel({
       </div>
 
       {cards.length > 1 && (
-        <div className="mt-3 flex items-center justify-center gap-3">
-          <IconButton label="Previous class" onClick={() => step(-1)}>
+        <div className="relative -mt-11 flex items-center justify-center gap-3 sm:mt-0">
+          <IconButton label="Previous class" className="!text-ink" onClick={() => step(-1)}>
             <ChevronLeft className="size-4" />
           </IconButton>
-          <span className="tabular min-w-14 text-center text-sm text-ink-faint" aria-live="polite">
+          <span className="tabular min-w-14 text-center text-sm font-semibold text-ink" aria-live="polite">
             {index + 1} of {cards.length}
           </span>
-          <IconButton label="Next class" onClick={() => step(1)}>
+          <IconButton label="Next class" className="!text-ink" onClick={() => step(1)}>
             <ChevronRight className="size-4" />
           </IconButton>
         </div>

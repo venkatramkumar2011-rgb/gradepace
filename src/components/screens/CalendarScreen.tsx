@@ -1,8 +1,7 @@
 "use client";
 
-import { Lean } from "../Lean";
 import { CalendarPlus, ChevronLeft, ChevronRight, Moon, MoreHorizontal, Palette, Plus, Share2, Sparkles, Timer, Upload } from "lucide-react";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   addDays, addMonths, dateKey, formatTime, itemsByDay, lateNights, monthGrid, parseKey, planStudyBlocks, planTestPrep,
@@ -11,21 +10,27 @@ import {
 import { dayType } from "@/lib/school";
 import { settingsOf } from "@/lib/types";
 import { useStore } from "@/lib/store";
-import { Blob } from "../Blob";
-import { Agenda, MonthView, TimeGrid } from "../calendar/CalendarViews";
+import { formatMinutes } from "@/lib/insights";
+import { dayRays, isTestTitle, weekHeadline } from "@/lib/weekRays";
+import { Agenda, MonthList, MonthView, TimeGrid } from "../calendar/CalendarViews";
 import { ColorsModal, EventModal, ImportModal, PlanModal, StudyModal, SyncModal } from "../calendar/CalendarModals";
 import { useCalendarDrag, type DropTarget } from "../calendar/useCalendarDrag";
+import { FitTitle } from "../scene/HomeScene";
+import { SkyBand } from "../scene/SkyBand";
+import { useSize } from "../scene/useLive";
+import { WeekSun, sunHeight } from "../scene/WeekSun";
 import { useStudied } from "../StudyTimer";
 import { Menu, cx } from "../ui";
 import type { ScreenProps } from "./types";
 
-type View = "month" | "week" | "day";
+type View = "rays" | "month" | "week" | "day";
 const VIEWS: { id: View; label: string }[] = [
+  { id: "rays", label: "Rays" },
   { id: "month", label: "Month" },
   { id: "week", label: "Week" },
   { id: "day", label: "Day" },
 ];
-const VIEW_KEY = "gradepace:calendar-view";
+const VIEW_KEY = "gradepace:calendar";
 
 type CalModal =
   | { kind: "none" }
@@ -56,7 +61,7 @@ export function CalendarScreen(p: ScreenProps) {
     const fixed = settingsOf(state).calendarView;
     if (fixed) return fixed;
     const saved = typeof window === "undefined" ? null : window.localStorage.getItem(VIEW_KEY);
-    return saved === "week" || saved === "day" ? saved : "month";
+    return VIEWS.find((v) => v.id === saved)?.id ?? "rays";
   });
   const [selected, setSelected] = useState(today);
   const [modal, setModal] = useState<CalModal>({ kind: "none" });
@@ -69,7 +74,7 @@ export function CalendarScreen(p: ScreenProps) {
   };
 
   // What's shown, and everything on those days.
-  const days = view === "month" ? monthGrid(selected) : view === "week" ? weekDays(selected) : [selected];
+  const days = view === "month" ? monthGrid(selected) : view === "day" ? [selected] : weekDays(selected);
   const from = days[0];
   const to = days[days.length - 1];
   // The React Compiler memoizes this.
@@ -81,7 +86,7 @@ export function CalendarScreen(p: ScreenProps) {
   const selectedItems = byDay.get(selected) ?? [];
 
   const step = (dir: 1 | -1) =>
-    setSelected((d) => (view === "month" ? keepDay(d, addMonths(d, dir)) : addDays(d, view === "week" ? 7 * dir : dir)));
+    setSelected((d) => (view === "month" ? keepDay(d, addMonths(d, dir)) : addDays(d, view === "day" ? dir : 7 * dir)));
 
   // Dragging something to another day or time.
   const onDrop = useCallback(
@@ -139,7 +144,7 @@ export function CalendarScreen(p: ScreenProps) {
     const blocks = planStudyBlocks({ remaining, now, busy, window, bedtime });
     store.clearPlannedBlocks([...replacing]);
     store.addStudyBlocks(blocks);
-    if (view !== "day") setView("week");
+    if (view === "month") setView("rays");
     setSelected(today);
     return blocks.length;
   };
@@ -156,32 +161,69 @@ export function CalendarScreen(p: ScreenProps) {
         ? `Added ${blocks.length} prep ${blocks.length === 1 ? "session" : "sessions"} before your tests.`
         : "No tests or quizzes in the next two weeks need prep, or they're already planned.",
     );
-    if (blocks.length && view === "month") setView("week");
+    if (blocks.length && view === "month") setView("rays");
   };
 
   // Bedtime: study planned past it on a school night, in what's shown.
   const late = lateNights(byDay, bedtime).filter((l) => l.date >= today);
   const abDay = dayType(selected, settings.rotationAnchor, settings.offDays);
 
-  const title = titleFor(view, selected, days);
+  const rays = dayRays(view === "rays" ? days : [], byDay);
+  const title = view === "rays" ? weekHeadline(rays, today) : titleFor(view, selected, days, byDay);
+  const spell = spanLabel(view, selected, days);
+
+  // The picture sits behind the heading, so it needs to know how tall the heading is.
+  const [head, setHead] = useState<HTMLElement | null>(null);
+  const size = useSize(head);
+  const horizon = size.h === 0 ? 0 : size.h + (view === "rays" ? sunHeight(size.w) : 24);
+
+  // Swipe the sun sideways for the next or last week.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const openDay = (
+    <button type="button" onClick={() => setView("day")} className="press h-10 rounded-full px-3 text-[15px] font-semibold text-accent-ink hover:bg-card">
+      Open day
+    </button>
+  );
   const event = modal.kind === "event" && modal.id ? state.events?.find((e) => e.id === modal.id) ?? null : null;
   const block = modal.kind === "study" && modal.id ? state.studyBlocks?.find((b) => b.id === modal.id) ?? null : null;
 
   return (
-    <div className="pt-4 sm:pt-10">
-      <section className="relative">
-        <Blob className="-right-28 -top-6 size-[240px] [--blob-opacity:0.6] sm:-right-10 sm:-top-16 sm:size-[380px] sm:[--blob-opacity:0.8]" />
-        <div className="rise relative z-20 flex items-end justify-between gap-3">
-          <h1 className="display min-w-0 text-[44px] leading-[1.02] sm:text-[76px]"><Lean>
-            {title.main} {title.em && <span className="display-em text-accent-ink">{title.em}</span>}
-          </Lean></h1>
-          <div className="flex shrink-0 items-center gap-1.5 pb-1">
+    <div>
+      <div
+        onTouchStart={(e) => {
+          swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }}
+        onTouchEnd={(e) => {
+          const from_ = swipe.current;
+          swipe.current = null;
+          if (!from_ || view === "week") return;
+          const [dx, dy] = [e.changedTouches[0].clientX - from_.x, e.changedTouches[0].clientY - from_.y];
+          if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
+        }}
+      >
+        {view === "rays"
+          ? <WeekSun rays={rays} today={today} selected={selected} horizon={horizon} column={head} onSelect={setSelected} />
+          : <SkyBand horizon={horizon} column={head} />}
+      </div>
+      {/* The picture stays under the controls: only they take taps here. */}
+      <section ref={setHead} className="pointer-events-none relative z-20 [&_button]:pointer-events-auto">
+        <div className="rise relative z-20 flex h-11 items-center justify-between gap-2">
+          <div className="-ml-2.5 flex min-w-0 items-center">
+            <button type="button" aria-label={`Previous ${view === "rays" ? "week" : view}`} onClick={() => step(-1)} className="press flex size-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-card/60">
+              <ChevronLeft className="size-5" />
+            </button>
+            <span className="truncate text-[15px] font-semibold sm:text-[17px]" aria-live="polite">{spell}</span>
+            <button type="button" aria-label={`Next ${view === "rays" ? "week" : view}`} onClick={() => step(1)} className="press flex size-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-card/60">
+              <ChevronRight className="size-5" />
+            </button>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setModal({ kind: "plan" })}
-              className="press hidden h-10 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-sm font-medium text-ink hover:bg-line-soft sm:flex"
+              className="press hidden h-10 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold text-ink hover:bg-line-soft sm:flex"
             >
-              <Sparkles className="size-4 text-accent-ink" />
+              <Sparkles className="size-4" />
               Plan study time
             </button>
             <Menu
@@ -217,7 +259,7 @@ export function CalendarScreen(p: ScreenProps) {
                   aria-label="Calendar options"
                   aria-expanded={isOpen}
                   onClick={toggle}
-                  className="press flex size-10 items-center justify-center rounded-full border border-line bg-card text-ink-soft hover:bg-line-soft hover:text-ink"
+                  className="press flex size-10 items-center justify-center rounded-full bg-card text-ink hover:bg-line-soft"
                 >
                   <MoreHorizontal className="size-4" />
                 </button>
@@ -226,28 +268,16 @@ export function CalendarScreen(p: ScreenProps) {
           </div>
         </div>
 
-        <div className="rise relative mt-5 flex items-center justify-between gap-2" style={{ "--i": 1 } as CSSProperties}>
-          <div className="seg flex shrink-0 items-center rounded-full p-1">
-            <button type="button" aria-label={`Previous ${view}`} onClick={() => step(-1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
-              <ChevronLeft className="size-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelected(today)}
-              disabled={days.includes(today) && (view !== "month" || selected === today)}
-              className="press h-9 rounded-full px-1.5 text-sm font-medium text-ink min-[380px]:px-3 hover:bg-line-soft disabled:text-ink-faint disabled:hover:bg-transparent"
-            >
-              Today
-            </button>
-            <button type="button" aria-label={`Next ${view}`} onClick={() => step(1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
+        <h1 className="rise flex h-[136px] flex-col justify-center sm:h-[164px]">
+          <span className="block max-w-3xl"><FitTitle text={title.big} max={size.w >= 640 ? 124 : 100} maxHeight={size.w >= 640 ? 124 : 100} /></span>
+          <span className="mt-1.5 block truncate text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:text-[21px]">{title.rest}</span>
+        </h1>
 
+        <div className="rise relative flex items-center gap-2" style={{ "--i": 1 } as CSSProperties}>
           <div
             role="tablist"
             aria-label="Calendar view"
-            className="seg relative flex min-w-0 flex-1 rounded-full p-1 sm:max-w-[206px]"
+            className="seg relative flex min-w-0 flex-1 rounded-full p-1 sm:max-w-[320px]"
             style={{ "--i": VIEWS.findIndex((v) => v.id === view), "--n": VIEWS.length } as CSSProperties}
           >
             <span aria-hidden className="seg-pill" />
@@ -267,10 +297,15 @@ export function CalendarScreen(p: ScreenProps) {
               </button>
             ))}
           </div>
+          {!(days.includes(today) && (view !== "month" || selected.slice(0, 7) === today.slice(0, 7))) && (
+            <button type="button" onClick={() => setSelected(today)} className="pop-in press h-11 shrink-0 rounded-full bg-ink px-4 text-sm font-semibold text-paper">
+              Today
+            </button>
+          )}
         </div>
       </section>
 
-      <div className="rise relative mt-6" style={{ "--i": 2 } as CSSProperties}>
+      <div className="rise relative z-10" style={{ "--i": 2, marginTop: view === "rays" ? sunHeight(size.w) + 104 : 104 } as CSSProperties}>
         {(prepNote || late.length > 0 || abDay) && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {abDay && (
@@ -292,23 +327,17 @@ export function CalendarScreen(p: ScreenProps) {
             )}
           </div>
         )}
+        {view === "rays" && (
+          <div className="mx-auto max-w-2xl">
+            <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} header={openDay} />
+          </div>
+        )}
         {view === "month" && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
             <MonthView anchor={selected} selected={selected} today={today} byDay={byDay} drag={drag} onSelect={setSelected} onOpen={open} />
-            <div className="lg:sticky lg:top-4">
-              <Agenda
-                date={selected}
-                items={selectedItems}
-                today={today}
-                drag={drag}
-                onOpen={open}
-                onAdd={() => setModal({ kind: "event", id: null, date: selected })}
-                header={
-                  <button type="button" onClick={() => setView("day")} className="press h-9 rounded-full px-3 text-sm font-medium text-ink-soft hover:bg-line-soft hover:text-ink">
-                    Open day
-                  </button>
-                }
-              />
+            <div className="space-y-9">
+              <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} header={openDay} />
+              <MonthList key={selected.slice(0, 7)} anchor={selected} today={today} byDay={byDay} drag={drag} onOpen={open} onSelect={setSelected} />
             </div>
           </div>
         )}
@@ -328,7 +357,7 @@ export function CalendarScreen(p: ScreenProps) {
           />
         )}
         {view === "day" && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
             <div className="order-2 lg:order-1">
               <TimeGrid
                 days={days}
@@ -345,15 +374,17 @@ export function CalendarScreen(p: ScreenProps) {
             </div>
           </div>
         )}
-        <p className="mt-3 text-center text-xs text-ink-faint">
-          Drag anything to move it{typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? " (press and hold first)" : ""}. Tap an empty time to add an event.
+        <p className="mt-6 text-center text-[13px] text-ink-faint">
+          {view === "rays" ? "The longer the ray, the busier the day. A tulip means a test. " : ""}
+          Drag anything to move it{typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? " (press and hold first)" : ""}.
+          {view === "week" || view === "day" ? " Tap an empty time to add an event." : ""}
         </p>
         <button
           type="button"
           onClick={() => setModal({ kind: "plan" })}
-          className="press mx-auto mt-3 flex h-11 items-center gap-2 rounded-full border border-line bg-card px-5 text-sm font-medium text-ink hover:bg-line-soft sm:hidden"
+          className="press mx-auto mt-4 flex h-12 items-center gap-2 rounded-full bg-card px-6 text-[15px] font-semibold text-ink hover:bg-line-soft sm:hidden"
         >
-          <Sparkles className="size-4 text-accent-ink" />
+          <Sparkles className="size-4" />
           Plan my study time
         </button>
       </div>
@@ -383,15 +414,29 @@ function keepDay(from: string, firstOfMonth: string): string {
   return dateKey(new Date(d.getFullYear(), d.getMonth(), Math.min(day, last)));
 }
 
-function titleFor(view: View, selected: string, days: string[]): { main: string; em?: string } {
+/** The dates on screen, for the heading's arrows. */
+function spanLabel(view: View, selected: string, days: string[]): string {
   const d = parseKey(selected);
-  if (view === "month") return { main: d.toLocaleDateString(undefined, { month: "long" }), em: String(d.getFullYear()) };
-  if (view === "day") return { main: d.toLocaleDateString(undefined, { weekday: "long" }), em: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) };
-  const a = parseKey(days[0]);
-  const b = parseKey(days[6]);
-  const sameMonth = a.getMonth() === b.getMonth();
-  return {
-    main: a.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-    em: `to ${b.toLocaleDateString(undefined, sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" })}`,
-  };
+  if (view === "month") return String(d.getFullYear());
+  if (view === "day") return d.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  const [a, b] = [parseKey(days[0]), parseKey(days[6])];
+  return `${a.toLocaleDateString(undefined, { month: "short", day: "numeric" })} to ${b.toLocaleDateString(undefined, a.getMonth() === b.getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}`;
+}
+
+/** The big words for the month, week and day views, and what they hold. */
+function titleFor(view: View, selected: string, days: string[], byDay: Map<string, CalItem[]>): { big: string; rest: string } {
+  const d = parseKey(selected);
+  const items = days.filter((k) => view !== "month" || k.startsWith(selected.slice(0, 7))).flatMap((k) => byDay.get(k) ?? []);
+  const due = items.filter((i) => i.kind === "due" && !i.done);
+  const tests = due.filter((i) => isTestTitle(i.title)).length;
+  const study = items.reduce((n, i) => n + (i.kind === "study" ? i.end - i.start : 0), 0);
+  const parts = [
+    due.length ? `${due.length} due` : "Nothing due",
+    ...(tests ? [`${tests} ${tests === 1 ? "test" : "tests"}`] : []),
+    ...(study ? [`${formatMinutes(study)} of study`] : []),
+  ];
+  const big = view === "month" ? d.toLocaleDateString(undefined, { month: "long" })
+    : view === "day" ? d.toLocaleDateString(undefined, { weekday: "long" })
+    : "This week";
+  return { big: view === "week" && !days.includes(dateKey(new Date())) ? spanLabel("week", selected, days) : big, rest: parts.join(", ") };
 }
