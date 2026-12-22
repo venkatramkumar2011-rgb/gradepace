@@ -23,6 +23,7 @@ import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
 import { CanvasAutoSync } from "./CanvasAutoSync";
 import { AppPreferences } from "./AppPreferences";
+import { HomeWidgetSync } from "./HomeWidgetSync";
 import { OfflineBadge } from "./OfflineBadge";
 import { ScheduledFocusNudge } from "./ScheduledFocus";
 import { DemoBanner, QuickStartClass } from "./Onboarding";
@@ -178,6 +179,8 @@ export function Dashboard() {
 
         {hydrated && <MoveLocalCourses />}
         {hydrated && <AppPreferences />}
+        {/* Starts over when a display setting changes, like hiding grades. */}
+        {hydrated && <HomeWidgetSync key={gradingKey} courses={state.courses} requirements={derived.requirements} now={now} />}
         {hydrated && <OfflineBadge />}
         {hydrated && route.screen !== "focus" && settingsOf(state).focusNudge !== false && <ScheduledFocusNudge onFocus={() => navigate({ screen: "focus" })} />}
         <main key={`${route.screen === "course" ? "course" : route.screen}|${displayKey(settingsOf(state))}`} className="screen">

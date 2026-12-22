@@ -18,7 +18,7 @@ so the app can't be a static export. Instead the app opens the live site,
   is already wired up: `src/lib/haptics.ts` uses it inside the app and falls
   back to `navigator.vibrate` on the web.
 
-Two features are written for GradePace itself, not from a plugin package:
+These features are written for GradePace itself, not from a plugin package:
 
 - **Text reader** (grade scanning): `TextReader.swift` + `TextReaderPlugin.swift`
   on iPhone (Apple Vision), `TextReaderPlugin.java` on Android (ML Kit). The web
@@ -29,6 +29,21 @@ Two features are written for GradePace itself, not from a plugin package:
   rules are in `FocusRules.java` (tested by `FocusRulesTest`). The web side is
   `src/lib/appBlock.ts`. It blocks apps, not websites in a browser. Google Play
   will ask why it needs usage access and the special-use foreground service.
+
+- **App blocking** (iPhone): Apple's Screen Time. `ScreenTimePlugin.swift` asks for
+  permission, opens Apple's list of apps, and starts and stops blocking. Three small
+  extensions work with the app closed: `FocusMonitor` (wakes up when a session or break
+  starts or ends), `FocusShield` (what a blocked app shows) and `FocusShieldAction` (its
+  buttons). They share `ios/App/Shared`: `FocusRules.swift` is what to block and when,
+  with no Apple parts, tested by `npm run test:ios`; `FocusWall.swift` puts the shields
+  up and sets the timers. Apple never says which apps were picked, only how many, so
+  the TikTok and Instagram buttons don't show on iPhone.
+
+- **Home Screen widget**: what's due next and the grade that class needs. The site makes
+  a small list (`src/lib/homeWidget.ts`) and hands it over while the app is open
+  (`HomeWidgetPlugin` on both phones). iPhone: `ios/App/GradePaceWidget`, also on the
+  Lock Screen. Android: `NextUpWidget.java`. Signing out clears it, and "hide grades"
+  hides them there too.
 
 - **Bar colors** (Android): `AppBarsPlugin.java`, called by `src/components/PhoneBars.tsx`,
   matches the space behind the clock and home bar to GradePace's theme.
@@ -52,8 +67,12 @@ npm run app:ios       # opens Xcode: pick a simulator and press Run
 npm run app:android   # opens Android Studio: pick an emulator and press Run
 ```
 
-The simulator works with no developer account. To put it on your own phone,
-sign in to Xcode with a free Apple ID (the app lasts 7 days, then reinstall).
+The simulator works with no developer account. To put it on a real iPhone, sign in
+to Xcode (Settings, Accounts) and pick your team for all five targets under Signing &
+Capabilities. App blocking needs a paid Apple Developer account. With a free Apple ID,
+first delete the `com.apple.developer.family-controls` lines from the four
+`.entitlements` files that have them: everything except blocking then works, and the
+app lasts 7 days before it needs reinstalling.
 
 ## What needs a developer account
 
@@ -62,17 +81,18 @@ sign in to Xcode with a free Apple ID (the app lasts 7 days, then reinstall).
 | App Store | Apple Developer Program, $99/year | Repo owner or team |
 | Google Play | Google Play Console, $25 once | Repo owner or team |
 | Push notifications in the app | Apple: an APNs key from the developer account. Android: a Firebase project. Then add `@capacitor/push-notifications` and send to the device tokens next to the existing web push (`src/lib/push`). | After the accounts exist |
-| Home Screen widget | A WidgetKit extension in Xcode (iOS) and an App Widget (Android), reading the next due item from shared storage (an App Group on iOS). | After the accounts exist |
-| Blocking other apps during Focus | iOS: the Screen Time API (FamilyControls, ManagedSettings, DeviceActivity). Apple has to approve the **Family Controls** entitlement for the account first, and it only runs on a real device. Android: written with usage access and an overlay, no account needed to test it. | Apply once the Apple account exists |
+| Blocking other apps during Focus on iPhone | On your own phone: a paid Apple Developer account. For TestFlight and the App Store, Apple also has to approve **Family Controls (Distribution)** for the app and its three Screen Time extensions: `com.gradepace.app`, `.FocusMonitor`, `.FocusShield` and `.FocusShieldAction`. Ask early, it can take weeks. Android needs no account to test. | Account holder |
 
-Until then the web version keeps doing what it does now: Focus runs the timer,
-streak and study log, and reminders use web push where the browser allows it.
+In a browser, Focus runs the timer, streak and study log, and reminders use web push
+where the browser allows it.
 
 ## Before submitting
 
 - Change `appId` in `capacitor.config.ts` (`com.gradepace.app` now) to the
-  team's reverse domain, before the first store upload. It can't change after.
+  team's reverse domain, before the first store upload. It can't change after. On
+  iPhone, change the four extensions' bundle ids and the App Group to match
+  (`FocusWall.swift`, `WidgetSnapshot.swift` and the `.entitlements` files).
 - App icons and splash screens: `npx @capacitor/assets generate` from a
   1024×1024 icon.
 - Apple asks why an app isn't just a website. The study rooms, haptics, offline
-  use and (later) widgets and Focus blocking are the answer.
+  use, the widget and Focus blocking are the answer.

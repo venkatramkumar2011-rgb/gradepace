@@ -11,6 +11,7 @@
     "local": "next build && next start",
     "lint": "eslint",
     "test": "node --test src/lib/*.test.ts src/lib/push/*.test.ts src/lib/server/*.test.ts",
+    "test:ios": "swiftc -swift-version 5 -parse-as-library ios/App/Shared/FocusRules.swift ios/App/Shared/WidgetSnapshot.swift ios/App/Tests/FocusRulesTests.swift -o \"${TMPDIR:-/tmp}/gradepace-focus-tests\" && \"${TMPDIR:-/tmp}/gradepace-focus-tests\"",
     "setup-notifications": "node scripts/setup-notifications.mjs",
     "setup-secrets": "node scripts/setup-notifications.mjs",
     "app:sync": "cap sync",

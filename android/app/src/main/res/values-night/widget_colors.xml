@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tokens from src/app/globals.css, dark. -->
+<resources>
+    <color name="widget_card">#123247</color>
+    <color name="widget_ink">#F5EEDD</color>
+    <color name="widget_soft">#B7CFDD</color>
+    <color name="widget_line">#24506A</color>
+    <color name="widget_ok">#6FD3A0</color>
+    <color name="widget_warn">#ECD06E</color>
+    <color name="widget_bad">#FF8F84</color>
+</resources>

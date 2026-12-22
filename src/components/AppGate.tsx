@@ -10,6 +10,7 @@ import { Landing } from "./AuthScreens";
 import { Welcome } from "./Welcome";
 import { Logo } from "./LogoMark";
 import { Dashboard } from "./Dashboard";
+import { HomeWidgetClear } from "./HomeWidgetSync";
 
 /** Picks what to show: the welcome/sign-in page, or the app with the right place to save courses. */
 export function AppGate() {
@@ -26,7 +27,7 @@ export function AppGate() {
       </div>
     );
   }
-  if (mode === "guest" && !guest) return <Landing />;
+  if (mode === "guest" && !guest) return <><HomeWidgetClear /><Landing /></>;
   // Tapping the logo in the app comes back here; Get started returns to the app.
   if (welcome === "opened") return <Welcome onStart={closeWelcome} />;
   // On this device only (no accounts), the welcome page also shows on the first visit.

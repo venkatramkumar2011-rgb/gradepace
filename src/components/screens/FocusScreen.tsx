@@ -16,7 +16,8 @@ import { newId, useStore } from "@/lib/store";
 import { AnimatedDuration, AnimatedNumber, Countdown, cx } from "../ui";
 import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
-import { AppBlocking, useAppBlocking } from "../AppBlocking";
+import { screenTime } from "@/lib/appBlock";
+import { AppBlocking, IphoneBlocking, useAppBlocking, useBlockSchedules } from "../AppBlocking";
 import { StudyRoom } from "../StudyRoom";
 import { DueFocusBanner, FOCUS_KEY, ScheduleEditor, scheduledSession, useMinuteClock } from "../ScheduledFocus";
 
@@ -62,7 +63,9 @@ export function FocusScreen(p: ScreenProps) {
     finishRef.current = finish;
   });
 
+  const [iphone] = useState(screenTime);
   useAppBlocking(active);
+  useBlockSchedules(state);
 
   // Tick once a second while a session runs; finish it when time is up.
   useEffect(() => {
@@ -270,8 +273,10 @@ export function FocusScreen(p: ScreenProps) {
         <section className="rise glass-panel p-5 sm:p-6 lg:col-span-2" style={{ "--i": 3 } as CSSProperties}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-sm font-medium text-ink-soft">Block during focus</h2>
-            <span className="text-sm text-ink-faint"><AnimatedNumber value={state.blocked.length} decimals={0} /> selected</span>
+            {!iphone && <span className="text-sm text-ink-faint"><AnimatedNumber value={state.blocked.length} decimals={0} /> selected</span>}
           </div>
+          {iphone ? <IphoneBlocking blocker={iphone} state={state} /> : (
+          <>
           <div className="mt-3 flex flex-wrap gap-2">
             {DISTRACTIONS.map((a) => {
               const on = state.blocked.includes(a.id);
@@ -288,6 +293,8 @@ export function FocusScreen(p: ScreenProps) {
             })}
           </div>
           <AppBlocking blocked={state.blocked} onToggle={toggleApp} />
+          </>
+          )}
         </section>
 
         <ScheduleEditor state={state} save={save} now={clockNow} />
@@ -314,6 +321,7 @@ export function FocusScreen(p: ScreenProps) {
             now={now}
             done={!active}
             courseName={p.courses.find((c) => c.id === (active ?? finished)!.courseId)?.name}
+            showBlocked={!iphone}
             onEnd={() => finish(false)}
             onClose={() => setFinished(null)}
           />,
@@ -335,11 +343,13 @@ function StrictMeter({ level, on }: { level: number; on: boolean }) {
   );
 }
 
-function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
+function FocusOverlay({ session, now, done, courseName, showBlocked, onEnd, onClose }: {
   session: FocusSession;
   now: number;
   done: boolean;
   courseName?: string;
+  /** iPhone never says which apps were picked, so there's no list to show. */
+  showBlocked: boolean;
   onEnd: () => void;
   onClose: () => void;
 }) {
@@ -416,7 +426,7 @@ function FocusOverlay({ session, now, done, courseName, onEnd, onClose }: {
           </div>
         </div>
 
-        {!done && session.blocked.length > 0 && (
+        {!done && showBlocked && session.blocked.length > 0 && (
           <div className="mt-8 flex flex-wrap justify-center gap-1.5">
             {session.blocked.map((id) => (
               <span key={id} className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs text-white/75 ring-1 ring-white/15 backdrop-blur">

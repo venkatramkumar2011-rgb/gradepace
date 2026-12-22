@@ -4,4 +4,6 @@
     <string name="title_activity_main">GradePace</string>
     <string name="package_name">com.gradepace.app</string>
     <string name="custom_url_scheme">com.gradepace.app</string>
+    <string name="widget_name">Next up</string>
+    <string name="widget_description">What\'s due next, and the grade you need in that class.</string>
 </resources>

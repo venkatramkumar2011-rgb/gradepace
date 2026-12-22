@@ -10,11 +10,12 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - [x] Android: Google ML Kit Text Recognition v2 (`TextReaderPlugin.java`). Tested in the app on a virtual Pixel 8: every score and weight right on 7 made-up gradebooks, blurry and tilted ones included. Real MiStar pictures still to try.
   - Keep everything after the read the same: map each kit's word boxes to `OcrWord` (`src/lib/ocrLayout.ts`) and the table rebuilding, fixes, parser and review screen all carry over. Keep Tesseract.js for the website.
 - [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
-- [ ] A Home Screen widget: what's due next and the grade you need. **Blocked:** needs the developer accounts (App Group + WidgetKit extension).
-- [ ] **Focus mode that really blocks apps** (like Opal). The Focus tab already has the timer, three strictness levels, the app list, streaks and study logging; the phone app adds the blocking: **Blocked:** Apple must approve the Family Controls entitlement for the developer account first.
-  - [ ] iPhone: Screen Time API (FamilyControls to pick apps, ManagedSettings to shield them, DeviceActivity to start and stop on schedule). Needs Apple's Family Controls entitlement, requested from Apple before App Store release.
+- [x] A Home Screen widget: what's due next and the grade you need. iPhone: small, wide and Lock Screen (`ios/App/GradePaceWidget`). Android: resizable (`NextUpWidget.java`). Both tested on virtual phones, light and dark; the days roll over at midnight with the app closed.
+- [ ] **Focus mode that really blocks apps** (like Opal). Built on both phones; what's left is trying it on a real iPhone and getting Apple's approval for the App Store.
+  - [ ] iPhone: built with Apple's Screen Time (`ios/App/Shared/FocusWall.swift` and three extensions; see `docs/NATIVE_APP.md`). Pauses, breaks, Locked, and focus times that start with the app closed. The rules are tested (`npm run test:ios`) and Apple's permission question shows on the virtual iPhone. **Still to do:** see it block an app (needs someone to enter the phone's passcode at the permission step), and request the Family Controls entitlement for TestFlight and the App Store.
+  - [ ] Android: start a scheduled focus time with the app closed (iPhone does this; Android needs the app open).
   - [x] Android: Usage Access plus an overlay that covers a blocked app with a "you're focusing" screen (`FocusBlockService.java` and friends). Tested on a virtual Pixel 8: Gentle, Firm, Locked, breaks, the timer ending and a restart. Real phones still to try: some brands stop background services.
-  - [ ] Map the ids in `src/lib/focus.ts` (`DISTRACTIONS`) to app ids, and let people pick any installed app. Android is done (`src/lib/appBlock.ts`, `AppBlocking.tsx`); iPhone waits on Family Controls.
+  - [x] Let people pick any installed app. Android lists the phone's apps; iPhone uses Apple's own list, which keeps the picks private.
   - [x] Scheduled focus: repeat on school nights (for example 7 to 9 pm, Sunday to Thursday) and start on its own. Done on the web (offer or auto-start while the app is open, in `ScheduledFocus.tsx`); the phone app will use the same `schedules` to block apps on time.
   - [ ] Strictness on the phone: Gentle shows a reminder screen, Firm adds the 3-second hold, Locked can't be undone until the timer ends (emergency unlock breaks the streak).
   - ~~Focus stats~~ (dropped: not needed).
@@ -63,7 +64,7 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 
 ### Focus and habits
 - [x] Focus sessions with strictness levels, app list, streaks and study logging.
-- [ ] Real app blocking in the phone app (see Native app).
+- [ ] Real app blocking in the phone app: built, waiting on a real iPhone and Apple's approval (see Native app).
 - [x] Pomodoro mode (25 / 5 rounds) inside Focus; breaks don't count as study time.
 - [x] Study with friends: a shared focus room where everyone's timer shows, no chat.
 - [x] Gentle weekly recap on the Week tab: hours studied vs last week, work done, grades in, focus streak, one win.

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_card" android:clipToOutline="true" android:padding="16dp" android:baselineAligned="false" android:orientation="horizontal">
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/next_dot" android:layout_width="8dp" android:layout_height="8dp" android:layout_marginEnd="6dp" android:contentDescription="@null" android:src="@drawable/widget_dot" android:tint="@color/widget_soft" />
+        <TextView android:id="@+id/next_day" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="Tomorrow" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+    </LinearLayout>
+    <TextView android:id="@+id/next_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_ink" android:textSize="16sp" android:maxLines="2" android:ellipsize="end" android:text="Unit 4 test" android:layout_marginTop="4dp" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+    <TextView android:id="@+id/next_course" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="Algebra II"  tools:ignore="HardcodedText" />
+    <TextView android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" android:visibility="invisible" />
+    <TextView android:id="@+id/next_need" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="bottom" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16sp" android:autoSizeMaxTextSize="30sp" android:textColor="@color/widget_ok" android:textSize="30sp" android:maxLines="1" android:ellipsize="end" android:text="91.3%" android:fontFamily="serif" android:textStyle="bold" android:includeFontPadding="false" tools:ignore="HardcodedText" />
+    <TextView android:id="@+id/next_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:text="needed on what&apos;s left" android:layout_marginTop="2dp" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+</LinearLayout>
+<TextView android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginHorizontal="14dp" android:background="@color/widget_line" />
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/after" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="After that" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+        <LinearLayout android:id="@+id/row_1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/row_1_bar" android:layout_width="3dp" android:layout_height="30dp" android:layout_marginEnd="8dp" android:contentDescription="@null" android:src="@drawable/widget_bar" android:tint="@color/widget_soft" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/row_1_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_ink" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:text="Essay draft" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+                <TextView android:id="@+id/row_1_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:text="Thu  English 10"  tools:ignore="HardcodedText" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row_2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/row_2_bar" android:layout_width="3dp" android:layout_height="30dp" android:layout_marginEnd="8dp" android:contentDescription="@null" android:src="@drawable/widget_bar" android:tint="@color/widget_soft" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/row_2_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_ink" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:text="Lab report" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+                <TextView android:id="@+id/row_2_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:text="Sat  Chemistry"  tools:ignore="HardcodedText" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row_3" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:gravity="center_vertical" android:orientation="horizontal">
+            <ImageView android:id="@+id/row_3_bar" android:layout_width="3dp" android:layout_height="30dp" android:layout_marginEnd="8dp" android:contentDescription="@null" android:src="@drawable/widget_bar" android:tint="@color/widget_soft" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/row_3_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_ink" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:text="Map quiz" android:fontFamily="sans-serif-medium" tools:ignore="HardcodedText" />
+                <TextView android:id="@+id/row_3_line" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:text="Sun  World History"  tools:ignore="HardcodedText" />
+            </LinearLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/nothing_else" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_soft" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:text="Nothing else coming up." android:layout_marginTop="7dp" android:visibility="gone" tools:ignore="HardcodedText" />
+</LinearLayout>
+</LinearLayout>

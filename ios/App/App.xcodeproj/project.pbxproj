@@ -18,7 +18,82 @@
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		6D5FA2BA6FD3BF9B10A48661 /* ScreenTimePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FD520116C60099332A213 /* ScreenTimePlugin.swift */; };
+		6D5FC232C56052BD35BD9EC1 /* HomeWidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FB339DA4FF6098128AF27 /* HomeWidgetPlugin.swift */; };
+		6D5F435B7F8CFB552A77C108 /* FocusRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F668FA21F6EAB44F76A08 /* FocusRules.swift */; };
+		6D5F15C1CBE982279F8AA4D4 /* FocusWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FA33B460F8DF2D2DD5C8E /* FocusWall.swift */; };
+		6D5F378C28EDF58A4ADB25DB /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F227ACF66DED6DA9111C9 /* WidgetSnapshot.swift */; };
+		6D5F878CECBC7D212051D9BD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */; };
+		6D5F51FC2D91486CAE8AF100 /* FocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F7C7D0B51087C671A7EC7 /* FocusMonitor.swift */; };
+		6D5F4ED8AC5D5D6D497AD210 /* FocusRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F668FA21F6EAB44F76A08 /* FocusRules.swift */; };
+		6D5F3499BE7754531DD295EE /* FocusWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FA33B460F8DF2D2DD5C8E /* FocusWall.swift */; };
+		6D5F148683AB11D137FB6651 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */; };
+		6D5F0E2C9A3AAAFEA9E7FC1A /* FocusMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6D5FF31353B73C7F8CB77A04 /* FocusMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6D5FCA0C61D5B3AE34E8219D /* FocusShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FEF9EF651380FDC20E0CA /* FocusShield.swift */; };
+		6D5FB902A99CC52BB4243A6B /* FocusRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F668FA21F6EAB44F76A08 /* FocusRules.swift */; };
+		6D5F3EDE36EE4B88BECE41C0 /* FocusWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FA33B460F8DF2D2DD5C8E /* FocusWall.swift */; };
+		6D5FA882C68E9FB897EB6466 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
+		6D5F4F68E5C9D9857DB69D2B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */; };
+		6D5F597A415BB9DC70A7EDED /* FocusShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6D5FFF7D91F6E59D7C41A7EC /* FocusShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6D5FC25A57DED2506DF09EFD /* FocusShieldAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FF63E2DDF2C6FE63EF94C /* FocusShieldAction.swift */; };
+		6D5F974541394213F6F7FF98 /* FocusRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F668FA21F6EAB44F76A08 /* FocusRules.swift */; };
+		6D5F0AD49B3869C950B508D0 /* FocusWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5FA33B460F8DF2D2DD5C8E /* FocusWall.swift */; };
+		6D5F2AC2C99D7F95EA4DC460 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */; };
+		6D5FAC52682DD5AC26658F73 /* FocusShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6D5F38E37C668653887695D3 /* FocusShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6D5F905D98A50313F0B897E4 /* GradePaceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F292CB032AB51CDD9062E /* GradePaceWidget.swift */; };
+		6D5F5784E31F20A3B3A6D96E /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5F227ACF66DED6DA9111C9 /* WidgetSnapshot.swift */; };
+		6D5F1318AB576EC62EA292D2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
+		6D5F8A9F0A5687E663A036E5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */; };
+		6D5F981C9B05C4D79ED51283 /* GradePaceWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6D5FD0343C6A2157DE3C11E4 /* GradePaceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6D5F494DA894D3D5FA438AFD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5F1DB9E51AD6FEF5B0CE9F;
+			remoteInfo = FocusMonitor;
+		};
+		6D5F714918A63E3EA5A4C2E0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5F005F922435578505A6CA;
+			remoteInfo = FocusShield;
+		};
+		6D5F1A3287982E72F0EE0F3D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5F683BFA932F9ECBAB4EC7;
+			remoteInfo = FocusShieldAction;
+		};
+		6D5F50ACC9AF49B70955D1A1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5F08FA46930784C2B47025;
+			remoteInfo = GradePaceWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		6D5F12CBA3EE81CF4A793796 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				6D5F0E2C9A3AAAFEA9E7FC1A /* FocusMonitor.appex in Embed Foundation Extensions */,
+				6D5F597A415BB9DC70A7EDED /* FocusShield.appex in Embed Foundation Extensions */,
+				6D5FAC52682DD5AC26658F73 /* FocusShieldAction.appex in Embed Foundation Extensions */,
+				6D5F981C9B05C4D79ED51283 /* GradePaceWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -33,6 +108,29 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		6D5F292CB032AB51CDD9062E /* GradePaceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradePaceWidget.swift; sourceTree = "<group>"; };
+		6D5FA36CBBF8A0A1A390A450 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6D5F169F9A94FF884B4661C7 /* GradePaceWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GradePaceWidget.entitlements; sourceTree = "<group>"; };
+		6D5FF63E2DDF2C6FE63EF94C /* FocusShieldAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShieldAction.swift; sourceTree = "<group>"; };
+		6D5F3D9A62817886AC0915C5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6D5FFCAA1FE685625113DC72 /* FocusShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FocusShieldAction.entitlements; sourceTree = "<group>"; };
+		6D5FEF9EF651380FDC20E0CA /* FocusShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusShield.swift; sourceTree = "<group>"; };
+		6D5F494756902D2FE43DCD7A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6D5FCC6A18F511C6D571157A /* FocusShield.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FocusShield.entitlements; sourceTree = "<group>"; };
+		6D5F7C7D0B51087C671A7EC7 /* FocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMonitor.swift; sourceTree = "<group>"; };
+		6D5F31C97B6B384A28F351D2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		6D5F485C6EB635CA88E28E21 /* FocusMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FocusMonitor.entitlements; sourceTree = "<group>"; };
+		6D5F668FA21F6EAB44F76A08 /* FocusRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusRules.swift; sourceTree = "<group>"; };
+		6D5FA33B460F8DF2D2DD5C8E /* FocusWall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusWall.swift; sourceTree = "<group>"; };
+		6D5F227ACF66DED6DA9111C9 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
+		6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		6D5FD520116C60099332A213 /* ScreenTimePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimePlugin.swift; sourceTree = "<group>"; };
+		6D5FB339DA4FF6098128AF27 /* HomeWidgetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgetPlugin.swift; sourceTree = "<group>"; };
+		6D5F3A733BB54890F07EAAFE /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		6D5FF31353B73C7F8CB77A04 /* FocusMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FocusMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D5FFF7D91F6E59D7C41A7EC /* FocusShield.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FocusShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D5F38E37C668653887695D3 /* FocusShieldAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FocusShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D5FD0343C6A2157DE3C11E4 /* GradePaceWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GradePaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +142,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6D5F40F3B03EA044DA8DC5A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5FFA5AAA74FB3CE5B4FFCA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5FB84DB410E3BE079A5699 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5F9AE48CBB574D77BF2230 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -51,6 +177,11 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				6D5F12FC3B93687EEF68E3D8 /* Shared */,
+				6D5FB239A859CE0D49B4A69E /* FocusMonitor */,
+				6D5FD78916129D528993F58C /* FocusShield */,
+				6D5F28C7250392E9F5A668CC /* FocusShieldAction */,
+				6D5FA3FEE7AB0D567BC66A80 /* GradePaceWidget */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,6 +190,10 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				6D5FF31353B73C7F8CB77A04 /* FocusMonitor.appex */,
+				6D5FFF7D91F6E59D7C41A7EC /* FocusShield.appex */,
+				6D5F38E37C668653887695D3 /* FocusShieldAction.appex */,
+				6D5FD0343C6A2157DE3C11E4 /* GradePaceWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -71,6 +206,9 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				6D5EA0102F10000000A1C7ED /* TextReader.swift */,
 				6D5EA0202F10000000A1C7ED /* TextReaderPlugin.swift */,
+				6D5FD520116C60099332A213 /* ScreenTimePlugin.swift */,
+				6D5FB339DA4FF6098128AF27 /* HomeWidgetPlugin.swift */,
+				6D5F3A733BB54890F07EAAFE /* App.entitlements */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -79,6 +217,57 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		6D5FA3FEE7AB0D567BC66A80 /* GradePaceWidget */ = {
+			isa = PBXGroup;
+			children = (
+				6D5F292CB032AB51CDD9062E /* GradePaceWidget.swift */,
+				6D5FA36CBBF8A0A1A390A450 /* Info.plist */,
+				6D5F169F9A94FF884B4661C7 /* GradePaceWidget.entitlements */,
+			);
+			path = GradePaceWidget;
+			sourceTree = "<group>";
+		};
+		6D5F28C7250392E9F5A668CC /* FocusShieldAction */ = {
+			isa = PBXGroup;
+			children = (
+				6D5FF63E2DDF2C6FE63EF94C /* FocusShieldAction.swift */,
+				6D5F3D9A62817886AC0915C5 /* Info.plist */,
+				6D5FFCAA1FE685625113DC72 /* FocusShieldAction.entitlements */,
+			);
+			path = FocusShieldAction;
+			sourceTree = "<group>";
+		};
+		6D5FD78916129D528993F58C /* FocusShield */ = {
+			isa = PBXGroup;
+			children = (
+				6D5FEF9EF651380FDC20E0CA /* FocusShield.swift */,
+				6D5F494756902D2FE43DCD7A /* Info.plist */,
+				6D5FCC6A18F511C6D571157A /* FocusShield.entitlements */,
+			);
+			path = FocusShield;
+			sourceTree = "<group>";
+		};
+		6D5FB239A859CE0D49B4A69E /* FocusMonitor */ = {
+			isa = PBXGroup;
+			children = (
+				6D5F7C7D0B51087C671A7EC7 /* FocusMonitor.swift */,
+				6D5F31C97B6B384A28F351D2 /* Info.plist */,
+				6D5F485C6EB635CA88E28E21 /* FocusMonitor.entitlements */,
+			);
+			path = FocusMonitor;
+			sourceTree = "<group>";
+		};
+		6D5F12FC3B93687EEF68E3D8 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				6D5F668FA21F6EAB44F76A08 /* FocusRules.swift */,
+				6D5FA33B460F8DF2D2DD5C8E /* FocusWall.swift */,
+				6D5F227ACF66DED6DA9111C9 /* WidgetSnapshot.swift */,
+				6D5FDB998B6A9A3C9F8851FE /* PrivacyInfo.xcprivacy */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -91,10 +280,15 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				6D5F12CBA3EE81CF4A793796 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				6D5F2DE5BE3283F68D0CE821 /* PBXTargetDependency */,
+				6D5F4FE6F8A745D229FD494C /* PBXTargetDependency */,
+				6D5FA39B2B2B6BF48CA42560 /* PBXTargetDependency */,
+				6D5F9D12C505F1DC6D507901 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -103,6 +297,74 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		6D5F1DB9E51AD6FEF5B0CE9F /* FocusMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6D5F6E2E2435A84EB158E450 /* Build configuration list for PBXNativeTarget "FocusMonitor" */;
+			buildPhases = (
+				6D5FC372CFD8D33C399842C8 /* Sources */,
+				6D5F40F3B03EA044DA8DC5A8 /* Frameworks */,
+				6D5FC8A8FFBDE489E5CB3F0D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusMonitor;
+			productName = FocusMonitor;
+			productReference = 6D5FF31353B73C7F8CB77A04 /* FocusMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		6D5F005F922435578505A6CA /* FocusShield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6D5FCA1601078C9383A770BC /* Build configuration list for PBXNativeTarget "FocusShield" */;
+			buildPhases = (
+				6D5FD9EB3A4B484F823DBDBF /* Sources */,
+				6D5FFA5AAA74FB3CE5B4FFCA /* Frameworks */,
+				6D5FE2F4B977CD475723AA46 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusShield;
+			productName = FocusShield;
+			productReference = 6D5FFF7D91F6E59D7C41A7EC /* FocusShield.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		6D5F683BFA932F9ECBAB4EC7 /* FocusShieldAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6D5F7AB49B00E02B2C348EAD /* Build configuration list for PBXNativeTarget "FocusShieldAction" */;
+			buildPhases = (
+				6D5F14D4D27FA653F2CA7147 /* Sources */,
+				6D5FB84DB410E3BE079A5699 /* Frameworks */,
+				6D5F46CF85B6571241336580 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FocusShieldAction;
+			productName = FocusShieldAction;
+			productReference = 6D5F38E37C668653887695D3 /* FocusShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		6D5F08FA46930784C2B47025 /* GradePaceWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6D5F09BD1BF2C566B79FCBF2 /* Build configuration list for PBXNativeTarget "GradePaceWidget" */;
+			buildPhases = (
+				6D5F6B3F33A40BDEF30450E2 /* Sources */,
+				6D5F9AE48CBB574D77BF2230 /* Frameworks */,
+				6D5F6D052A04213C2981FB4E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GradePaceWidget;
+			productName = GradePaceWidget;
+			productReference = 6D5FD0343C6A2157DE3C11E4 /* GradePaceWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -113,6 +375,22 @@
 				LastSwiftUpdateCheck = 0920;
 				LastUpgradeCheck = 0920;
 				TargetAttributes = {
+					6D5F1DB9E51AD6FEF5B0CE9F = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
+					6D5F005F922435578505A6CA = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
+					6D5F683BFA932F9ECBAB4EC7 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
+					6D5F08FA46930784C2B47025 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
@@ -137,6 +415,10 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				6D5F1DB9E51AD6FEF5B0CE9F /* FocusMonitor */,
+				6D5F005F922435578505A6CA /* FocusShield */,
+				6D5F683BFA932F9ECBAB4EC7 /* FocusShieldAction */,
+				6D5F08FA46930784C2B47025 /* GradePaceWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -148,8 +430,43 @@
 			files = (
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				6D5F878CECBC7D212051D9BD /* PrivacyInfo.xcprivacy in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5FC8A8FFBDE489E5CB3F0D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5F148683AB11D137FB6651 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5FE2F4B977CD475723AA46 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5FA882C68E9FB897EB6466 /* Assets.xcassets in Resources */,
+				6D5F4F68E5C9D9857DB69D2B /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5F46CF85B6571241336580 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5F2AC2C99D7F95EA4DC460 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5F6D052A04213C2981FB4E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5F1318AB576EC62EA292D2 /* Assets.xcassets in Resources */,
+				6D5F8A9F0A5687E663A036E5 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -163,13 +480,80 @@
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				6D5EB0102F10000000A1C7ED /* TextReader.swift in Sources */,
 				6D5EB0202F10000000A1C7ED /* TextReaderPlugin.swift in Sources */,
+				6D5FA2BA6FD3BF9B10A48661 /* ScreenTimePlugin.swift in Sources */,
+				6D5FC232C56052BD35BD9EC1 /* HomeWidgetPlugin.swift in Sources */,
+				6D5F435B7F8CFB552A77C108 /* FocusRules.swift in Sources */,
+				6D5F15C1CBE982279F8AA4D4 /* FocusWall.swift in Sources */,
+				6D5F378C28EDF58A4ADB25DB /* WidgetSnapshot.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6D5FC372CFD8D33C399842C8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5F51FC2D91486CAE8AF100 /* FocusMonitor.swift in Sources */,
+				6D5F4ED8AC5D5D6D497AD210 /* FocusRules.swift in Sources */,
+				6D5F3499BE7754531DD295EE /* FocusWall.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5FD9EB3A4B484F823DBDBF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5FCA0C61D5B3AE34E8219D /* FocusShield.swift in Sources */,
+				6D5FB902A99CC52BB4243A6B /* FocusRules.swift in Sources */,
+				6D5F3EDE36EE4B88BECE41C0 /* FocusWall.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5F14D4D27FA653F2CA7147 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5FC25A57DED2506DF09EFD /* FocusShieldAction.swift in Sources */,
+				6D5F974541394213F6F7FF98 /* FocusRules.swift in Sources */,
+				6D5F0AD49B3869C950B508D0 /* FocusWall.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D5F6B3F33A40BDEF30450E2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D5F905D98A50313F0B897E4 /* GradePaceWidget.swift in Sources */,
+				6D5F5784E31F20A3B3A6D96E /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6D5F2DE5BE3283F68D0CE821 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6D5F1DB9E51AD6FEF5B0CE9F /* FocusMonitor */;
+			targetProxy = 6D5F494DA894D3D5FA438AFD /* PBXContainerItemProxy */;
+		};
+		6D5F4FE6F8A745D229FD494C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6D5F005F922435578505A6CA /* FocusShield */;
+			targetProxy = 6D5F714918A63E3EA5A4C2E0 /* PBXContainerItemProxy */;
+		};
+		6D5FA39B2B2B6BF48CA42560 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6D5F683BFA932F9ECBAB4EC7 /* FocusShieldAction */;
+			targetProxy = 6D5F1A3287982E72F0EE0F3D /* PBXContainerItemProxy */;
+		};
+		6D5F9D12C505F1DC6D507901 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6D5F08FA46930784C2B47025 /* GradePaceWidget */;
+			targetProxy = 6D5F50ACC9AF49B70955D1A1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		504EC3141FED79650016851F /* Debug */ = {
@@ -284,6 +668,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -306,6 +691,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -318,6 +704,206 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6D5FEA9474FC52031A282233 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusMonitor/FocusMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusMonitor/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.FocusMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6D5FAD11B5BEEE384EA3D678 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusMonitor/FocusMonitor.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusMonitor/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.FocusMonitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6D5F59EC5D0E07BB0E93E246 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShield/FocusShield.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusShield/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.FocusShield;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6D5F03795C23CF671042417D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShield/FocusShield.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusShield/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.FocusShield;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6D5F85F8138BE3DB5D4A1F06 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldAction/FocusShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusShieldAction/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.FocusShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6D5F72427814A3001FF088EC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = FocusShieldAction/FocusShieldAction.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = FocusShieldAction/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.FocusShieldAction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6D5F7C7C431742DECAB4E3E3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = GradePaceWidget/GradePaceWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = GradePaceWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.GradePaceWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6D5FD5B273BB9A9087BFD6E2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = GradePaceWidget/GradePaceWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = GradePaceWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = GradePace;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gradepace.app.GradePaceWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -340,6 +926,42 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6D5F6E2E2435A84EB158E450 /* Build configuration list for PBXNativeTarget "FocusMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D5FEA9474FC52031A282233 /* Debug */,
+				6D5FAD11B5BEEE384EA3D678 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6D5FCA1601078C9383A770BC /* Build configuration list for PBXNativeTarget "FocusShield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D5F59EC5D0E07BB0E93E246 /* Debug */,
+				6D5F03795C23CF671042417D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6D5F7AB49B00E02B2C348EAD /* Build configuration list for PBXNativeTarget "FocusShieldAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D5F85F8138BE3DB5D4A1F06 /* Debug */,
+				6D5F72427814A3001FF088EC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		6D5F09BD1BF2C566B79FCBF2 /* Build configuration list for PBXNativeTarget "GradePaceWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D5F7C7C431742DECAB4E3E3 /* Debug */,
+				6D5FD5B273BB9A9087BFD6E2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

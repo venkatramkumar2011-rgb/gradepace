@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blockPlan, otherApps } from "./appBlock.ts";
+import { blockPlan, otherApps, pickedText, selfStarting } from "./appBlock.ts";
 import type { FocusSession } from "./focus.ts";
 
 const session = (over: Partial<FocusSession> = {}): FocusSession => ({
@@ -25,4 +25,20 @@ test("Pomodoro breaks open the apps, with none after the last round", () => {
 test("the phone's list leaves out apps that already have a button", () => {
   const apps = [{ id: "com.z", label: "Zed" }, { id: "com.discord", label: "Discord" }, { id: "com.a", label: "Alpha" }];
   assert.deepEqual(otherApps(apps).map((a) => a.label), ["Alpha", "Zed"]);
+});
+
+test("only focus times that start on their own go to the iPhone, as minutes", () => {
+  const base = { id: "a", days: [0, 1], start: "19:00", end: "21:30", on: true, auto: true };
+  assert.deepEqual(selfStarting([
+    base, { ...base, id: "off", on: false }, { ...base, id: "asks", auto: false },
+    { ...base, id: "backwards", start: "22:00" }, { ...base, id: "never", days: [] },
+  ]), [{ id: "a", days: [0, 1], start: 1140, end: 1290 }]);
+});
+
+test("what was picked on iPhone, in words", () => {
+  const picked = (apps: number, categories: number, sites: number) => pickedText({ allowed: true, apps, categories, sites });
+  assert.equal(picked(0, 0, 0), "Nothing picked yet");
+  assert.equal(picked(1, 0, 0), "1 app");
+  assert.equal(picked(12, 1, 0), "12 apps and 1 category");
+  assert.equal(picked(2, 2, 1), "2 apps, 2 categories and 1 website");
 });

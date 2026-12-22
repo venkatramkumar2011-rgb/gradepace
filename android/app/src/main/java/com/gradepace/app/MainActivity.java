@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TextReaderPlugin.class);
         registerPlugin(FocusBlockPlugin.class);
         registerPlugin(AppBarsPlugin.class);
+        registerPlugin(HomeWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

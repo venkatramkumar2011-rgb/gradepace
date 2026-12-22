@@ -1,9 +1,10 @@
 /**
- * Real app blocking during a focus session, in the Android app
- * (android/.../FocusBlockPlugin.java). The iPhone version waits on Apple's Family
- * Controls approval; everywhere else Focus only runs the timer.
+ * Real app blocking during a focus session, in the phone apps:
+ * Android covers blocked apps itself (android/.../FocusBlockPlugin.java), and iPhone
+ * uses Apple's Screen Time (ios/App/App/ScreenTimePlugin.swift). On the web, Focus
+ * only runs the timer.
  */
-import type { DISTRACTIONS, FocusSession } from "./focus";
+import type { DISTRACTIONS, FocusSchedule, FocusSession } from "./focus";
 import { nativePlugin } from "./native.ts";
 
 export interface PhoneApp {
@@ -31,6 +32,54 @@ export interface AppBlocker {
 }
 
 export const appBlocker = () => nativePlugin<AppBlocker>("FocusBlock");
+
+/**
+ * iPhone. Apple shows its own list of apps and never says which ones were picked,
+ * only how many, so the TikTok and Instagram buttons can't be used there.
+ */
+export interface ScreenTimeStatus {
+  allowed: boolean;
+  apps: number;
+  categories: number;
+  sites: number;
+}
+
+export interface ScreenTime {
+  status(): Promise<ScreenTimeStatus>;
+  /** Apple's permission question. Says no by coming back with `allowed` still false. */
+  allow(): Promise<ScreenTimeStatus>;
+  /** Opens Apple's list of apps. */
+  pick(): Promise<ScreenTimeStatus>;
+  start(plan: Pick<BlockPlan, "endsAt" | "strictness" | "breaks">): Promise<void>;
+  stop(): Promise<void>;
+  /** Focus times that start on their own: these block even with the app closed. */
+  schedule(o: { items: ScheduleTime[]; strictness: FocusSession["strictness"] }): Promise<void>;
+}
+
+export const screenTime = () => nativePlugin<ScreenTime>("ScreenTime");
+
+/** Minutes after midnight, for the iPhone's own timers. */
+export type ScheduleTime = { id: string; days: number[]; start: number; end: number };
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** The repeating focus times that start without being asked. */
+export function selfStarting(schedules: FocusSchedule[]): ScheduleTime[] {
+  return schedules
+    .filter((s) => s.on && s.auto && s.days.length > 0)
+    .map((s) => ({ id: s.id, days: s.days, start: minutes(s.start), end: minutes(s.end) }))
+    .filter((s) => s.end > s.start);
+}
+
+/** "12 apps, 2 categories and 1 website". */
+export function pickedText({ apps, categories, sites }: ScreenTimeStatus): string {
+  const parts = [
+    apps && `${apps} ${apps === 1 ? "app" : "apps"}`,
+    categories && `${categories} ${categories === 1 ? "category" : "categories"}`,
+    sites && `${sites} ${sites === 1 ? "website" : "websites"}`,
+  ].filter(Boolean) as string[];
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : (parts[0] ?? "Nothing picked yet");
+}
 
 const PACKAGES: Partial<Record<(typeof DISTRACTIONS)[number]["id"], string[]>> = {
   tiktok: ["com.zhiliaoapp.musically", "com.ss.android.ugc.trill"],

@@ -3,8 +3,8 @@
  * show images. Drawn with the 2D canvas (not SVG) so WebGL never sees a
  * "tainted" image, and so the cards use the page's own Geist and Bodoni fonts.
  */
-import type { CourseStatus, TargetRequirements } from "./gradeEngine";
-import { prefs } from "./prefs";
+import type { CourseStatus, TargetRequirements } from "./gradeEngine.ts";
+import { prefs } from "./prefs.ts";
 
 export interface ClassCardData {
   id: string;

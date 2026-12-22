@@ -35,6 +35,10 @@ public class TextReaderPlugin: CAPPlugin, CAPBridgedPlugin {
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(TextReaderPlugin())
+        bridge?.registerPluginInstance(ScreenTimePlugin())
+        bridge?.registerPluginInstance(HomeWidgetPlugin())
+        // In case a session ended while the phone was off.
+        FocusWall.refresh()
         // GradePace's paper color while the site loads, instead of a white flash.
         // The same colors as THEME_COLORS in src/lib/theme.ts; the launch screen uses them too.
         let paper = UIColor(named: "Paper")
