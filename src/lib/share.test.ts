@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { courseFromTemplate, courseToTemplate, newShareCode, normalizeCode, sanitizeTemplate } from "./share.ts";
+import { courseFromTemplate, courseToTemplate, inviteIn, newShareCode, normalizeCode, sanitizeTemplate } from "./share.ts";
 import { checkIn, leave, roomView, sanitizeCheckIn, MAX_MEMBERS, MEMBER_TIMEOUT_MS } from "./rooms.ts";
 import type { Course } from "./types.ts";
 
@@ -43,6 +43,15 @@ test("codes are six unambiguous characters", () => {
   assert.equal(normalizeCode("abc"), null);
   assert.equal(normalizeCode("abc-23d"), "ABC23D");
   assert.equal(normalizeCode("ABC0DE"), null);
+});
+
+test("an invite link carries its room code", () => {
+  assert.equal(inviteIn("#/focus?room=ABC234"), "ABC234");
+  assert.equal(inviteIn("#/focus?x=1&room=abc-234"), "ABC234");
+  assert.equal(inviteIn("#/focus?room=nope"), null);
+  assert.equal(inviteIn("#/focus?room=%E0%A4%A"), null);
+  assert.equal(inviteIn("#/focus"), null);
+  assert.equal(inviteIn(""), null);
 });
 
 test("rooms: check in, time out, full room, view order", () => {

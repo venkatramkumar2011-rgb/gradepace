@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/haptics";
 import type { RoomMember } from "@/lib/rooms";
-import { normalizeCode } from "@/lib/share";
+import { inviteIn, normalizeCode } from "@/lib/share";
 import { play } from "@/lib/sounds";
 import { Modal, cx } from "./ui";
 
@@ -28,13 +28,10 @@ function myId(): string {
   return id;
 }
 
-/** The code in an invite link (`…/#/focus?room=ABC234`), taken out of the address once it's read. */
-function takeInvite(): string | null {
+/** The code in an invite link (`…/#/focus?room=ABC234`), unless you're already in that room. */
+function readInvite(): string | null {
   if (typeof window === "undefined") return null;
-  const found = window.location.hash.match(/[?&]room=([^&]+)/);
-  if (!found) return null;
-  history.replaceState(null, "", "#/focus");
-  const code = normalizeCode(decodeURIComponent(found[1]));
+  const code = inviteIn(window.location.hash);
   return code && code !== read(ROOM_KEY) ? code : null;
 }
 
@@ -47,7 +44,7 @@ const inviteLink = (code: string) => `${window.location.origin}/#/focus?room=${c
 export function useStudyRoom(mine: MyFocus) {
   const [code, setCode] = useState<string | null>(() => read(ROOM_KEY) || null);
   const [name, setName] = useState(() => read(NAME_KEY));
-  const [invite, setInvite] = useState(takeInvite);
+  const [invite, setInvite] = useState(readInvite);
   const [members, setMembers] = useState<Friend[]>([]);
   const [error, setError] = useState("");
   const latest = useRef({ mine, name });
@@ -56,10 +53,16 @@ export function useStudyRoom(mine: MyFocus) {
   });
 
   useEffect(() => {
+    // Once it's read, the code comes out of the address, so a refresh doesn't ask again.
+    const tidy = () => {
+      if (/[?&]room=/.test(window.location.hash)) history.replaceState(null, "", "#/focus");
+    };
     const onHash = () => {
-      const next = takeInvite();
+      const next = readInvite();
+      tidy();
       if (next) setInvite(next);
     };
+    tidy();
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);

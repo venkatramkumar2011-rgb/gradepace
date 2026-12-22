@@ -103,3 +103,14 @@ export function courseFromTemplate(t: ClassTemplate, newId: () => string): Omit<
     ...(t.extras.meetings ? { meetings: t.extras.meetings.map((m) => ({ ...m, id: newId() })) } : {}),
   };
 }
+
+/** The study room code in an invite link's address (`#/focus?room=ABC234`), or null. */
+export function inviteIn(hash: string): string | null {
+  const found = hash.match(/[?&]room=([^&]+)/);
+  if (!found) return null;
+  try {
+    return normalizeCode(decodeURIComponent(found[1])) || null;
+  } catch {
+    return null; // a mangled link
+  }
+}
