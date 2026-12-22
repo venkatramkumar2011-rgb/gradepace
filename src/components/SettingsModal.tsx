@@ -14,7 +14,7 @@ import { newId, useStore } from "@/lib/store";
 import { settingsOf, type Settings } from "@/lib/types";
 import { DEFAULT_NEW_CATEGORIES } from "./CourseFormModal";
 import { FOCUS_KEY } from "./ScheduledFocus";
-import { ThemeSlider } from "./ThemeSlider";
+import { SkyPicker } from "./SkyPicker";
 import { Button, Collapse, Field, Modal, cx, inputClass } from "./ui";
 
 function Choice({
@@ -62,10 +62,7 @@ export function SettingsModal({ onClose, onAlerts, onBackup }: { onClose: () => 
   return (
     <Modal title="Settings" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
       <div className="space-y-6">
-        <div className="space-y-2">
-          <p className="text-[13px] font-medium text-ink-soft">Appearance</p>
-          <ThemeSlider />
-        </div>
+        <SkyPicker />
 
         <fieldset className="space-y-2">
           <legend className="mb-2 text-[13px] font-medium text-ink-soft">How your grades get in</legend>

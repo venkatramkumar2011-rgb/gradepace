@@ -13,21 +13,19 @@ import {
 import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { useRoute } from "@/lib/useRoute";
-import { openWelcome } from "@/lib/welcome";
-import { LogoMark, Wordmark } from "./LogoMark";
 import { AccountMenu } from "./AccountMenu";
-import { SkyClock, ThemeToggle } from "./ThemeToggle";
+import { SkyClock } from "./SkyTheme";
 import { MoveLocalCourses } from "./MoveLocalCourses";
+import { PageScenery } from "./scene/PageScenery";
 import { SkyBand } from "./scene/SkyBand";
 import { useSize } from "./scene/useLive";
 import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
-import { CanvasAutoSync } from "./CanvasAutoSync";
 import { AppPreferences } from "./AppPreferences";
 import { HomeWidgetSync } from "./HomeWidgetSync";
 import { OfflineBadge } from "./OfflineBadge";
 import { ScheduledFocusNudge } from "./ScheduledFocus";
-import { DemoBanner, QuickStartClass } from "./Onboarding";
+import { QuickStartClass } from "./Onboarding";
 import { CanvasImportModal } from "./CanvasImportModal";
 import { CourseFormModal } from "./CourseFormModal";
 import { ImportSyllabusModal } from "./ImportSyllabusModal";
@@ -153,28 +151,15 @@ export function Dashboard() {
   else screen = <HomeScreen {...props} />;
 
   return (
-    <div className="relative min-h-app overflow-x-clip pb-28 lg:pb-16 lg:pl-24">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
-        <header className="relative z-20 flex items-center justify-between gap-2 py-4 sm:gap-4">
-          <button
-            type="button"
-            onClick={openWelcome}
-            className="press flex min-w-0 items-center gap-2 rounded-lg sm:gap-2.5"
-            aria-label="GradePace, back to the welcome page"
-          >
-            <LogoMark className="size-9" />
-            <Wordmark className="text-[19px]" />
-          </button>
-          <div className="flex items-center gap-0.5">
-            {hydrated && state.courses.length > 0 && (
-              <CanvasAutoSync
-                onReconnect={() => setModal({ kind: "canvas" })}
-                onAlerts={() => setModal({ kind: "alerts" })}
-              />
-            )}
-            <ThemeToggle />
-            <AccountMenu onBackup={() => setModal({ kind: "backup" })} onSettings={() => setModal({ kind: "settings" })} />
-          </div>
+    <div className="relative isolate min-h-app overflow-x-clip pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-40 lg:pl-24">
+      {hydrated && <PageScenery key={`${route.screen}|${state.courses.length === 0}`} />}
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-10">
+        <header className="relative z-40 flex h-[76px] items-center justify-between gap-4">
+          <p className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+            {hydrated && now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
+          </p>
+          <AccountMenu onBackup={() => setModal({ kind: "backup" })} onSettings={() => setModal({ kind: "settings" })}
+            onCanvas={() => setModal({ kind: "canvas" })} onAlerts={() => setModal({ kind: "alerts" })} />
         </header>
 
         {hydrated && <MoveLocalCourses />}
@@ -185,7 +170,6 @@ export function Dashboard() {
         {hydrated && <OfflineBadge />}
         {hydrated && route.screen !== "focus" && settingsOf(state).focusNudge !== false && <ScheduledFocusNudge onFocus={() => navigate({ screen: "focus" })} />}
         <main key={`${route.screen === "course" ? "course" : route.screen}|${displayKey(settingsOf(state))}`} className="screen">
-          {hydrated && route.screen === "home" && <DemoBanner />}
           {screen}
         </main>
       </div>

@@ -9,6 +9,7 @@ import {
   useEffect, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import type { CourseStatus } from "@/lib/gradeEngine";
 import { useSheetDrag } from "@/lib/useSheetDrag";
 
@@ -65,22 +66,6 @@ export function AnimatedNumber({
       className={cx("num-flow tabular", className)}
     />
     </>
-  );
-}
-
-/** mm:ss that ticks down with each digit rolling, minutes and seconds kept in step. */
-export function Countdown({ ms, className }: { ms: number; className?: string }) {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const mm = Math.floor(total / 60);
-  const ss = total % 60;
-  return (
-    <span className={cx("num-flow inline-flex items-baseline", className)} role="timer">
-      <span className="sr-only">{`${mm}:${String(ss).padStart(2, "0")}`}</span>
-      <NumberFlowGroup>
-        <NumberFlow aria-hidden value={mm} trend={-1} format={{ minimumIntegerDigits: 2 }} transformTiming={ROLL} spinTiming={ROLL} opacityTiming={FADE} />
-        <NumberFlow aria-hidden value={ss} prefix=":" trend={-1} digits={{ 1: { max: 5 } }} format={{ minimumIntegerDigits: 2 }} transformTiming={ROLL} spinTiming={ROLL} opacityTiming={FADE} />
-      </NumberFlowGroup>
-    </span>
   );
 }
 
@@ -222,7 +207,9 @@ export function Modal({
     };
   }, [close]);
 
-  return (
+  // On the body, not inside the screen: a screen is its own layer, so the tab bar would sit on top.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div
         ref={scrim}
@@ -261,7 +248,8 @@ export function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

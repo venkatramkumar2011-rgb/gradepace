@@ -39,6 +39,21 @@ export function flatArtist(): Artist {
         g.strokeStyle = css(u.foam);
         g.lineWidth = 5;
         g.stroke();
+        const drops = (u.drop ?? []) as ArrayLike<number>;
+        g.lineWidth = 2;
+        for (let i = 0; i < drops.length; i += 4) {
+          if (drops[i + 3] <= 0) continue;
+          g.globalAlpha = Math.max(0, 1 - drops[i + 2] / 2) * drops[i + 3];
+          g.beginPath();
+          g.ellipse(drops[i], drops[i + 1], 4 + drops[i + 2] * 60, 2 + drops[i + 2] * 22, 0, 0, TAU);
+          g.stroke();
+        }
+        g.restore();
+        return;
+      }
+      if (part === 3) {
+        g.fillStyle = css(u.sand);
+        g.fillRect(0, 0, w, h);
         g.restore();
         return;
       }
@@ -55,7 +70,7 @@ export function flatArtist(): Artist {
         const a = part === 2 ? -Math.PI / 2 + ((k + 0.5) / count) * TAU : (k / count) * TAU + n("uRot");
         const half = (TAU / count) * (part === 2 ? 0.31 : 0.25);
         const on = part === 2 && k < n("uLit") * count;
-        g.fillStyle = on ? css(u.sn1) : css(u.ray, part === 2 ? 0.3 : 0.45 * n("uRayA", 1));
+        g.fillStyle = on ? css(u.lit1 ?? u.sn1) : css(u.ray, part === 2 ? 0.3 : 0.45 * n("uRayA", 1));
         g.beginPath();
         g.arc(sx, sy, far, a - half, a + half);
         g.arc(sx, sy, near, a + half, a - half, true);

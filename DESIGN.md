@@ -34,33 +34,37 @@ rounded:
 
 A Mediterranean poster you can use. White arches, bougainvillea, a big sun with rays, and the sea. Every picture shows something real: flowers grow as a grade nears its goal, the shoreline is the grade graph, sun rays count minutes or days. If a drawing doesn't show anything, it stays small or goes.
 
-Night is the same place after dark: indigo sky, a lilac moon, cream type.
+The page follows the day outside: a blush sunrise, a golden day, an apricot sunset, then the same shore under a pink moon with cream type.
+
+The scenery never stops at the first screen. Sunbeams lie across the sand, bougainvillea grows down both edges as you scroll, and the tide comes in at the bottom.
 
 ## Type
 
-- **Tanker** (`.poster`) for headlines and big numbers. Huge, uppercase, tight. One per screen.
+- **Tanker** (`.poster`) for headlines and big numbers. Huge, uppercase, tight. One per screen: your name on Home, the minutes on Focus.
 - **Tanker + Britney** for the wordmark only (`<Wordmark />`).
 - **Geist** for everything you read and tap, with tabular numbers.
 
 ## Color
 
-Sand and stucco for the page, ink for text, sun yellow for the one main action (always with ink on it), cobalt for links, bougainvillea pink for "ahead" and flowers. Sunset orange is for bars and rays. Every color is a token in `src/app/globals.css`; scene palettes live in `src/components/scene/palettes.ts`.
+Sand and stucco for the page, ink for text, sun yellow for the one main action (always with ink on it), cobalt for links, bougainvillea pink for "ahead" and flowers. Sunset orange is for bars and rays. **No yellow at night**: buttons, bars, rays and the moon turn pink and violet (`--accent`, `--warm-1`, `--warm-2`). At sunrise and sunset only the sand and what sits on it change. Every color is a token in `src/app/globals.css`; scene palettes live in `src/components/scene/palettes.ts`.
 
 ## Theme
 
-Light, Dark, or **Time of day** (the default): dawn, day, sunset and night follow a sunrise and sunset worked out on the device (`src/lib/theme.ts`). No location is asked for.
+One picker, a whole day painted left to right (`SkyPicker`): **Auto** (the default) or always Sunrise, Day, Sunset or Night. Auto follows a sunrise and sunset worked out on the device (`src/lib/theme.ts`), blends from one sky to the next, and moves the sun across the picture. No location is asked for. `data-sky` on `<html>` is the sky, `data-theme` is light or dark.
 
 ## The painted scenes (`src/components/scene/`)
 
 - `gl.ts`: one shared WebGL painter that draws into plain canvases. Skies, countable rays, sea, foam and grain.
 - `flora.ts`: bougainvillea, hibiscus and lotus, drawn once and reused.
-- `HomeScene`: an arch per class, and the coastline that is your average over time.
+- `HomeScene`: an arch per class, and the coastline that is your average over time. The flowers climb from the ground and spill over the wall every time you come home.
 - `CourseScene`: one class's grade history as the shore, with a dotted line to the goal.
 - `WeekSun`: the calendar week as sun rays. Longer means more work; a flower is a test.
-- `FocusArch`: the timer. Each ray is a set slice of time (`raysFor`).
+- `FocusPoster`: the timer, full bleed. Digits as wide as the screen stand in the sea in front of the sun; each ray is a set slice of time (`raysFor`), a flower grows up through the numbers, and bougainvillea climbs the edges until it meets at the top.
 - `SkyBand`: the sun and sea behind every other headline.
+- `PageScenery`: what's behind the rest of every page: sunbeams, edge vines, the tide.
+- `water.ts`: water you can touch. Taps ripple, a finger or mouse leaves a wake, scrolling sends the sea up the beach, tilting an Android phone leans it. Never two seas on screen at once.
 
-Scenes play an intro once, then tick slowly, stop when off screen, and stay still for reduced motion.
+Scenes play an intro once (Home every time), then tick slowly, stop when off screen, and stay still for reduced motion.
 
 ### The Home Screen widgets
 
@@ -91,19 +95,22 @@ Shared curves: `--ease-out` for entrances, `--ease-drawer` for sheets and screen
 
 - **Screens** slide sideways toward the tab you tapped (View Transitions).
 - **Sheets** rise from the bottom and follow your finger down.
-- **Theme** changes grow out of the control you tapped as a circle.
+- **Sky** changes grow out of the control you tapped as a circle.
+- **The account button** stretches from its own circle into the menu, and folds back into it.
 - **Hold to confirm** ends a Firm or Locked session: fills slowly, snaps back fast.
 - **Press feedback**: everything pressable scales to 0.97.
 - Reduced motion: no slides or moving water; screens and sheets just fade.
 
 ## Screens
 
+The header is only the date and a round button with your initial. Everything about you and the app (name, sky, Canvas, settings, account) is behind that button.
+
 Four tabs, and each thing lives in one of them:
 
-- **Home**: the class to work on, arches, coastline, then one list of what's next. Nothing to set up or start here.
+- **Home**: hello, by name (`src/lib/greeting.ts`), arches, coastline, then one list of what's next. It never opens with what's going wrong. Nothing to set up or start here.
 - **Courses**: one class. Glass carousel, what you need, its work.
 - **Calendar**: Rays (the week), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
-- **Focus**: the only place a timer starts. One centered column; what's being studied, blocked and scheduled are plain rows that open a sheet. Friends are little suns whose rays fill in.
+- **Focus**: the only place a timer starts. A poster you set: the minutes, one row of round buttons, Lock in. What's blocked, scheduled and who's with you are plain rows below that open a sheet. Friends are little suns whose rays fill in.
 
 ## Rules
 

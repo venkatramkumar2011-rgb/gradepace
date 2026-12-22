@@ -178,7 +178,7 @@ function SchoolRow({ classes, onOpen }: { classes: Extract<CalItem, { kind: "cla
   const end = Math.max(...classes.map((c) => c.end));
   return (
     <button type="button" onClick={onOpen} disabled={!onOpen} className="flex w-full items-center gap-1 py-2.5 text-left">
-      <span aria-hidden className="-my-1 -ml-2.5 grid size-11 shrink-0 grid-cols-2 content-center justify-center gap-[3px]">
+      <span aria-hidden className="-my-1 -ml-2.5 grid size-11 shrink-0 grid-cols-[auto_auto] content-center justify-center gap-[3px]">
         {classes.slice(0, 4).map((c) => <span key={c.id} className="cal-tint size-2 rounded-full" style={{ ...tint(c.hue), background: "var(--cal-dot)" }} />)}
       </span>
       <span className="min-w-0 flex-1 py-0.5">

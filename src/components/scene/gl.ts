@@ -16,12 +16,16 @@ const VERTEX = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;v.y=1.-v.y
 /**
  * uPart 0: sky, sun and rays. 1: sea and shore (clear above the horizon).
  * 2: sky with one countable ray per minute around the sun (Focus).
+ * 3: sand with sunbeams falling across it, for behind the rest of a page.
  * The shoreline's height at each x comes from uCoast, so a grade line can be the coast.
+ * drop: ripples from taps and fingers (x, y, age in seconds, strength). uSlosh: how far the
+ * water has run up the beach (px), and its lean from left to right. uFade: where sand thins to nothing.
  */
 const SCENE = `precision highp float;varying vec2 v;
 uniform vec2 uSize,uOff,uBox,uSun,uCoastR;
-uniform float T,uHz,uSunR,uRayN,uRayA,uRayL,uRot,uLit,uPart,uMoon,uGlow,uRing0,uRing1,uShine;
-uniform vec3 sk0,sk1,sk2,ray,sn0,sn1,se0,se1,se2,sand,foam;
+uniform vec2 uSlosh,uFade;uniform vec4 drop[8];
+uniform float T,uHz,uSunR,uRayN,uRayA,uRayL,uRot,uLit,uPart,uMoon,uGlow,uRing0,uRing1,uShine,uFaint;
+uniform vec3 sk0,sk1,sk2,ray,sn0,sn1,lit0,lit1,se0,se1,se2,sand,foam;
 uniform sampler2D uTex,uCoast;uniform vec3 ring[4];${NOISE}
 float coast(float x){vec4 t=texture2D(uCoast,vec2(clamp(x/uSize.x,.001,.999),.5));return uCoastR.x+uCoastR.y*(t.r*65280.+t.g*255.)/65535.;}
 float rays(vec2 d,float g){float r=length(d),a=atan(d.y,d.x),k=(a/6.2831853+.5)*uRayN+uRot,id=floor(k),fr=abs(fract(k)-.5)*2.,rnd=h21(vec2(mod(id,uRayN)+.5,3.7));
@@ -30,24 +34,27 @@ float rays(vec2 d,float g){float r=length(d),a=atan(d.y,d.x),k=(a/6.2831853+.5)*
  return we*fall*(.74+.52*ns(vec2(a*46.,1.3)));}
 vec3 clock(vec3 c,vec2 d,float g){float r=length(d),t=fract(atan(d.x,-d.y)/6.2831853),k=t*uRayN,id=floor(k),fr=abs(fract(k)-.5);
  float px=uRayN/(6.2831853*max(r,1.)),in_=smoothstep(.31+px,.31-px,fr),far=smoothstep(uRing1,uRing1*.72,r+(g-.5)*46.);
- float base=smoothstep(uRing0-.8,uRing0+.8,r)*in_;c=mix(c,mix(c,ray,.55),base*mix(.42,.16,smoothstep(uRing0,uRing1,r)));
+ float base=smoothstep(uRing0-.8,uRing0+.8,r)*in_;c=mix(c,mix(c,ray,.55),base*min(1.,uFaint*mix(.42,.16,smoothstep(uRing0,uRing1,r))));
  float on=clamp(uLit*uRayN-id,0.,1.),tip=mix(uRing0,uRing1*1.1,1.-pow(1.-on,3.)),q=smoothstep(uRing0,uRing1,r+(g-.5)*70.);
  float lit=base*step(.0001,on)*smoothstep(tip+1.,tip-1.,r);
- return mix(c,mix(sn0,mix(sn0,sn1,.72),q),lit*mix(1.,.72,1.-far));}
+ return mix(c,mix(lit0,mix(lit0,lit1,.72),q),lit*mix(1.,.72,1.-far));}
+float star(vec2 p){vec2 sp=p*.045,ci=floor(sp),cf=fract(sp)-.5;float s=h21(ci+3.);vec2 so=vec2(h21(ci+9.),h21(ci+5.))-.5;return step(.86,s)*smoothstep(.055,.02,length(cf-so*.7))*(.7+.3*sin(T*1.4+s*90.));}
 vec3 sky(vec2 p,float g){float t=clamp(p.y/uHz+(g-.5)*.2,0.,1.);vec3 c=mix(sk0,sk1,smoothstep(0.,.6,t));c=mix(c,sk2,smoothstep(.5,1.,t));
  vec2 d=p-uSun;float r=length(d);
  if(uPart>1.5)c=clock(c,d,g);else c=mix(c,ray,clamp(rays(d,g)*uRayA,0.,1.));
  c=mix(c,sn1,exp(-max(0.,r-uSunR)/uGlow)*(uPart>1.5?.34:.55)*(.75+.5*g));
  float di=smoothstep(uSunR+.7,uSunR-.7,r);vec3 sc=mix(sn0,sn1,smoothstep(-1.05,1.05,d.y/uSunR+(g-.5)*.75));
  if(uMoon>.5){float m=fb(d*.022+4.);sc=mix(sc,sn1,smoothstep(.45,.62,m+(g-.5)*.12)*.5);
-  vec2 sp=p*.045,ci=floor(sp),cf=fract(sp)-.5;float s=h21(ci+3.);vec2 so=vec2(h21(ci+9.),h21(ci+5.))-.5;
-  c+=(1.-di)*step(.86,s)*smoothstep(.055,.02,length(cf-so*.7))*vec3(.62,.66,.95)*smoothstep(uHz*.8,uHz*.2,p.y)*(.7+.3*sin(T*1.4+s*90.));}
+  c+=(1.-di)*star(p)*vec3(.62,.66,.95)*smoothstep(uHz*.8,uHz*.2,p.y);}
  return mix(c,sc,di);}
+vec3 beams(vec2 p,float g){vec3 c=mix(sand,ray,clamp(rays((p-uSun)*.42,g)*uRayA,0.,1.));return uMoon>.5?c+star(p+31.)*vec3(.34,.36,.6):c;}
 vec4 sea(vec2 p,float g){float ys=coast(p.x),sl=(coast(p.x+5.)-coast(p.x-5.))*.1,cs=1./sqrt(1.+sl*sl);
- ys+=1.8*sin(p.x*.035+1.2+T*.6)+1.2*sin(p.x*.09-T*.8);
+ ys+=2.6*sin(p.x*.035+1.2+T*.7)+1.6*sin(p.x*.09-T*.95)+3.2*sin(T*.52)+uSlosh.x+uSlosh.y*(p.x/uSize.x-.5);
  float D=max(24.,ys-uHz),d=clamp((p.y-uHz)/D,0.,1.),z=1./(d*1.3+.085);
- vec2 q=vec2((p.x-uSize.x*.5)*z*.014,z*2.6);float n=fb(q*vec2(1.,1.9)+vec2(T*.10,T*.28)),n2=fb(q*vec2(2.1,3.4)+vec2(-T*.14,T*.2)+9.);
+ vec2 q=vec2((p.x-uSize.x*.5)*z*.014,z*2.6);float n=fb(q*vec2(1.,1.9)+vec2(T*.14+uSlosh.y*.02,T*.36)),n2=fb(q*vec2(2.1,3.4)+vec2(-T*.19,T*.27)+9.);
  float rg=0.,cr=0.;for(int i=0;i<4;i++){if(ring[i].z<=0.)continue;vec2 e=(p-ring[i].xy)*vec2(1.,3.1);float r=length(e),s=sin(r*.34-T*2.2)*exp(-r*.019)*smoothstep(3.,14.,r)*ring[i].z;rg+=s;cr=max(cr,smoothstep(.30,.56,s+(g-.5)*.12));}
+ for(int i=0;i<8;i++){if(drop[i].w<=0.)continue;float a=drop[i].z,k=mix(.5,1.15,clamp((drop[i].y-uHz)/D,0.,1.)),r=length((p-drop[i].xy)*vec2(1.,2.7))/k,f=a*104.,b=(r-f*.6)/(10.+f*.42);
+  float s=sin(r*.31-a*27.)*exp(-b*b-a*.85)*drop[i].w*smoothstep(0.,.1,a)*1.25;rg+=s*1.7;cr=max(cr,smoothstep(.26,.62,s+(g-.5)*.12));}
  float w=(n-.5)*2.4+rg*.8,gd=(g-.5)*.26;
  vec3 c=mix(se0,se1,smoothstep(.0,.62,d+gd+w*.10));c=mix(c,se2,smoothstep(.5,1.08,d+gd+w*.16));
  c=mix(c,se0*.86,smoothstep(.12,.5,-w+gd*.6)*.5*(1.-d*.75));
@@ -63,10 +70,10 @@ vec4 sea(vec2 p,float g){float ys=coast(p.x),sl=(coast(p.x+5.)-coast(p.x-5.))*.1
  float e2=e-13.-4.*sin(p.x*.031+2.);sd=mix(sd,foam,smoothstep(2.,.4,abs(e2+(lace-.5)*6.))*.65);
  c=mix(c,sd,smoothstep(-.8,.8,e));
  c=mix(c,foam,smoothstep(2.6,1.5,abs(e+1.2)));
- float wl=uHz+1.2*sin(p.x*.09+T*1.2)+.9*sin(p.x*.23-T*.7);return vec4(c,smoothstep(wl-.7,wl+.7,p.y));}
+ float wl=uHz+1.2*sin(p.x*.09+T*1.2)+.9*sin(p.x*.23-T*.7);return vec4(c,smoothstep(wl-.7,wl+.7,p.y)*(1.-smoothstep(uFade.x,uFade.y,p.y)));}
 void main(){vec2 p=uOff+v*uBox;float g=h21(floor(gl_FragCoord.xy*.85)+17.);
  if(uPart>.5&&uPart<1.5){vec4 s=sea(p,g);gl_FragColor=vec4(s.rgb*s.a,s.a);return;}
- gl_FragColor=vec4(sky(p,g),1.);}`;
+ gl_FragColor=vec4(uPart>2.5?beams(p,g):sky(p,g),1.);}`;
 
 /** One flower (or a leaf): petals fanned around a heart, opening with O from 0 to 1. */
 const FLOWER = `precision highp float;varying vec2 v;uniform float N,Ln,Wd,A,B,Ruf,O,Smax,Sd,Vn,Lay,Fore,Notch,Cen,Sep,Rt,Px,Dim;uniform vec3 k0,k1,k2,kc;uniform vec2 Lt;${NOISE}
@@ -99,7 +106,7 @@ interface Program { p: WebGLProgram; u: Record<string, { at: WebGLUniformLocatio
 
 export interface Artist {
   /** Paints one part of a scene into `ctx`, only the rows from y0 to y1 (CSS px). */
-  scene(ctx: CanvasRenderingContext2D, size: Size, part: 0 | 1 | 2, u: Uniforms, tex?: SceneTextures, rows?: [number, number]): void;
+  scene(ctx: CanvasRenderingContext2D, size: Size, part: 0 | 1 | 2 | 3, u: Uniforms, tex?: SceneTextures, rows?: [number, number]): void;
   /** Paints a flower whose heart sits at (x, y) with petals r long. */
   flower(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, scale: number, u: Uniforms): void;
   textures(): SceneTextures;
@@ -117,6 +124,9 @@ export interface SceneTextures {
   bind(): void;
   free(): void;
 }
+
+const STILL = new Float32Array(12);
+const STILL_DROPS = new Float32Array(32);
 
 let shared: Artist | undefined;
 
@@ -200,6 +210,7 @@ function make(): Artist | null {
         if (slot.type === gl.SAMPLER_2D) gl.uniform1i(slot.at, x);
         else gl.uniform1f(slot.at, x);
       } else if (slot.type === gl.FLOAT_VEC2) gl.uniform2fv(slot.at, x as Float32List);
+      else if (slot.type === gl.FLOAT_VEC4) gl.uniform4fv(slot.at, x as Float32List);
       else gl.uniform3fv(slot.at, x as Float32List);
     }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -216,7 +227,8 @@ function make(): Artist | null {
       run(sceneP, pw, ph, {
         uSize: [w, h], uOff: [0, y0], uBox: [w, y1 - y0], uPart: part, uTex: 0, uCoast: 1,
         uCoastR: tex?.range ?? [h, 0], T: 0, uRot: 0.2, uRayN: 24, uRayL: 1000, uLit: 1, uShine: 1,
-        uRing0: 0, uRing1: 1, ring: new Float32Array(12), ...u,
+        uRing0: 0, uRing1: 1, uFaint: 1, uSlosh: [0, 0], uFade: [1e5, 1e6], ring: STILL, drop: STILL_DROPS,
+        lit0: u.sn0, lit1: u.sn1, ...u,
       });
       ctx.drawImage(canvas, 0, 0, pw, ph, 0, y0, w, y1 - y0);
     },

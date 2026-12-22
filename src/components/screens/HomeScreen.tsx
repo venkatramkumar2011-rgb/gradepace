@@ -1,22 +1,25 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Pencil } from "lucide-react";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { addDays, dateKey, daysBetween, parseKey } from "@/lib/calendar";
 import { lateTodos, todosBetween, type Todo } from "@/lib/dayPlan";
-import { percentToGpa, type TargetRequirements } from "@/lib/gradeEngine";
+import { percentToGpa } from "@/lib/gradeEngine";
 import { averageHistory } from "@/lib/gradeHistory";
+import { greeting } from "@/lib/greeting";
+import { myName, nameUnknown } from "@/lib/name";
 import { prefs } from "@/lib/prefs";
 import { checkMinimum, cumulativeGpa, currentClasses, gpaOf } from "@/lib/school";
 import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
-import { FitTitle, HOME, HomeScene } from "../scene/HomeScene";
+import { FitTitle, HOME, HomeScene, NameTitle } from "../scene/HomeScene";
+import { DemoBanner } from "../Onboarding";
 import { TodoRow } from "../Todo";
-import { AnimatedNumber, cx } from "../ui";
+import { AnimatedNumber, Modal, cx } from "../ui";
 import { WeekCleared } from "../WeekCleared";
 import type { ScreenProps } from "./types";
 
-/** Where you stand, in one sentence and one picture, then the only list you need: what's due. */
+/** Hello, your classes in one picture, then the only list you need: what's due. */
 export function HomeScreen(p: ScreenProps) {
   const { courses, requirements, summary } = p;
   const { state, now } = useStore();
@@ -24,17 +27,13 @@ export function HomeScreen(p: ScreenProps) {
   const settings = settingsOf(state);
   const show = settings.gradeDisplay ?? "both";
 
-  // The class that most needs attention: out of reach first, then the biggest stretch.
-  const rank = { IMPOSSIBLE: 0, STRETCH: 1, ON_TRACK: 2 } as const;
-  const focus = courses
-    .map((c) => ({ c, r: requirements.get(c.id)! }))
-    .filter(({ r }) => r.status !== "ON_TRACK")
-    .sort((x, y) => rank[x.r.status] - rank[y.r.status] || y.r.gradeGap - x.r.gradeGap)[0];
-
   const today = dateKey(now);
   const history = useMemo(() => averageHistory(courses, today), [courses, today]);
   const [column, setColumn] = useState<HTMLElement | null>(null);
-  const say = standing(focus && { name: focus.c.name, req: focus.r }, avg !== null, settings.gradeDecimals ?? 1, Boolean(settings.hideGrades));
+  const [asking, setAsking] = useState(false);
+  const inFinals = Boolean(settings.finalsStart && settings.finalsStart <= today && today <= (settings.finalsEnd ?? addDays(settings.finalsStart, 6)));
+  const name = myName(settings);
+  const hello = greeting(now, name, { finals: inFinals });
 
   const current = currentClasses(courses);
   const gpa = state.terms?.length ? cumulativeGpa(state.terms, current, settings) : gpaOf(current, settings);
@@ -56,8 +55,15 @@ export function HomeScreen(p: ScreenProps) {
       />
       <section ref={setColumn} className="pointer-events-none relative z-10 flex flex-col justify-between" style={{ height: HOME.h }}>
         <h1 className="rise text-ink">
-          <span className="block text-[17px] font-semibold leading-tight tracking-[-0.01em] sm:text-[22px]">{say.lead}</span>
-          <span className="mt-1.5 block max-w-3xl"><FitTitle text={say.title} max={148} maxHeight={132} /></span>
+          <span className="block max-w-3xl">
+            {name ? <NameTitle hello={hello.slice(0, hello.lastIndexOf(name)).trim()} name={hello.slice(hello.lastIndexOf(name))} maxHeight={158} />
+              : <FitTitle text={hello} max={148} maxHeight={nameUnknown(settings) || avg === null ? 116 : 150} />}
+          </span>
+          {nameUnknown(settings) ? (
+            <button type="button" onClick={() => setAsking(true)} className="press pointer-events-auto mt-1 flex h-11 items-center gap-2 text-[17px] font-semibold tracking-[-0.01em]">
+              What should we call you? <Pencil aria-hidden className="size-4" />
+            </button>
+          ) : avg === null && <span className="mt-2 block text-[17px] font-semibold tracking-[-0.01em]">Log a grade and the flowers start growing.</span>}
         </h1>
         <div className="rise" style={{ "--i": 3 } as CSSProperties}>
           {avg !== null && (
@@ -79,6 +85,8 @@ export function HomeScreen(p: ScreenProps) {
         </div>
       </section>
 
+      {asking && <NameSheet onClose={() => setAsking(false)} />}
+      <DemoBanner />
       <WeekCleared courses={courses} />
       <DueList {...p} today={today} />
     </div>
@@ -158,18 +166,27 @@ const ago = (days: number) => (days === 1 ? "Yesterday" : `${days} days ago`);
 const dayName = (date: string, today: string) =>
   parseKey(date).toLocaleDateString(undefined, daysBetween(today, date) < 7 ? { weekday: "long" } : { month: "short", day: "numeric" });
 
-/** The one thing Home says first: the class that needs you most, as a short line and a big name. */
-function standing(focus: { name: string; req: TargetRequirements } | undefined, graded: boolean, decimals: number, hidden: boolean): { lead: string; title: string } {
-  if (!graded) return { lead: "Log a grade and the flowers start growing.", title: "Fresh start" };
-  if (!focus) return { lead: "Every class is", title: "On track" };
-  const { req, name } = focus;
-  if (hidden) return { lead: "The one to work on is", title: name };
-  if (req.status === "IMPOSSIBLE")
-    return { lead: `The most you can finish with is ${req.maxAchievable.toFixed(decimals)}% in`, title: name };
-  const behind = req.currentGrade === null ? 0 : req.targetGrade - req.currentGrade;
-  if (behind < 0.05) return { lead: `Average ${req.requiredAverage!.toFixed(decimals)}% from here to keep your goal in`, title: name };
-  const n = behind.toFixed(decimals);
-  return { lead: `You're ${n} ${Number(n) === 1 ? "point" : "points"} behind in`, title: name };
+/** One question, one answer. */
+function NameSheet({ onClose }: { onClose: () => void }) {
+  const { setSettings } = useStore();
+  const [name, setName] = useState("");
+  const done = (v: string) => {
+    setSettings({ name: v.replace(/\s+/g, " ").trim() });
+    onClose();
+  };
+  return (
+    <Modal poster title="What should we call you?" onClose={onClose}>
+      <form className="mx-auto max-w-sm pb-2 text-center" onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) done(name);
+      }}>
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={24} autoComplete="given-name" aria-label="Your name" placeholder="Your name"
+          className="w-full border-0 border-b-2 border-line bg-transparent pb-1.5 text-center text-[28px] font-semibold tracking-[-0.02em] text-ink outline-none placeholder:text-ink-faint/60 focus:border-ink" />
+        <button type="submit" disabled={!name.trim()} className="press sun-button mt-6 h-14 w-full rounded-full text-[17px] font-semibold disabled:opacity-45">That&apos;s me</button>
+        <button type="button" onClick={() => done("")} className="press mt-1 h-11 px-4 text-[15px] font-medium text-ink-soft">I&apos;d rather not say</button>
+      </form>
+    </Modal>
+  );
 }
 
 /** "Finals start in 12 days. 5 weeks left this term." from the dates in Settings. */

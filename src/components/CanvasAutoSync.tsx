@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Bell, BellRing, Loader2, RefreshCw, X } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CanvasSyncChanges } from "@/lib/canvas";
 import {
@@ -10,7 +10,6 @@ import { loadPushLocal, refreshPush } from "@/lib/pushClient";
 import { useAccount } from "@/lib/account";
 import { useStore } from "@/lib/store";
 import type { CanvasCourseData } from "@/lib/types";
-import { cx } from "./ui";
 
 /** Switching back to the app re-checks Canvas if the last update is older than this. */
 const REFOCUS_AFTER_MS = 60_000;
@@ -35,18 +34,25 @@ function ago(iso: string | null, now: number): string {
 const list = (titles: string[]) =>
   titles.length <= 2 ? titles.join(" and ") : `${titles.slice(0, 2).join(", ")} and ${titles.length - 2} more`;
 
+/** How Canvas is doing, for the account menu. */
+export interface CanvasSync {
+  /** Off: linked classes, but updating is turned off. Reconnect: the saved token stopped working. */
+  state: "none" | "ok" | "syncing" | "offline" | "off" | "reconnect";
+  /** "Updated 5 min ago", in words. */
+  line: string;
+  syncNow: () => void;
+  /** Grade alerts, for people with an account. Null when they can't have them. */
+  alerts: boolean | null;
+  changes: CourseChanges[] | null;
+  dismiss: () => void;
+}
+
 /**
  * Keeps Canvas-linked courses up to date while GradePace is open: every time
  * it opens, when it comes back to the foreground (if the last update is over a
- * minute old), and every 15 minutes. Shows the
- * last update time and a short note when new assignments or grades arrive.
+ * minute old), and every 15 minutes.
  */
-export function CanvasAutoSync({
-  onReconnect, onAlerts,
-}: {
-  onReconnect: () => void;
-  onAlerts: () => void;
-}) {
+export function useCanvasSync(): CanvasSync {
   const { hydrated, state, syncCanvasCourse } = useStore();
   const { mode, sessionEnded } = useAccount();
   const account = mode === "account";
@@ -204,68 +210,28 @@ export function CanvasAutoSync({
     return () => window.clearTimeout(t);
   }, [changes]);
 
-  if (!hydrated || linked.length === 0 || mode === "guest") return null;
+  const none = !hydrated || linked.length === 0 || mode === "guest";
+  const status = none ? "none" : problem?.auth ? "reconnect" : !enabled ? "off" : syncing ? "syncing" : problem ? "offline" : "ok";
+  return {
+    state: status,
+    line: {
+      none: "", reconnect: "Needs you to reconnect", off: "Auto-update is off", syncing: "Updating now",
+      offline: problem?.message ?? "", ok: `Updated ${ago(oldestSync, clock)}`,
+    }[status],
+    syncNow: () => void run(true),
+    alerts: account ? alertsOn : null,
+    changes: none ? null : changes,
+    dismiss: () => setChanges(null),
+  };
+}
 
+/** A short note when new assignments or grades arrive from Canvas. */
+export function CanvasNews({ sync: { changes, dismiss } }: { sync: CanvasSync }) {
+  if (!changes) return null;
   return (
-    <>
-      <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink-soft">
-        {problem?.auth ? (
-          <button
-            type="button"
-            onClick={onReconnect}
-            className="flex items-center gap-1.5 rounded-md bg-bad-soft px-2 py-1 font-medium text-bad"
-          >
-            <AlertTriangle className="size-3.5" />
-            Reconnect Canvas
-          </button>
-        ) : !enabled ? (
-          <button type="button" onClick={onReconnect} className="rounded-md px-2 py-1 hover:bg-line-soft">
-            Canvas auto-update is off · <span className="font-medium text-accent-ink">Turn on</span>
-          </button>
-        ) : (
-          <>
-            <span className={cx("truncate", problem && "text-warn")} title={problem?.message}>
-              {syncing ? (
-                "Updating from Canvas…"
-              ) : problem ? (
-                "Canvas: offline"
-              ) : (
-                <>
-                  Canvas · <span className="hidden min-[400px]:inline">updated </span>
-                  {ago(oldestSync, clock)}
-                </>
-              )}
-            </span>
-            <button
-              type="button"
-              aria-label="Update from Canvas now"
-              title="Update from Canvas now"
-              disabled={syncing}
-              onClick={() => void run(true)}
-              className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-line-soft disabled:opacity-60"
-            >
-              {syncing ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-            </button>
-          </>
-        )}
-        {account && <button
-          type="button"
-          aria-label={alertsOn ? "Grade alerts are on" : "Turn on grade alerts"}
-          title={alertsOn ? "Grade alerts are on" : "Turn on grade alerts"}
-          onClick={onAlerts}
-          className={cx(
-            "flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-line-soft",
-            alertsOn && "text-accent-ink",
-          )}
-        >
-          {alertsOn ? <BellRing className="size-3.5" /> : <Bell className="size-3.5" />}
-        </button>}
-      </div>
-
-      {changes && (
         <div
           role="status"
-          className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 pop-in mx-auto max-w-md rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-6"
+          className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 pop-in lg:bottom-6 mx-auto max-w-md rounded-2xl border border-line bg-card p-4 shadow-[var(--shadow-pop)] sm:inset-x-auto sm:right-6"
         >
           <div className="flex items-start gap-3">
             <Bell className="mt-0.5 size-4 shrink-0 text-accent-ink" />
@@ -296,14 +262,12 @@ export function CanvasAutoSync({
             <button
               type="button"
               aria-label="Dismiss"
-              onClick={() => setChanges(null)}
+              onClick={dismiss}
               className="-mt-1 -mr-1 flex size-7 shrink-0 items-center justify-center rounded-md text-ink-faint hover:bg-line-soft"
             >
               <X className="size-4" />
             </button>
           </div>
         </div>
-      )}
-    </>
   );
 }

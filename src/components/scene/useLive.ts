@@ -1,9 +1,17 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { SkyTime } from "@/lib/theme";
+import { currentSky } from "@/lib/theme";
+import { rgb, type Weather } from "./palettes";
 
-export interface Env { w: number; scale: number; dark: boolean; sky: SkyTime | null }
+export interface Env extends Weather {
+  w: number;
+  scale: number;
+  dark: boolean;
+  /** The person wants less motion: one finished picture, nothing that reacts. */
+  still: boolean;
+  host: HTMLElement;
+}
 
 /** A picture that can move. */
 export interface Live {
@@ -13,6 +21,10 @@ export interface Live {
   intro?: number;
   /** Frames a second once the opening is over. 0 stops there. */
   fps?: number;
+  /** True while something is moving fast (a ripple, a slosh): every frame gets painted. */
+  busy?(): boolean;
+  /** Play the opening every time this comes on screen, not just once a visit. */
+  replay?: boolean;
   free?(): void;
 }
 
@@ -50,7 +62,7 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
       if (!live || !seen || document.hidden) return;
       const long = live.intro ?? 0;
       const t = done || long === 0 ? 1 : Math.min(1, (now - from) / 1000 / long);
-      const gap = 1000 / (live.fps || 24);
+      const gap = live.busy?.() ? 0 : 1000 / (live.fps || 24);
       if (t < 1 || !done || now - last >= gap - 4) {
         live.draw(t, now / 1000);
         last = now;
@@ -68,13 +80,14 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
       width = el.clientWidth;
       if (width < 1) return;
       live?.free?.();
+      const still = lessMotion();
+      const sky = currentSky();
       live = latest.current({
         w: width, scale: Math.min(2, Math.max(1, window.devicePixelRatio || 1), 2600 / width),
-        dark: root.dataset.theme === "dark", sky: (root.dataset.sky as SkyTime | undefined) ?? null,
+        dark: sky.time === "night", sky, paper: rgb(getComputedStyle(root).getPropertyValue("--paper").trim()), still, host: el,
       });
       if (!live) return;
-      const still = lessMotion();
-      if (still || opened.has(memo)) done = true;
+      if (still || (opened.has(memo) && !live.replay)) done = true;
       from = performance.now();
       live.draw(done ? 1 : 0, from / 1000);
       if (still) live.fps = 0;
@@ -87,7 +100,7 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
     });
     size.observe(el);
     const theme = new MutationObserver(make);
-    theme.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-sky", "data-reduce-motion"] });
+    theme.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-sky", "data-sky-step", "data-reduce-motion"] });
     const view = new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       if (seen) go();

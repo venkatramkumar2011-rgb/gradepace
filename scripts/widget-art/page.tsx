@@ -46,7 +46,7 @@ export default function WidgetArt() {
     const size = { w: W, h: H, scale: SCALE };
     for (const mode of ["light", "dark"] as const) {
       const dark = mode === "dark";
-      const pal = dark ? PALETTES.night : PALETTES.day;
+      const pal = dark ? PALETTES.night : PALETTES.cobalt;
       const tex = a.textures();
       tex.coast(Array.from({ length: 33 }, (_, i) => ARCH.base - 4 + 2.4 * Math.sin((i / 32) * 5 + 0.6)));
       tex.mirror(null);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Minus, Plus } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Minus, Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -13,12 +13,12 @@ import { todosBetween } from "@/lib/dayPlan";
 import { play } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
 import type { Course } from "@/lib/types";
-import { AnimatedDuration, AnimatedNumber, Countdown, Modal, cx } from "../ui";
+import { AnimatedDuration, AnimatedNumber, Modal, cx } from "../ui";
 import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
 import { screenTime } from "@/lib/appBlock";
 import { BlockingSheet, useAppBlocking, useBlockSchedules } from "../AppBlocking";
-import { FocusArch, archLayout } from "../scene/FocusArch";
+import { FocusPoster } from "../scene/FocusPoster";
 import { useSize } from "../scene/useLive";
 import {
   FriendsRow, FriendsSheet, InviteSheet, minutesLeft, useStudyRoom, useTick,
@@ -167,11 +167,14 @@ export function FocusScreen(p: ScreenProps) {
   });
   const tick = useTick(room.friends.some((m) => m.endsAt));
 
-  // The arch in the plan: as many rays as there are minutes to come.
-  const [frame, setFrame] = useState<HTMLElement | null>(null);
-  // A little in from the column, so the flowers end where everything else does.
-  const archW = Math.max(0, useSize(frame).w - 24);
-  const archH = Math.round(archW * 1.02);
+  // The poster fills the screen behind the controls; the numbers take whatever room is left between them.
+  const [stage, setStage] = useState<HTMLElement | null>(null);
+  const [plan, setPlan] = useState<HTMLElement | null>(null);
+  const [room4, setRoom4] = useState<HTMLElement | null>(null);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  const screen = useSize(stage);
+  const space = usePlace(room4, stage, plan);
+  const base = usePlace(dock, stage, plan);
   const planned = pomodoro ? pomodoro.work : state.minutes;
   const rays = raysFor(planned);
   const bump = (dir: 1 | -1) => {
@@ -188,73 +191,82 @@ export function FocusScreen(p: ScreenProps) {
     save({ ...state, sessions: [...state.sessions, session] });
   };
 
+  const amount = pomodoro ? state.rounds : state.minutes;
+  const unit = pomodoro ? (amount === 1 ? "round" : "rounds") : "minutes";
+
   return (
-    <div className="mx-auto max-w-md pt-1 text-center sm:pt-4">
-      {due && !due.schedule.auto && (
-        <DueFocusBanner due={due} onStart={startScheduled}
-          onSkip={() => save({ ...state, skipped: skipKey(due.schedule.id, clockNow) })} />
-      )}
-
-      <div className="rise">
-        <h1 className="poster text-[84px] leading-[0.86] sm:text-[112px]">Lock in</h1>
-        <p className="mt-2.5 text-[17px] font-semibold leading-tight tracking-[-0.01em]">
-          {todayMin > 0 ? <><AnimatedNumber value={todayMin} decimals={0} /> min today</> : "Nothing yet today"}
-          {streak > 0 && <>, <AnimatedNumber value={streak} decimals={0} /> {streak === 1 ? "day" : "days"} in a row</>}
-        </p>
-      </div>
-
-      <div className="rise seg relative mt-5 flex w-full rounded-full p-1" role="tablist" aria-label="Focus style"
-        style={{ "--i": state.mode === "block" ? 0 : 1, "--n": 2 } as CSSProperties}>
-        <span aria-hidden className="seg-pill" />
-        {(["block", "pomodoro"] as const).map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={state.mode === m} onClick={() => save({ ...state, mode: m })}
-            className={cx("relative z-10 h-10 min-w-0 rounded-full text-[15px] font-semibold transition-colors",
-              state.mode === m ? "text-ink" : "text-ink-soft hover:text-ink")}>
-            {m === "block" ? "One block" : "Pomodoro"}
-          </button>
-        ))}
-      </div>
-
-      <div ref={setFrame} className="rise mt-5" style={{ "--i": 1 } as CSSProperties}>
-        <div className="relative mx-auto" style={{ width: archW || undefined, height: archH || undefined }}>
-          {archW > 0 && (
-            <FocusArch id="focus-plan" w={archW} h={archH} rays={rays.count} lit={1} bloom={0.62}>
-              <p className="poster leading-[0.8]" style={{ fontSize: archW * 0.29 }} aria-live="polite">
-                <AnimatedNumber value={pomodoro ? state.rounds : state.minutes} decimals={0} />
-              </p>
-              <p className="text-[16px] font-semibold sm:text-[18px]" style={{ marginTop: archW * -0.035 }}>{pomodoro ? (state.rounds === 1 ? "round" : "rounds") : "minutes"}</p>
-            </FocusArch>
-          )}
-          {([-1, 1] as const).map((dir) => (
-            <button key={dir} type="button" onClick={() => bump(dir)}
-              aria-label={pomodoro ? `One round ${dir < 0 ? "less" : "more"}` : `5 minutes ${dir < 0 ? "less" : "more"}`}
-              className={cx("press absolute bottom-[8%] grid size-13 place-items-center rounded-full bg-card text-ink shadow-[0_6px_18px_-6px_rgb(10_20_90/0.5)] hover:bg-line-soft", dir < 0 ? "left-[17%]" : "right-[17%]")}>
-              {dir < 0 ? <Minus className="size-5" /> : <Plus className="size-5" />}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="rise mt-3" style={{ "--i": 2 } as CSSProperties}>
-        {pomodoro ? (
-          <p className="flex h-12 items-center justify-center text-[15px] text-ink-soft">
-            <span>{POMODORO_WORK} on, {POMODORO_REST} off. <AnimatedDuration minutes={pomodoroTotalMin(pomodoro)} className="font-semibold text-ink" /> in all.</span>
-          </p>
-        ) : (
-          <div className="grid grid-cols-4 gap-2">
-            {PRESETS.map((m) => (
-              <button key={m} type="button" onClick={() => save({ ...state, minutes: m })} aria-pressed={state.minutes === m} aria-label={`${m} minutes`}
-                className={cx("press poster h-12 rounded-full text-[24px] transition-colors",
-                  state.minutes === m ? "bg-ink text-paper" : "bg-card text-ink-soft hover:text-ink")}>
-                {m}
-              </button>
-            ))}
-          </div>
+    <div>
+      <div ref={setStage} className="focus-stage absolute inset-x-0 top-0">
+        {screen.w > 0 && space && base && (
+          <FocusPoster id="focus-plan" className="absolute left-0 top-0" w={screen.w} h={screen.h} pad={72}
+            top={space.top} horizon={space.bottom} shore={base.bottom + 26} text={[String(amount)]}
+            rays={rays.count} lit={1} bloom={0.34} grow={Math.min(1, (pomodoro ? pomodoroTotalMin(pomodoro) : state.minutes) / 110)} />
         )}
       </div>
 
+      <section ref={setPlan} className="focus-plan relative z-10 mx-auto flex max-w-md flex-col text-center" aria-label="Plan a focus session">
+        {due && !due.schedule.auto && (
+          <DueFocusBanner due={due} onStart={startScheduled}
+            onSkip={() => save({ ...state, skipped: skipKey(due.schedule.id, clockNow) })} />
+        )}
+        <h1 className="sr-only">Focus</h1>
+
+        <div className="rise seg relative flex w-full rounded-full p-1" role="tablist" aria-label="Focus style"
+          style={{ "--i": state.mode === "block" ? 0 : 1, "--n": 2 } as CSSProperties}>
+          <span aria-hidden className="seg-pill" />
+          {(["block", "pomodoro"] as const).map((m) => (
+            <button key={m} type="button" role="tab" aria-selected={state.mode === m} onClick={() => save({ ...state, mode: m })}
+              className={cx("relative z-10 h-10 min-w-0 rounded-full text-[15px] font-semibold transition-colors",
+                state.mode === m ? "text-ink" : "text-ink-soft hover:text-ink")}>
+              {m === "block" ? "One block" : "Pomodoro"}
+            </button>
+          ))}
+        </div>
+
+        {/* The numbers themselves are painted behind this. */}
+        <p className="sr-only" aria-live="polite">{amount} {unit}</p>
+        <div ref={setRoom4} className="mt-4 min-h-24 flex-1" />
+
+        <div className="on-sea pt-[clamp(48px,9svh,84px)]">
+          <button type="button" onClick={() => setSheet("class")} disabled={p.courses.length === 0}
+            className="press group mx-auto flex h-11 max-w-full items-center gap-1.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">
+            <span className="truncate">{unit} {course ? <>of <span key={course.id} className="swap-in inline-block">{course.name}</span></> : "of focus"}</span>
+            {p.courses.length > 0 && <ChevronDown aria-hidden className="size-4 shrink-0 opacity-80 transition-transform duration-200 group-hover:translate-y-0.5" />}
+          </button>
+
+          <div className="mt-2 flex items-center justify-between gap-1.5">
+            <Step dir={-1} label={pomodoro ? "One round less" : "5 minutes less"} onClick={() => bump(-1)} />
+            {pomodoro ? (
+              <p className="min-w-0 flex-1 text-[15px] leading-snug">
+                {POMODORO_WORK} on, {POMODORO_REST} off.<br /><AnimatedDuration minutes={pomodoroTotalMin(pomodoro)} className="font-semibold" /> in all
+              </p>
+            ) : PRESETS.map((m) => (
+              <button key={m} type="button" onClick={() => save({ ...state, minutes: m })} aria-pressed={state.minutes === m} aria-label={`${m} minutes`}
+                className={cx("press poster focus-dot rounded-full text-[25px] leading-none transition-colors",
+                  state.minutes === m ? "bg-[#fffaf0] text-[#15110f]" : "bg-white/18 text-[#fffaf0] hover:bg-white/28")}>
+                {m}
+              </button>
+            ))}
+            <Step dir={1} label={pomodoro ? "One round more" : "5 minutes more"} onClick={() => bump(1)} />
+          </div>
+
+          <button ref={setDock} type="button" onClick={start} aria-label={`Start ${amount} ${pomodoro ? unit : "minute"}${pomodoro ? "" : " focus"}`}
+            className="press sun-button poster mt-3.5 flex h-[66px] w-full items-center justify-center rounded-full text-[32px] leading-none">
+            Lock in
+          </button>
+        </div>
+      </section>
+
+      <div className="relative z-10 mx-auto max-w-md pt-16 text-center">
+      {(todayMin > 0 || streak > 0) && (
+        <p className="reveal mb-7">
+          <span className="poster block text-[44px] leading-[0.9]"><AnimatedNumber value={todayMin} decimals={0} /> min today</span>
+          {streak > 0 && <span className="mt-1.5 block text-[17px] font-semibold tracking-[-0.01em]"><AnimatedNumber value={streak} decimals={0} /> {streak === 1 ? "day" : "days"} in a row</span>}
+        </p>
+      )}
+
       {room.code && (
-        <section className="rise mt-8" aria-label="Studying with friends">
+        <section className="reveal mb-7" aria-label="Studying with friends">
           <FriendsRow room={room} mine={mine} now={tick} onInvite={() => setSheet("friends")} />
           {joinable && (
             <button type="button" onClick={() => joinFriend(joinable)} className="pop-in press mt-4 h-12 w-full rounded-full bg-card text-[16px] font-semibold ring-1 ring-line hover:bg-line-soft">
@@ -264,21 +276,13 @@ export function FocusScreen(p: ScreenProps) {
         </section>
       )}
 
-      <div className="rise mt-7 divide-y-2 divide-line border-y-2 border-line" style={{ "--i": 3 } as CSSProperties}>
-        {p.courses.length > 0 && <Row label="Studying" value={course?.name ?? "Anything"} onClick={() => setSheet("class")} />}
+      <div className="reveal divide-y-2 divide-line border-y-2 border-line">
         <Row label="Blocking" value={blockingLine(state, Boolean(iphone))} onClick={() => setSheet("blocking")} />
         <Row label="Schedule" value={scheduleLine(state.schedules, clockNow)} onClick={() => setSheet("schedule")} />
         <Row label="With friends" value={!room.code ? "Just me" : room.friends.length ? room.friends.map((m) => m.name).join(", ") : "Waiting for them"} onClick={() => setSheet("friends")} />
       </div>
       {room.error && !sheet && <p role="alert" className="mt-3 text-[14px] text-bad">{room.error}</p>}
 
-      <div className="start-dock pointer-events-none sticky z-10 -mx-4 mt-4 px-4 pb-3 pt-10 lg:pb-6">
-        <button type="button" onClick={start}
-          className="press sun-button pointer-events-auto flex h-16 w-full items-center justify-center gap-2.5 rounded-full text-[19px] font-semibold">
-          <span className="inline-flex items-baseline gap-[0.28em]">
-            Start <AnimatedNumber value={pomodoro ? state.rounds : state.minutes} decimals={0} /> {pomodoro ? (state.rounds === 1 ? "round" : "rounds") : "min focus"}
-          </span>
-        </button>
       </div>
 
       {sheet &&
@@ -310,6 +314,36 @@ export function FocusScreen(p: ScreenProps) {
         )}
     </div>
   );
+}
+
+/** A round − or + at the end of the row. */
+function Step({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: () => void }) {
+  const Icon = dir < 0 ? Minus : Plus;
+  return (
+    <button type="button" onClick={onClick} aria-label={label}
+      className="press focus-dot grid place-items-center rounded-full bg-white/18 text-[#fffaf0] hover:bg-white/28">
+      <Icon className="size-5" strokeWidth={2.6} />
+    </button>
+  );
+}
+
+/** Where an element sits inside another, measured again whenever either changes size. */
+function usePlace(el: HTMLElement | null, inside: HTMLElement | null, watch: HTMLElement | null): { top: number; bottom: number } | null {
+  const [at, setAt] = useState<{ top: number; bottom: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!el || !inside) return;
+    const read = () => {
+      const [a, b] = [el.getBoundingClientRect(), inside.getBoundingClientRect()];
+      const zoom = b.width / Math.max(1, inside.offsetWidth);
+      const next = { top: (a.top - b.top) / zoom, bottom: (a.bottom - b.top) / zoom };
+      setAt((p) => (p && Math.abs(p.top - next.top) + Math.abs(p.bottom - next.bottom) < 0.5 ? p : next));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    for (const x of [el, inside, watch]) if (x) ro.observe(x);
+    return () => ro.disconnect();
+  }, [el, inside, watch]);
+  return at;
 }
 
 /** One setting on one line: what it is, what it's set to. Tapping opens it. */
@@ -402,9 +436,13 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
     return () => window.removeEventListener("resize", read);
   }, []);
   const friends = room.friends.length > 0;
-  const h = Math.round(Math.max(230, Math.min(620, win.h - (friends ? 336 : 214) - (rule.kind === "locked" ? 34 : 0))));
-  const w = Math.round(Math.min(win.w - 12, 480, h / 1.02));
-  const { sun } = archLayout(w, h);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const foot = useSize(panel).h;
+  const [notch, setNotch] = useState(0);
+  const total_ = Math.max(0, Math.ceil(left / 1000));
+  const pad2 = (v: number) => String(v).padStart(2, "0");
+  // The numbers end where the water starts, a little above the words.
+  const horizon = Math.round(win.h - foot - Math.min(118, win.h * 0.12));
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -415,52 +453,46 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
   }, []);
 
   return (
-    <div className="focus-overlay fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]" role="dialog" aria-modal="true" aria-label="Focus session">
-      <div className="flex w-full max-w-md flex-col items-center text-center">
-        <p className="max-w-full truncate text-[17px] font-semibold tracking-[-0.01em]">
+    <div className="focus-overlay fixed inset-0 z-[60] overflow-hidden" role="dialog" aria-modal="true" aria-label="Focus session">
+      <span ref={(el) => setNotch(el?.offsetHeight ?? 0)} aria-hidden className="absolute h-[env(safe-area-inset-top)] w-0" />
+      {win.w > 0 && foot > 0 && (
+        <FocusPoster id={`focus-${session.id}`} className="absolute left-0 top-0" w={win.w} h={win.h}
+          top={notch + 22} horizon={horizon} shore={win.h + 90}
+          text={done ? [`+${minutes}`] : [pad2(Math.floor(total_ / 60)), pad2(total_ % 60)]}
+          rays={span.count} lit={done ? (session.completed ? 1 : whole) : progress}
+          bloom={done && session.completed ? 1 : mix(0.16, 1, whole)} grow={done && session.completed ? 1 : mix(0.08, 1, whole)}
+          sunUp={done ? 1 : mix(0.12, 1, Math.min(1, whole * 1.5))} />
+      )}
+      <div ref={setPanel} className="on-sea absolute inset-x-0 bottom-0 mx-auto flex max-w-md flex-col items-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-ink">
+        {!done && <span role="timer" className="sr-only">{Math.floor(total_ / 60)} minutes {total_ % 60} seconds left</span>}
+        <p className="poster max-w-full truncate text-[36px] leading-[1.02]">
           {done ? (session.completed ? (together.length ? `You and ${together.join(" and ")} did it` : "You did it") : "Session ended")
-            : phase ? (phase.phase === "break" ? "Break time" : `Round ${phase.round} of ${session.pomodoro!.rounds}${courseName ? `, ${courseName}` : ""}`)
+            : phase?.phase === "break" ? "Break time"
             : courseName ?? "Focus"}
         </p>
-        <p className="text-[14px] text-ink-soft">
-          {done ? (session.completed ? "Every ray is lit." : "What you did still counts.")
+        <p className="mt-1 text-[15px]">
+          {done ? `${minutes} ${minutes === 1 ? "minute" : "minutes"} of ${courseName ?? "focus"}. ${session.completed ? "Every ray is lit." : "What you did still counts."}`
             : phase?.phase === "break" ? `Stretch, drink water, no scrolling. ${phase.round} of ${session.pomodoro!.rounds} done.`
+            : phase ? `Round ${phase.round} of ${session.pomodoro!.rounds}, every ray is ${span.each}`
             : `${label} focus, every ray is ${span.each}`}
         </p>
-
-        <div className="-mx-4 mt-3">
-          {win.w > 0 && (
-            <FocusArch id={`focus-${session.id}`} w={w} h={h} rays={span.count} lit={done ? (session.completed ? 1 : whole) : progress} bloom={done && session.completed ? 1 : whole}>
-              {done ? (
-                <>
-                  <p className="poster leading-[0.8]" style={{ fontSize: sun.r * 1.05 }}><AnimatedNumber value={minutes} decimals={0} prefix="+" /></p>
-                  <p className="text-[16px] font-semibold" style={{ marginTop: sun.r * -0.12 }}>{minutes === 1 ? "minute" : "minutes"}</p>
-                </>
-              ) : (
-                <p className="poster leading-[0.8] tabular-nums" style={{ fontSize: sun.r * (left >= 6_000_000 ? 0.66 : 0.8) }} aria-live="off">
-                  <Countdown ms={left} />
-                </p>
-              )}
-            </FocusArch>
-          )}
-        </div>
 
         {friends && <div className="mt-3"><FriendsRow room={room} mine={mine} now={now} small /></div>}
 
         <div className="mt-4 w-full">
           {done ? (
-            <button type="button" onClick={onClose} className="press sun-button h-14 w-full rounded-full text-[17px] font-semibold">
+            <button type="button" onClick={onClose} className="press sun-button poster h-[62px] w-full rounded-full text-[28px] leading-none">
               Done
             </button>
           ) : rule.kind === "tap" ? (
-            <button type="button" onClick={onEnd} className="press h-14 w-full rounded-full bg-card text-[17px] font-semibold text-ink">
+            <button type="button" onClick={onEnd} className="press h-14 w-full rounded-full bg-[#fffaf0] text-[17px] font-semibold text-[#15110f]">
               End session
             </button>
           ) : rule.kind === "hold" ? (
             <HoldButton ms={rule.ms} onDone={onEnd} label="Hold to end early" />
           ) : (
             <div>
-              <p className="mb-2.5 text-[14px] text-ink-soft">Locked until the timer ends.</p>
+              <p className="mb-2.5 text-[14px]">Locked until the timer ends.</p>
               <HoldButton ms={rule.emergencyHoldMs} onDone={onEnd} label="Emergency unlock (hold 10s)" quiet />
             </div>
           )}
@@ -469,6 +501,8 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
     </div>
   );
 }
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Press and hold to confirm: a fill sweeps across slowly; letting go snaps it back fast. */
 function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => void; label: string; quiet?: boolean }) {
@@ -512,7 +546,7 @@ function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => vo
       onContextMenu={(e) => e.preventDefault()}
       className={cx(
         "press hold-button relative h-14 w-full select-none overflow-hidden rounded-full text-[17px] font-semibold",
-        quiet ? "bg-card/60 text-ink-soft" : "bg-card text-ink",
+        quiet ? "bg-white/18 text-[#fffaf0]" : "bg-[#fffaf0] text-[#15110f]",
       )}
       style={{ "--hold": `${ms}ms` } as CSSProperties}
       data-holding={holding}

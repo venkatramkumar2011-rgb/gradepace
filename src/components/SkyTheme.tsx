@@ -1,22 +1,8 @@
 "use client";
 
-import { Moon, Sun, Sunset } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
-import { applyThemePreference, isDark, readThemePreference, skyTime, type ThemePreference } from "@/lib/theme";
+import { applyThemePreference, readThemePreference, showSky, skyNow, type ThemePreference } from "@/lib/theme";
 import { tapThrough } from "@/lib/tapThrough";
-import { IconButton } from "./ui";
-
-const NEXT: Record<ThemePreference, ThemePreference> = {
-  time: "light",
-  light: "dark",
-  dark: "time",
-};
-
-const LABEL: Record<ThemePreference, string> = {
-  time: "Theme: follows the time of day (tap for light)",
-  light: "Theme: light (tap for dark)",
-  dark: "Theme: dark (tap to follow the time of day)",
-};
 
 const CHANGE_EVENT = "gradepace-theme-change";
 
@@ -29,20 +15,22 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** The saved theme choice, kept in sync everywhere it's shown. */
+/** The saved sky, kept in sync everywhere it's shown. */
 export function useThemePreference(): ThemePreference {
-  return useSyncExternalStore(subscribe, readThemePreference, () => "time" as const);
+  return useSyncExternalStore(subscribe, readThemePreference, () => "auto" as const);
 }
 
-/** In "time of day", moves the sky on as the day goes: checked every minute and whenever you come back. Renders nothing. */
+/** Moves the sky along with the real day: checked every minute and whenever you come back. Renders nothing. */
 export function SkyClock() {
   const pref = useThemePreference();
   useEffect(() => {
-    if (pref !== "time") return;
+    if (pref !== "auto") return;
     const tick = () => {
-      const root = document.documentElement;
-      if (document.hidden || root.dataset.sky === skyTime(new Date())) return;
-      setThemePreference("time");
+      if (document.hidden) return;
+      const sky = skyNow("auto", new Date());
+      // A new part of the day changes the page's colors too, so it spreads across the screen.
+      if (document.documentElement.dataset.sky !== sky.time) setThemePreference("auto");
+      else showSky(sky);
     };
     tick();
     const id = window.setInterval(tick, 60_000);
@@ -65,8 +53,6 @@ const watchTheme = (cb: () => void) => {
 export const useDark = () =>
   useSyncExternalStore(watchTheme, () => document.documentElement.dataset.theme === "dark", () => false);
 
-const resolved = (pref: ThemePreference) => (isDark(pref) ? "dark" : "light");
-
 /** The latest pick, which the page may still be a frame or two behind. */
 let wanted: ThemePreference | null = null;
 let run = 0;
@@ -74,22 +60,21 @@ let run = 0;
 export const latestThemePick = () => wanted ?? readThemePreference();
 
 /**
- * Saves the theme and morphs the whole page into it: the new theme grows out of
- * `origin` (the control that was tapped) as a soft-edged circle. Falls back to an
+ * Saves the sky and morphs the whole page into it: the new one grows out of
+ * `origin` (the control that was tapped) as a circle. Falls back to an
  * instant switch without View Transitions or with reduced motion.
  */
 export function setThemePreference(pref: ThemePreference, origin?: { x: number; y: number }) {
   const id = ++run;
   wanted = pref;
   const apply = () => {
-    // The browser runs this a moment later; if another theme was tapped since, that one wins.
+    // The browser runs this a moment later; if another sky was tapped since, that one wins.
     applyThemePreference(wanted ?? pref);
     if (id === run) wanted = null;
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };
   const root = document.documentElement;
-  const before = root.dataset.theme ?? resolved(readThemePreference());
-  const changes = resolved(pref) !== before;
+  const changes = skyNow(pref, new Date()).time !== root.dataset.sky;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches || root.hasAttribute("data-reduce-motion");
   if (!changes || reduce || typeof document.startViewTransition !== "function") {
     apply();
@@ -112,25 +97,4 @@ export function setThemePreference(pref: ThemePreference, origin?: { x: number; 
   vt.finished.finally(() => {
     if (id === run) root.classList.remove("theme-vt");
   });
-}
-
-/** Cycles time of day → light → dark. */
-export function ThemeToggle() {
-  const pref = useThemePreference();
-
-  const current = pref;
-  const Icon = current === "dark" ? Moon : current === "light" ? Sun : Sunset;
-
-  return (
-    <IconButton
-      label={LABEL[current]}
-      className="size-9 text-ink-soft"
-      onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        setThemePreference(NEXT[current], { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-      }}
-    >
-      <Icon className="size-[18px]" />
-    </IconButton>
-  );
 }

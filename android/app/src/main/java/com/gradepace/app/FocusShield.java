@@ -35,7 +35,7 @@ final class FocusShield {
     private static final int GLOW = Color.parseColor("#6B73CF");
     private static final int CREAM = Color.parseColor("#FDF1DC");
     private static final int MIST = Color.parseColor("#B9C0E8");
-    private static final int SUN = Color.parseColor("#FFC91F");
+    private static final int PINK = Color.parseColor("#FF8DBF");
     private static final int INK = Color.parseColor("#15110F");
     private static final int LINE = Color.parseColor("#4A55A6");
     private static final int FILL = Color.parseColor("#333E86");
@@ -121,7 +121,7 @@ final class FocusShield {
         TextView line = text(label(app) + " is blocked until " + until + ".", 17, MIST);
         page.addView(line, spaced(8));
 
-        Button back = pill("Back to studying", INK, solid(SUN));
+        Button back = pill("Back to studying", INK, solid(PINK));
         back.setOnClickListener((v) -> onLeave.run());
         page.addView(back, wide(36));
 

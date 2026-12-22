@@ -33,7 +33,7 @@ function skyFor(hue: number, dark: boolean): Palette {
     sk1: dark ? at(0.26, 0.55) : at(warm ? 0.42 : 0.52),
     sk2: dark ? at(0.36, 0.5) : at(warm ? 0.5 : 0.62),
     ray: dark ? at(0.5, 0.5) : at(warm ? 0.6 : 0.72, 0.85),
-    sn0: rgb("#ffd22e"), sn1: rgb(warm ? "#fff0c2" : "#ffb01f"),
+    sn0: rgb(dark ? "#ffc4de" : "#ffd22e"), sn1: rgb(dark ? "#ff86b8" : warm ? "#fff0c2" : "#ffb01f"),
     se0: rgb(dark ? "#0b1246" : "#1b3fd6"), se1: rgb(dark ? "#193494" : "#2f7bf5"),
     uMoon: 0, uGlow: 16,
   };
@@ -71,7 +71,7 @@ function draw(canvas: HTMLCanvasElement, c: ClassCardData, dark: boolean, hidden
   const g = canvas.getContext("2d");
   if (!g) return;
   const a = artist();
-  const st = STUCCO[dark ? "dark" : "light"];
+  const st = STUCCO[dark ? "night" : "day"];
   const { currentGrade: grade, targetGrade } = c.req;
   const pal = skyFor(c.hue, dark);
   const size = { w: W, h: H, scale: SCALE };

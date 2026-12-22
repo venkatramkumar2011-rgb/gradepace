@@ -6,8 +6,9 @@ import { shoreAt, shoreline, type GradePoint } from "@/lib/gradeHistory";
 import { cx } from "../ui";
 import { easeOut, FLOWERS, grain, mix } from "./flora";
 import { artist } from "./gl";
-import { PALETTES, STUCCO, paletteFor } from "./palettes";
+import { STUCCO, paletteFor } from "./palettes";
 import { brush, useBox, useLive } from "./useLive";
+import { stirWater } from "./water";
 
 const UP = 320;
 /** How far below the horizon things sit, in CSS px. */
@@ -50,12 +51,12 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
   );
   const look = JSON.stringify([horizon, history, req.currentGrade, req.targetGrade, req.minAchievable, req.maxAchievable, hidden, box]);
 
-  useLive(host, "course", look, ({ w, scale, dark, sky }) => {
+  useLive(host, "course", look, ({ w, scale, dark, sky, paper, still, host: el }) => {
     const [cb, cf] = [back.current, front.current];
     if (!cb || !cf || !shore || !box || horizon < 1) return null;
     const a = artist();
-    const pal = PALETTES[paletteFor("sunset", dark, sky)];
-    const st = STUCCO[dark ? "dark" : "light"];
+    const pal = paletteFor("coral", { sky, paper });
+    const st = STUCCO[sky.time];
     const wide = w >= 640;
     const g0 = brush(cb, w, UP + horizon + 6, scale);
     const g1 = brush(cf, w, SEA.h + 6, scale);
@@ -74,7 +75,7 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
       const n = 9;
       const reach = (y: number) => ty + ((y - ty) * (far - tx)) / (end - tx);
       for (let i = 0; i < n * 2; i++) {
-        gf.fillStyle = i % 2 ? "rgb(255 214 70 / 0.62)" : "rgb(255 196 20 / 0.96)";
+        gf.fillStyle = dark ? (i % 2 ? "rgb(190 140 255 / 0.4)" : "rgb(255 134 184 / 0.82)") : i % 2 ? "rgb(255 214 70 / 0.62)" : "rgb(255 196 20 / 0.96)";
         gf.beginPath();
         gf.moveTo(tx, ty);
         gf.lineTo(far, reach(mix(y0, y1, i / (n * 2))));
@@ -113,14 +114,14 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
 
     const paintSea = (t: number, time: number) => {
       g1.clearRect(0, 0, w, SEA.h + 6);
-      a.scene(g1, { w, h: SEA.h + 6, scale }, 1, { ...pal, uSun: [sun.x, 0], uSunR: sun.r, uHz: 3, T: time % 600 }, tex);
+      a.scene(g1, { w, h: SEA.h + 6, scale }, 1, { ...pal, uSun: [sun.x, 0], uSunR: sun.r, uHz: 3, T: time % 600, uFade: [SEA.bottom + 34, SEA.h - 2], ...stir.uniforms(time) }, tex);
       if (open) {
         g1.save();
         g1.beginPath();
         g1.rect(tx - 1, 0, (w - tx + 2) * easeOut(t * 1.2 - 0.2), SEA.h);
         g1.clip();
         g1.drawImage(fan, 0, 0, w, SEA.h + 6);
-        g1.strokeStyle = "#15110f";
+        g1.strokeStyle = st.ink;
         g1.lineWidth = 3.4;
         g1.lineCap = "round";
         g1.setLineDash([0.1, 9]);
@@ -131,10 +132,11 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
         g1.restore();
       }
       grain(g1, 0.1, 0, 6, w, SEA.h - 40);
-      // One water lily, rocking a little.
+      // One water lily, rocking a little, and more when a ripple reaches it.
+      const { lift, lean } = stir.float(lx, ly);
       g1.save();
-      g1.translate(lx, ly + Math.sin(time * 0.9) * 1.2);
-      g1.rotate(Math.sin(time * 0.7) * 0.03);
+      g1.translate(lx, ly + lift + Math.sin(time * 0.9) * 1.6);
+      g1.rotate(lean + Math.sin(time * 0.7) * 0.04);
       g1.beginPath();
       g1.rect(-L * 2, -L * 2, L * 4, L * 2 + L * 0.16);
       g1.clip();
@@ -151,10 +153,12 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
         g1.fill();
       }
     };
+    const stir = stirWater(el, still, { top: horizon, bottom: horizon + SEA.bottom + 6 }, (y) => y + 3 - horizon);
     let settled = -1;
     return {
       intro: 1.3,
-      fps: 20,
+      fps: 24,
+      busy: stir.busy,
       draw(t, time) {
         if (settled < 1) {
           paintSky(easeOut(t * 1.2));
@@ -162,7 +166,10 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
         }
         paintSea(t, time);
       },
-      free: () => tex.free(),
+      free() {
+        stir.free();
+        tex.free();
+      },
     };
   });
 

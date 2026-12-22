@@ -165,5 +165,6 @@ export function sanitizePrefs(s: Record<string, unknown>): Partial<Settings> {
   put("weekStartsOn", pick(s.weekStartsOn, [0, 1] as const));
   put("calendarView", pick(s.calendarView === "week" ? "rays" : s.calendarView, ["rays", "month", "day"] as const));
   put("clock", pick(s.clock, ["12", "24"] as const));
+  if (typeof s.name === "string") put("name", s.name.replace(/\s+/g, " ").trim().slice(0, 24));
   return out;
 }

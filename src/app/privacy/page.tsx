@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · GradePace" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 8, 2026">
+    <LegalPage title="Privacy Policy" updated="December 22, 2026">
       <p>
         GradePace helps you track your grades and plan study time. This page explains what it stores,
         why, and how to remove it. In short: it keeps only what it needs to work, never sells or shares
@@ -16,6 +16,7 @@ export default function Privacy() {
       <ul>
         <li><b>Your account:</b> your email address and your password, stored only as a scrambled hash (scrypt) that can&apos;t be turned back into the password. A one-time recovery code is stored the same way.</li>
         <li><b>Your courses:</b> the classes, grading categories, assignments, scores and settings you add or import.</li>
+        <li><b>Your name</b> (only if you add one): what GradePace calls you when it says hello. Any name works, and you can change or clear it.</li>
         <li><b>Your Canvas connection</b> (only if you connect Canvas): your school&apos;s Canvas address and your Canvas access token, encrypted. GradePace uses it only to read your courses, assignments and grades, and never changes anything in Canvas.</li>
         <li><b>Grade alerts</b> (only if you turn them on): a notification address from your phone or browser, which courses to watch, and the last grades seen, so it can tell what&apos;s new.</li>
         <li><b>A sign-in cookie</b> that keeps you signed in for up to 30 days. There are no advertising or tracking cookies.</li>
@@ -37,15 +38,15 @@ export default function Privacy() {
       <h2>Keeping it safe</h2>
       <p>
         Connections use HTTPS. Passwords and recovery codes are hashed, Canvas tokens are encrypted, and
-        sign-in attempts are rate-limited. You can sign out every other device from the account menu, and
+        sign-in attempts are rate-limited. You can sign out every other device from the round button at the top, and
         changing your password does that automatically.
       </p>
 
       <h2>Your choices</h2>
       <ul>
-        <li><b>Download your data:</b> account menu → Download my data.</li>
+        <li><b>Download your data:</b> the round button at the top → Your account → Download my data.</li>
         <li><b>Disconnect Canvas:</b> Connect Canvas → Disconnect. This deletes the saved token and turns off alerts.</li>
-        <li><b>Delete your account:</b> account menu → Delete account. This permanently removes your account, courses, Canvas connection and alerts.</li>
+        <li><b>Delete your account:</b> the round button at the top → Your account → Delete account. This permanently removes your account, courses, Canvas connection and alerts.</li>
       </ul>
 
       <h2>Age</h2>

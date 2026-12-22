@@ -81,11 +81,12 @@ export class Bower {
   private done = 0;
   private layer: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
-  /** How long one bloom takes to open, as a share of the whole growth. */
-  private readonly open = 0.2;
 
-  /** `bleed`: how far past the left edge (and the right) blooms may go; `w` includes both. */
-  constructor(private w: number, private h: number, scale: number, private bleed = 0) {
+  /**
+   * `bleed`: how far past the left edge (and the right) blooms may go; `w` includes both.
+   * `open`: how long one bloom takes to open, as a share of the whole growth.
+   */
+  constructor(private w: number, private h: number, scale: number, private bleed = 0, private readonly open = 0.2) {
     this.layer = document.createElement("canvas");
     this.layer.width = Math.max(1, Math.round(w * scale));
     this.layer.height = Math.max(1, Math.round(h * scale));
@@ -113,7 +114,8 @@ export class Bower {
       const lit = 0.5 + 0.5 * Math.sin(x * 0.075 + seed) * Math.cos(y * 0.06 - seed * 0.7) + (tone - 0.5) * 0.55;
       const shade = lit > 0.92 ? 3 : lit > 0.62 ? 2 : lit > 0.2 ? 1 : 0;
       this.list.push({
-        x, y, turn, born: clamp(born),
+        // Leaves come first, so green tips lead the way up.
+        x, y, turn, born: clamp(leaf ? born - 0.03 : born),
         r: (leaf ? 15 + big * 7 : 10.5 + big * 6.5) * size,
         img: leaf ? s.leaves[Math.floor(tone * 3.99)] : s.blooms[shade * 3 + Math.floor(big * 2.99)],
       });

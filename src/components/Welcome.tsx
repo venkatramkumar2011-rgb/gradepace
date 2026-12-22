@@ -4,10 +4,10 @@ import { ArrowRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { GradeDial } from "./GradeDial";
-import { FocusArch } from "./scene/FocusArch";
+import { FocusPoster } from "./scene/FocusPoster";
+import { PageScenery } from "./scene/PageScenery";
 import { SkyBand } from "./scene/SkyBand";
 import { useSize } from "./scene/useLive";
-import { ThemeToggle } from "./ThemeToggle";
 import { AnimatedNumber, cx } from "./ui";
 import { LogoMark, Wordmark } from "./LogoMark";
 
@@ -28,7 +28,7 @@ const STEPS = [
 
 /**
  * The welcome page: a poster of the sun going into the sea, a live dial to play
- * with, and a look through Focus's arch.
+ * with, and Focus's poster halfway through a session.
  * `children` is the sign-in panel on servers with accounts.
  */
 export function Welcome({
@@ -49,7 +49,8 @@ export function Welcome({
   useLayoutEffect(() => () => window.scrollTo({ top: 0 }), []);
 
   return (
-    <div className="relative min-h-app overflow-x-clip">
+    <div className="relative isolate min-h-app overflow-x-clip pb-36">
+      <PageScenery />
       {/* Hero */}
       <section ref={setHero} className="relative flex min-h-app flex-col">
         <SkyBand grand own="noon" sunAt={size.w >= 640 ? 0.72 : 0.62} horizon={size.h ? size.h - 128 : 0} column={column} />
@@ -58,7 +59,6 @@ export function Welcome({
             <LogoMark className="size-9" />
             <Wordmark className="text-[19px]" />
           </span>
-          <ThemeToggle />
         </header>
 
         <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pb-[230px] pt-3 sm:px-8 sm:pt-8">
@@ -160,9 +160,10 @@ export function Welcome({
         </div>
         <div ref={setFrame} className="flex justify-center">
           {archW > 0 && (
-            <FocusArch id="welcome-focus" w={archW} h={Math.round(archW * 1.16)} rays={45} lit={0.71} bloom={0.71}>
-              <span className="poster leading-none" style={{ fontSize: archW * 0.21 }}>13:02</span>
-            </FocusArch>
+            <div className="relative overflow-hidden rounded-[36px]" role="img" aria-label="A focus session with 13 minutes and 2 seconds left" style={{ width: archW, height: Math.round(archW * 1.5) }}>
+              <FocusPoster id="welcome-focus" w={archW} h={Math.round(archW * 1.5)} top={26} horizon={Math.round(archW * 1.22)} shore={archW * 1.5 + 60}
+                text={["13", "02"]} rays={45} lit={0.71} bloom={0.71} grow={0.71} />
+            </div>
           )}
         </div>
       </section>

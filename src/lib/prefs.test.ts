@@ -81,3 +81,10 @@ test("saved settings are checked one by one and junk is dropped", () => {
   assert.equal(Object.keys(clean).length, 28);
   assert.deepEqual(sanitizePrefs({ rounding: "always", gpaScale: 6, quietStart: "25:00", prepDays: 30, letterCutoffs: { A: 50, B: 60 } }), {});
 });
+
+test("your name is tidied up, and skipping the question is remembered", () => {
+  assert.equal(sanitizePrefs({ name: "  Maya   Lee " }).name, "Maya Lee");
+  assert.equal(sanitizePrefs({ name: "" }).name, "");
+  assert.equal("name" in sanitizePrefs({ name: 7 }), false);
+  assert.equal(sanitizePrefs({ name: "x".repeat(90) }).name!.length, 24);
+});

@@ -6,9 +6,10 @@ import type { DayRay } from "@/lib/weekRays";
 import { cx } from "../ui";
 import { clamp, FLOWERS, grain, mix, easeOut, spring } from "./flora";
 import { artist } from "./gl";
-import { PALETTES, paletteFor } from "./palettes";
+import { paletteFor } from "./palettes";
 import { lotuses, UP } from "./SkyBand";
 import { brush, useBox, useLive, type Box } from "./useLive";
+import { stirWater } from "./water";
 
 const D = Math.PI / 180;
 /** Half the width of a day's ray, in degrees. Seven of them, 26° apart, fill the sky. */
@@ -48,11 +49,15 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
   const len = (r: DayRay) => (s ? mix(s.min, s.max, Math.pow(clamp(r.load / top), 0.8)) : 0);
   const sea = { shore: 58, h: 112 };
 
-  useLive(host, "week", JSON.stringify([rays, today, horizon, box]), ({ w, scale, dark, sky }) => {
+  useLive(host, "week", JSON.stringify([rays, today, horizon, box]), ({ w, scale, dark, sky, paper, still, host: el }) => {
     const [cb, cf] = [back.current, front.current];
     if (!cb || !cf || !s || horizon < 1) return null;
     const a = artist();
-    const pal = PALETTES[paletteFor("noon", dark, sky)];
+    const pal = paletteFor("noon", { sky, paper });
+    // Past, today and what's coming. At night the sun is a moon, so its rays turn pink and violet.
+    const [past, now, ahead] = dark
+      ? [["#5b54c4", "#8f86f0"], ["#ff4f9e", "#ffb3d6"], ["#a65fe0", "#f0a6e8"]]
+      : [["#ff2f86", "#ff9ec4"], ["#e8240f", "#ff8a1f"], ["#ff7a1f", "#ffd04a"]];
     const hz = UP + horizon;
     const g0 = brush(cb, w, hz + 6, scale);
     const g1 = brush(cf, w, sea.h + 6, scale);
@@ -71,7 +76,7 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
         const e = spring((t - 0.3 - i * 0.05) / 0.42);
         if (t - 0.3 - i * 0.05 <= 0.02) return;
         const [an, h, r1] = [angle(i), HALF * D, Math.max(s.r0 + 6, mix(s.r0, len(day), e))];
-        const colors = day.date < today ? ["#ff2f86", "#ff9ec4"] : day.date === today ? ["#e8240f", "#ff8a1f"] : ["#ff7a1f", "#ffd04a"];
+        const colors = day.date < today ? past : day.date === today ? now : ahead;
         const paintRay = k.createRadialGradient(s.cx, hz, s.r0, s.cx, hz, r1);
         colors.forEach((c, j) => paintRay.addColorStop(j, c));
         const at = (r: number, b: number) => [s.cx + Math.cos(b) * r, hz - Math.sin(b) * r] as const;
@@ -103,10 +108,12 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
     };
     const water = lotuses(a, ([[-0.4, 40, 34], [0.37, 48, 26]] as const).map(([x, y, r]) => ({ x: s.cx + x * Math.min(w, 900), y: horizon + y, r: r * (s.wide ? 1.25 : 1) })), scale, dark);
 
+    const stir = stirWater(el, still, { top: horizon, bottom: horizon + sea.shore + 8 });
     let settled = -1;
     return {
       intro: 1.7,
-      fps: 20,
+      fps: 24,
+      busy: stir.busy,
       draw(t, time) {
         if (settled < 1) {
           paint(t);
@@ -115,15 +122,18 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
         g1.clearRect(0, 0, w, sea.h + 6);
         g1.save();
         g1.translate(0, 3 - horizon);
-        a.scene(g1, { w, h: horizon + sea.h, scale }, 1, { ...pal, uSun: [s.cx, horizon], uSunR: s.r, uHz: horizon, T: time % 600, ring: water.ring }, tex, [horizon - 3, horizon + sea.h]);
+        a.scene(g1, { w, h: horizon + sea.h, scale }, 1, { ...pal, uSun: [s.cx, horizon], uSunR: s.r, uHz: horizon, T: time % 600, uFade: [horizon + sea.shore + 24, horizon + sea.h], ring: water.ring, ...stir.uniforms(time) }, tex, [horizon - 3, horizon + sea.h]);
         g1.restore();
         grain(g1, 0.1, 0, 6, w, sea.shore + 20);
         g1.save();
         g1.translate(0, 3 - horizon);
-        water.draw(g1, time);
+        water.draw(g1, time, stir);
         g1.restore();
       },
-      free: () => tex.free(),
+      free() {
+        stir.free();
+        tex.free();
+      },
     };
   });
 

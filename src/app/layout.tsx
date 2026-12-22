@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: THEME_COLORS.light,
+  themeColor: THEME_COLORS.day,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${britney.variable} ${tanker.variable} h-full antialiased`}
-      // The theme script sets data-theme before React loads.
+      // The theme script sets data-theme and data-sky before React loads.
       suppressHydrationWarning
     >
       <head>

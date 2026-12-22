@@ -6,7 +6,7 @@ import { cardAlt, cardSignature, type ClassCardData } from "@/lib/classCards";
 import { prefs } from "@/lib/prefs";
 import FlexCarousel from "./FlexCarousel";
 import { drawClassCards } from "./scene/cards";
-import { useDark } from "./ThemeToggle";
+import { useDark } from "./SkyTheme";
 import { IconButton } from "./ui";
 
 type Mode = "glass" | "plain";

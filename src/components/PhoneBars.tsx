@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { nativePlugin } from "@/lib/native";
-import { THEME_COLORS } from "@/lib/theme";
+import { THEME_COLORS, type SkyTime } from "@/lib/theme";
 
 /**
  * In the phone apps, keeps the clock and battery readable: light on GradePace's dark
@@ -17,14 +17,14 @@ export function PhoneBars() {
     const apply = () => {
       const dark = root.dataset.theme === "dark";
       const done = android
-        ? android.set({ dark, color: dark ? THEME_COLORS.dark : THEME_COLORS.light })
+        ? android.set({ dark, color: THEME_COLORS[(root.dataset.sky as SkyTime | undefined) ?? "day"] })
         : bars?.setStyle({ style: dark ? "DARK" : "LIGHT" });
       // An older copy of the app may not have this; the bars just stay as they were.
       done?.catch(() => {});
     };
     apply();
     const watch = new MutationObserver(apply);
-    watch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    watch.observe(root, { attributes: true, attributeFilter: ["data-theme", "data-sky"] });
     return () => watch.disconnect();
   }, []);
   return null;

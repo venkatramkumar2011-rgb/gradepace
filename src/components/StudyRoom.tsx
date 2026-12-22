@@ -3,13 +3,14 @@
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/haptics";
+import { NICKNAME_KEY as NAME_KEY } from "@/lib/name";
+import { prefs } from "@/lib/prefs";
 import type { RoomMember } from "@/lib/rooms";
 import { inviteIn, normalizeCode } from "@/lib/share";
 import { play } from "@/lib/sounds";
 import { Modal, cx } from "./ui";
 
 const ROOM_KEY = "gradepace-room";
-const NAME_KEY = "gradepace-room-name";
 const ID_KEY = "gradepace-room-id";
 const CHECK_IN_MS = 15_000;
 
@@ -43,7 +44,7 @@ const inviteLink = (code: string) => `${window.location.origin}/#/focus?room=${c
  */
 export function useStudyRoom(mine: MyFocus) {
   const [code, setCode] = useState<string | null>(() => read(ROOM_KEY) || null);
-  const [name, setName] = useState(() => read(NAME_KEY));
+  const [name, setName] = useState(() => read(NAME_KEY) || prefs().name || "");
   const [invite, setInvite] = useState(readInvite);
   const [members, setMembers] = useState<Friend[]>([]);
   const [error, setError] = useState("");

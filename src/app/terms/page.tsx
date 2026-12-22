@@ -38,7 +38,7 @@ export default function Terms() {
 
       <h2>Ending</h2>
       <p>
-        You can delete your account whenever you like from the account menu. If GradePace shuts down,
+        You can delete your account whenever you like from the round button at the top. If GradePace shuts down,
         you&apos;ll be able to download your data first wherever possible.
       </p>
     </LegalPage>

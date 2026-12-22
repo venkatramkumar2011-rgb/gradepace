@@ -72,6 +72,9 @@
   --shadow-surface: 0 1px 2px rgb(94 66 20 / 0.06);
   --shadow-pop: 0 18px 40px -12px rgb(60 40 20 / 0.3), 0 2px 6px rgb(60 40 20 / 0.08);
   --glow: 0 12px 26px -12px rgb(226 140 10 / 0.6);
+  /* A warm-to-hot pair for little suns, bars and knobs. */
+  --warm-1: #ffd22e;
+  --warm-2: #ff8f2c;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* A gentle spring-like overshoot. */
@@ -79,16 +82,49 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* Dark: the same shore under the moon. Set on <html> by the theme script in layout.tsx. */
+/* The sand takes the light: blush at sunrise, apricot at sunset. Everything else is the day's. */
+:root[data-sky="sunrise"] {
+  --paper: #fbe6e0;
+  --card: #fff8f5;
+  --field: #fffcfa;
+  --line: #e9cbc4;
+  --line-soft: #f4dad4;
+  --track-color: #e6c5bf;
+  --ink-soft: #63504c;
+  --ink-faint: #765f5b;
+  --accent-soft: #ffe0bd;
+  --rays: #fff3da;
+}
+:root[data-sky="sunset"] {
+  --paper: #fcdcc6;
+  --card: #fff4ea;
+  --field: #fffaf5;
+  --line: #ebbfa2;
+  --line-soft: #f6ceb4;
+  --track-color: #e8b999;
+  --ink-soft: #634839;
+  --ink-faint: #75533f;
+  --accent-soft: #ffd99c;
+  --accent-ink: #2b2fb8;
+  --accent-mark: #c94710;
+  --bloom: #a20a54;
+  --ok: #0a5a38;
+  --warn: #734200;
+  --bad: #9c1d17;
+  --rays: #ffc08f;
+}
+
+/* Night: the same shore under a pink moon. No yellow here: the moon, the flowers and every
+   button share one pink. data-theme is set on <html> by the theme script in layout.tsx. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #111741;
   --card: #1b2360;
-  --sun-1: #ffc046;
-  --sun-2: #ffdf8a;
-  --sun-3: #ff86b8;
+  --sun-1: #ff86b8;
+  --sun-2: #ffc2dd;
+  --sun-3: #b48bff;
   --sun-4: #4a6dff;
-  --rays: #8d92e8;
+  --rays: #2a3384;
   --field: #161d52;
   --line: #333e86;
   --line-soft: #262f70;
@@ -96,24 +132,26 @@
   --ink-soft: #b9c0e8; /* 9.6:1 */
   --ink-faint: #939cd2; /* 6.5:1 */
   --track-color: #36418f;
-  --focus: #ffc91f;
-  --accent: #ffc91f;
-  --accent-strong: #ffd657;
-  --accent-soft: #4a3f26;
-  --accent-ink: #ffd257;
-  --accent-mark: #ffb13d;
+  --focus: #ffa3cb;
+  --accent: #ff8dbf;
+  --accent-strong: #ffa5cd;
+  --accent-soft: #47275f;
+  --accent-ink: #ffa9cf;
+  --accent-mark: #ff8dbf;
   --bloom: #ff86b8;
   --on-accent: #15110f;
   --scrim: rgb(5 7 30 / 0.66);
   --ok: #74dba6;
   --ok-soft: #143f49;
-  --warn: #ffd166;
-  --warn-soft: #403a3a;
+  --warn: #ffb79c;
+  --warn-soft: #45304f;
   --bad: #ff9a92;
   --bad-soft: #4a2347;
   --shadow-surface: 0 0 0 transparent;
   --shadow-pop: 0 24px 50px -12px rgb(3 5 25 / 0.7);
-  --glow: 0 12px 30px -10px rgb(255 190 40 / 0.4);
+  --glow: 0 12px 30px -10px rgb(255 110 180 / 0.42);
+  --warm-1: #ffb7d8;
+  --warm-2: #c77dff;
 }
 
 html {
@@ -240,8 +278,8 @@ input[type="range"].budget {
   touch-action: pan-y;
   --track: linear-gradient(
     to right,
-    #ffc91f,
-    #ff8a2f calc(13px + (100% - 26px) * var(--p, 0.5)),
+    var(--warm-1),
+    var(--warm-2) calc(13px + (100% - 26px) * var(--p, 0.5)),
     var(--color-track) calc(13px + (100% - 26px) * var(--p, 0.5))
   );
 }
@@ -262,7 +300,7 @@ input[type="range"].budget::-webkit-slider-thumb {
   height: 26px;
   margin-top: -10px; /* centre on the 6px track */
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffd84a, #ff9a2c);
+  background: linear-gradient(180deg, var(--warm-1), var(--warm-2));
   border: 3px solid #fffaf0;
   box-shadow: 0 0 0 1px rgb(120 84 30 / 0.28), 0 3px 8px rgb(120 84 30 / 0.3);
   cursor: grab;
@@ -276,7 +314,7 @@ input[type="range"].budget::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ffd84a, #ff9a2c);
+  background: linear-gradient(180deg, var(--warm-1), var(--warm-2));
   border: 3px solid #fffaf0;
   box-shadow: 0 0 0 1px rgb(120 84 30 / 0.28), 0 3px 8px rgb(120 84 30 / 0.3);
   cursor: grab;
@@ -395,8 +433,8 @@ html.theme-vt::view-transition-new(root) {
 html.theme-vt::view-transition-old(root) {
   z-index: 1;
 }
-/* The icon and label under the thumb get a small pop when picked. */
-.theme-slider [aria-checked="true"] svg {
+/* The sun under the ring gets a small pop when picked. */
+.theme-slider [aria-checked="true"] .sky-dot {
   animation: theme-pick 420ms var(--ease-out) both;
 }
 @keyframes theme-pick {
@@ -548,35 +586,23 @@ html.theme-vt::view-transition-new(root) {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-/* Theme slider in Settings: a frosted track with a glass thumb over a faint sun-gradient glow. */
+/* Sky picker: one day painted from left to right, with a glass ring you slide along it. */
 .theme-slider {
-  background:
-    radial-gradient(120% 140% at 12% 20%, color-mix(in oklab, #ffc91f 26%, transparent), transparent 60%),
-    radial-gradient(120% 140% at 88% 80%, color-mix(in oklab, #1b3fd6 20%, transparent), transparent 60%),
-    color-mix(in oklab, var(--line-soft) 70%, transparent);
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--card) 55%, var(--track-color)) 0 19.5%,
+    #a9b6ff 20.5%, #ffb7a8 38%, #ffd98a 44%, #8fd0ff 52%, #8fd0ff 57%, #ffd08a 64%, #ff6f5c 77%, #4a3aa6 84%, #111741 92%);
   box-shadow:
-    inset 0 1px 2px color-mix(in oklab, #2a1f10 14%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, var(--line) 70%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
+    inset 0 1px 3px rgb(30 20 60 / 0.22),
+    inset 0 0 0 1px rgb(30 20 60 / 0.08);
 }
 .theme-slider-thumb {
   border-radius: 9999px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.38));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.1));
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    inset 0 0 0 1px rgb(255 255 255 / 0.55),
-    0 4px 14px -4px color-mix(in oklab, #2a1f10 30%, transparent);
-  -webkit-backdrop-filter: blur(10px) saturate(1.6);
-  backdrop-filter: blur(10px) saturate(1.6);
+    inset 0 0 0 2.5px #fffaf0,
+    inset 0 2px 5px rgb(255 255 255 / 0.5),
+    0 5px 14px -4px rgb(20 12 60 / 0.45);
   cursor: grab;
-}
-[data-theme="dark"] .theme-slider-thumb {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    inset 0 0 0 1px rgb(255 255 255 / 0.16),
-    0 6px 16px -6px rgb(0 0 0 / 0.5);
 }
 .theme-slider-thumb {
   position: absolute;
@@ -608,8 +634,7 @@ html.theme-vt .theme-slider {
   .theme-slider-thumb { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .theme-slider, .theme-slider-thumb { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .theme-slider-thumb { background: var(--card); }
+  .theme-slider-thumb { background: none; }
 }
 
 
@@ -643,34 +668,59 @@ html.theme-vt .theme-slider {
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--sun-1) 70%, var(--line)), 0 10px 24px -16px color-mix(in oklab, var(--sun-1) 70%, transparent);
 }
 
-/* Behind the pinned Start button: page content blurs and fades out, all the way
-   down past the tab bar to the bottom of the screen. */
-.start-dock {
-  --dock: calc(66px + max(env(safe-area-inset-bottom), 10px));
-  bottom: var(--dock);
+/* Focus: one screen tall, less a sliver of beach so you can see there's more below. */
+.focus-stage {
+  height: calc(100svh - env(safe-area-inset-top) + 24px);
+  min-height: 580px;
 }
-.start-dock::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 calc(-1 * var(--dock));
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(to top, var(--paper) 55%, color-mix(in oklab, var(--paper) 70%, transparent) 78%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  -webkit-mask-image: linear-gradient(to top, #000 70%, transparent);
-  mask-image: linear-gradient(to top, #000 70%, transparent);
+/* The round buttons in the minutes row: as big as a thumb, a little smaller on a tiny phone. */
+.focus-dot {
+  flex: none;
+  width: min(52px, (100% - 30px) / 6);
+  aspect-ratio: 1;
+}
+.focus-plan {
+  /* Its own top is the header's bottom; its bottom clears the tab bar. */
+  min-height: calc(max(100svh - env(safe-area-inset-top), 556px) - 76px - 62px - max(env(safe-area-inset-bottom), 10px) - 14px);
 }
 @media (min-width: 1024px) {
-  .start-dock { --dock: 0px; }
+  .focus-plan { min-height: calc(max(100svh, 580px) - 76px - 44px); }
 }
-/* Running session: a sunlit wall with one arch in it. */
+/* Words and buttons on open water are light, whatever the sky. */
+.on-sea {
+  --ink: #fffaf0;
+  --ink-soft: #e6ecff;
+  --ink-faint: #cfd8ff;
+  --track-color: rgb(255 255 255 / 0.28);
+  color: #fffaf0;
+}
+/* A giant digit's window: the new one pushes the old one through it. */
+.big-digit {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: clip;
+  overflow-clip-margin: 1px;
+}
+.big-digit > span {
+  position: absolute;
+  inset-inline: 0;
+  text-align: center;
+}
+.big-digit .is-new { animation: digit-in 520ms cubic-bezier(0.3, 1.18, 0.4, 1) both; }
+.big-digit .is-old { animation: digit-out 380ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes digit-in { from { transform: translateY(calc(var(--from) * 100%)); } }
+@keyframes digit-out { to { transform: translateY(calc(var(--from) * -100%)); } }
+@media (prefers-reduced-motion: reduce) {
+  .big-digit .is-new { animation: none; }
+  .big-digit .is-old { display: none; }
+}
+/* Running session: the poster, edge to edge. The color shows for a blink before it paints. */
 .focus-overlay {
-  background: linear-gradient(180deg, #fffaf0, #fbecd6);
+  background: var(--sun-4);
   color: var(--ink);
   animation: focus-in 600ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
-:root[data-theme="dark"] .focus-overlay { background: linear-gradient(180deg, #27317c, #1c2563); }
 @keyframes focus-in {
   from { opacity: 0; transform: scale(1.03); }
 }
@@ -809,7 +859,7 @@ html.theme-vt .theme-slider {
   inset: 0;
   z-index: -1;
   border-radius: 9999px;
-  background: linear-gradient(180deg, #ffd22e, #ff9a2c);
+  background: linear-gradient(180deg, var(--warm-1), var(--warm-2));
   box-shadow: 0 0 0 2.5px var(--paper);
 }
 .cal-today::after {
@@ -818,7 +868,7 @@ html.theme-vt .theme-slider {
   inset: -5px;
   z-index: -2;
   border-radius: 9999px;
-  background: repeating-conic-gradient(from -7.5deg, #ff9a2c 0 15deg, transparent 15deg 30deg);
+  background: repeating-conic-gradient(from -7.5deg, var(--warm-2) 0 15deg, transparent 15deg 30deg);
 }
 .cal-sel {
   background: color-mix(in oklab, var(--sun-1) 22%, transparent);
@@ -1229,7 +1279,7 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 
 
 /* What a piece of work is worth, as a bar of sunset. */
-.weight-bar { background: linear-gradient(90deg, #ffc91f, #ff7a2f); }
+.weight-bar { background: linear-gradient(90deg, var(--warm-1), var(--warm-2)); }
 
 /* Home's way into Focus: the sky behind its arch, the same by day and night. */
 .focus-card {
@@ -1309,7 +1359,7 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   width: 18px;
   height: 18px;
   margin-top: 11px;
-  background: linear-gradient(180deg, #ffd22e, #ff9a2c);
+  background: linear-gradient(180deg, var(--warm-1), var(--warm-2));
 }
 .day-row.is-now { align-items: center; height: 26px; margin: 2px 0 8px; }
 .day-sun { justify-self: center; width: 16px; height: 16px; }
@@ -1326,11 +1376,71 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 .friend-sun .poster { fill: var(--ink); }
 .friend-sun .ray { fill: var(--color-track); transform-box: view-box; transition: fill 400ms ease; }
 .friend-sun:not(.is-on) .ray { fill: transparent; }
-.friend-sun.is-on .disc { fill: #ffc91f; }
+.friend-sun.is-on .disc { fill: var(--accent); }
 .friend-sun.is-on .poster { fill: #15110f; }
-.friend-sun .ray.is-lit { fill: #ff8a2c; }
+.friend-sun .ray.is-lit { fill: var(--warm-2); }
 .friend-sun.is-rest .disc { fill: #ff86b8; }
 .friend-sun.is-rest .ray.is-lit { fill: var(--bloom); }
 @media (prefers-reduced-motion: reduce) { .friend-sun * { transition: none; } }
 
 
+
+
+/* ---------- The account button, and the panel it grows into ---------- */
+/* The panel is always its full size; a window over it opens from the button's own circle,
+   so the button seems to stretch into the menu. */
+.account { filter: drop-shadow(0 1px 2px rgb(94 66 20 / 0.12)) drop-shadow(0 10px 18px rgb(94 66 20 / 0.12)); }
+:root[data-theme="dark"] .account { filter: drop-shadow(0 12px 22px rgb(3 5 25 / 0.55)); }
+.account-panel {
+  max-height: calc(100svh - env(safe-area-inset-top) - 24px);
+  clip-path: inset(0 0 0 0 round 30px);
+  /* A spring that lands softly: quick off the button, then settles. */
+  transition: clip-path 520ms linear(0, 0.012, 0.05 4%, 0.2 9.4%, 0.62 21%, 0.78 27.4%, 0.89 34.6%, 0.955 43%, 0.988 54%, 1);
+}
+@starting-style {
+  .account-panel[data-open="true"] { clip-path: inset(8px 8px calc(100% - 52px) calc(100% - 52px) round 22px); }
+}
+.account-panel[data-open="false"] {
+  clip-path: inset(8px 8px calc(100% - 52px) calc(100% - 52px) round 22px);
+  transition: clip-path 300ms cubic-bezier(0.5, 0, 0.1, 1);
+}
+.account-panel .drop {
+  transition: opacity 300ms ease, transform 460ms var(--ease-out), filter 300ms ease;
+  transition-delay: calc(70ms + var(--i, 0) * 32ms);
+}
+@starting-style {
+  .account-panel[data-open="true"] .drop { opacity: 0; transform: translateY(-14px); filter: blur(5px); }
+}
+.account-panel[data-open="false"] .drop {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+/* Your initial turns into a close mark, in the same spot. */
+.account-face {
+  grid-area: 1 / 1;
+  transition: opacity 200ms ease, rotate 420ms var(--ease-out), scale 420ms var(--ease-out);
+}
+.account-face[data-shown="false"] { opacity: 0; scale: 0.5; }
+.account-face[data-shown="false"]:first-child { rotate: 90deg; }
+.account-face[data-shown="false"]:last-child { rotate: -90deg; }
+@media (prefers-reduced-motion: reduce) {
+  .account-panel, .account-panel[data-open="false"] { clip-path: inset(0 0 0 0 round 30px); transition: opacity 140ms ease; }
+  .account-panel[data-open="false"] { opacity: 0; }
+  .account-panel .drop, .account-face { transition: none; }
+  @starting-style { .account-panel[data-open="true"] .drop { opacity: 1; transform: none; filter: none; } }
+}
+
+/* The suns on the sky picker: low at either end of the day, high in the middle, a moon at night. */
+.sky-dot {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe45c, #ff9a2c);
+}
+.sky-dot.is-sunrise { translate: 0 9px; background: linear-gradient(180deg, #ffe88a, #ff7a5c); }
+.sky-dot.is-day { translate: 0 -7px; width: 22px; height: 22px; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.35); }
+.sky-dot.is-sunset { translate: 0 9px; background: linear-gradient(180deg, #ffe250, #ff4a38); }
+.sky-dot.is-night { background: radial-gradient(circle at 32% 30%, #ffd6e8, #e08ac8); }
+/* Auto is a day and a night in one. */
+.sky-dot.is-auto { width: 22px; height: 22px; background: linear-gradient(90deg, #ffc91f 50%, #1b2360 50%); box-shadow: 0 0 0 2px var(--card); }

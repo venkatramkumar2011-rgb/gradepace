@@ -246,6 +246,10 @@ export interface Settings {
   /** Class times on the calendar. On unless turned off. */
   showClassTimes?: boolean;
 
+  // ---- You ----
+  /** What GradePace calls you. Empty: asked, and you'd rather not say. */
+  name?: string;
+
   // ---- Look and feel ----
   /** Turn off movement across the app, whatever the device says. */
   reduceMotion?: boolean;

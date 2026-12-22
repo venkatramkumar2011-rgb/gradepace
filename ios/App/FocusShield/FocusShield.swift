@@ -41,7 +41,7 @@ class FocusShield: ShieldConfigurationDataSource {
         let night = UIColor(red: 11 / 255, green: 18 / 255, blue: 70 / 255, alpha: 1)
         let cream = UIColor(red: 253 / 255, green: 241 / 255, blue: 220 / 255, alpha: 1)
         let mist = UIColor(red: 185 / 255, green: 192 / 255, blue: 232 / 255, alpha: 1)
-        let sun = UIColor(red: 255 / 255, green: 201 / 255, blue: 31 / 255, alpha: 1)
+        let pink = UIColor(red: 255 / 255, green: 141 / 255, blue: 191 / 255, alpha: 1)
         let ink = UIColor(red: 21 / 255, green: 17 / 255, blue: 15 / 255, alpha: 1)
         return ShieldConfiguration(
             backgroundColor: night,
@@ -49,7 +49,7 @@ class FocusShield: ShieldConfigurationDataSource {
             title: .init(text: title, color: cream),
             subtitle: .init(text: line, color: mist),
             primaryButtonLabel: .init(text: main, color: ink),
-            primaryButtonBackgroundColor: sun,
+            primaryButtonBackgroundColor: pink,
             secondaryButtonLabel: other.map { .init(text: $0, color: cream) }
         )
     }

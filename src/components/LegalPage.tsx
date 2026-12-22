@@ -24,7 +24,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
           {contact ? (
             <>Questions? Email <a className="font-medium text-accent-ink hover:underline" href={`mailto:${contact}`}>{contact}</a>.</>
           ) : (
-            <>Questions about your data? You can download or delete everything from the account menu at any time.</>
+            <>Questions about your data? You can download or delete everything from the round button at the top at any time.</>
           )}
         </p>
       </article>

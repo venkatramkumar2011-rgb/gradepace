@@ -1,7 +1,7 @@
 "use client";
 
 import { prefs } from "@/lib/prefs";
-import { ArrowRight, FlaskConical, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { useState } from "react";
 import { SAMPLE, withoutSample } from "@/lib/seed";
 import { newId, useStore } from "@/lib/store";
@@ -80,18 +80,15 @@ export function DemoBanner() {
   if (hidden || settingsOf(state).hideTips || !state.courses.some((c) => c.id.startsWith(SAMPLE))) return null;
   const clear = () => store.restore(withoutSample(state));
   return (
-    <div role="note" className="relative z-10 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-card px-4 py-3 shadow-[var(--shadow-pop)]">
-      <FlaskConical className="size-5 shrink-0 text-accent-ink" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm">
-        <span className="font-semibold">These are sample classes.</span>{" "}
-        <span className="text-ink-soft">Look around, then start fresh with your own.</span>
-      </p>
-      {/* On phones the button drops to its own row, so the note keeps its width. */}
-        <Button size="sm" variant="primary" className="order-last w-full sm:order-none sm:w-auto" onClick={clear}>Use my own classes</Button>
-        <button type="button" aria-label="Hide this note" onClick={() => setHidden(true)}
-          className="press -mr-1.5 flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
-          <X className="size-4" />
-        </button>
-    </div>
+    <p role="note" className="rise relative z-10 mt-4 flex items-center gap-1 text-[15px] text-ink-soft">
+      <span>
+        These are samples.{" "}
+        <button type="button" onClick={clear} className="press tap font-semibold text-accent-ink">Start with your own</button>
+      </span>
+      <button type="button" aria-label="Hide this note" onClick={() => setHidden(true)}
+        className="press -my-2 grid size-10 place-items-center rounded-full text-ink-faint hover:text-ink">
+        <X className="size-4" />
+      </button>
+    </p>
   );
 }

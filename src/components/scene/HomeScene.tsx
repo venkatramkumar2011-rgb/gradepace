@@ -5,8 +5,9 @@ import { shoreline, type GradePoint } from "@/lib/gradeHistory";
 import { cx } from "../ui";
 import { archPath, Bower, clamp, easeOut, grain, mix, sprites } from "./flora";
 import { artist } from "./gl";
-import { PALETTES, STUCCO, paletteFor } from "./palettes";
+import { STUCCO, paletteFor } from "./palettes";
 import { brush, useBox, useLive } from "./useLive";
+import { stirWater } from "./water";
 
 export interface ArcadeClass {
   id: string;
@@ -36,10 +37,11 @@ function bays(count: number, w: number, column: { left: number; width: number })
 }
 
 /**
- * Home's picture: a white arcade on the shore with the sun coming up behind it.
- * Each class is an arch that fills with bougainvillea: full to the top is your
- * goal, and flowers spilling over the wall are points to spare. The coastline in
- * front is your average over the term, with a pink dot on today.
+ * Home's picture: a white arcade on the shore with the sun behind it, as high as it
+ * is outside. Each class is an arch, and every time you come home bougainvillea grows
+ * up it from the ground: full to the top is your goal, and flowers spilling over the
+ * wall are points to spare. The coastline in front is your average over the term,
+ * with a pink dot on today.
  */
 export function HomeScene({ classes, history, average, today, hidden, column, onOpen, children }: {
   classes: ArcadeClass[];
@@ -70,12 +72,12 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
   );
   const look = JSON.stringify([classes.map((c) => c.gap), history.length, average, hidden, b]);
 
-  useLive(host, "home", look, ({ w, scale, dark, sky }) => {
+  useLive(host, "home", look, ({ w, scale, dark, sky, paper, still, host: el0 }) => {
     const [cb, cw, cf] = [back.current, wall.current, front.current];
     if (!cb || !cw || !cf || !b || !shore) return null;
     const a = artist();
-    const pal = PALETTES[paletteFor("gold", dark, sky)];
-    const st = STUCCO[dark ? "dark" : "light"];
+    const pal = paletteFor("gold", { sky, paper });
+    const st = STUCCO[sky.time];
     const { roof, crown, base, foot, h } = HOME;
     const tall = base - crown;
     const wide = w >= 640;
@@ -83,7 +85,13 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
     const g1 = brush(cw, b.width, foot + 6, Math.min(scale, 4000 / b.width));
     const g2 = brush(cf, w, h - foot + 6, scale);
     const wallScale = Math.min(scale, 4000 / b.width);
-    const sun = { x: b.left + (wide ? Math.min(box!.width * 0.66, 760) : box!.width * 0.4), r: wide ? 128 : 92 };
+    // The sun crosses the picture as it crosses the day: low on the left, high at midday, low on the right.
+    const high = dark ? 0 : Math.sin(Math.PI * clamp(sky.sun));
+    const sun = {
+      x: b.left + Math.min(box!.width, 1080) * (wide ? mix(0.5, 0.78, sky.sun) : dark ? 0.62 : mix(0.26, 0.7, sky.sun)),
+      y: roof + (wide ? mix(4, -70, high) : mix(2, -46, high)),
+      r: wide ? 128 : 92,
+    };
     const sky0 = { w, h: UP + foot + 6, scale };
     const sea0 = { w, h, scale };
 
@@ -95,16 +103,16 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
 
     const paths = classes.map((_, i) => archPath(x(i), b.arch, crown, base));
     const s = sprites(a, dark);
-    const inside = new Bower(b.width, foot + 6, wallScale);
+    const inside = new Bower(b.width, foot + 6, wallScale, 0, 0.09);
     const holes = new Path2D();
     paths.forEach((p) => holes.addPath(p));
-    const over = new Bower(b.width, foot + 6, wallScale);
+    const over = new Bower(b.width, foot + 6, wallScale, 0, 0.12);
     classes.forEach((c, i) => {
       const full = level(c.gap) * tall;
       const top = base - full;
       if (full > 0)
         inside.scatter(s, Math.round((b.arch * full) / 58), 31 + i * 7, [x(i) - 3, top - 3, b.arch + 6, full + 8],
-          (_x, y, r) => (y < top + 3 + r() * 10 ? null : clamp((base - y) / tall) * 0.6 + r() * 0.24));
+          (_x, y, r) => (y < top + 3 + r() * 10 ? null : clamp((base - y) / tall) * 0.6 + r() * 0.045));
       const o = spill(c.gap);
       if (o > 0) {
         const mid = x(i) + b.arch / 2;
@@ -113,9 +121,9 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
         over.scatter(s, Math.round(rx * ry * 0.052), 90 + i, [mid - rx, cy - ry, rx * 2, ry + 52], (px, py) => {
           if (py > cy) {
             const side = Math.abs(px - mid);
-            return side > b.arch / 2 - 8 && side < b.arch / 2 + 4 + o * 0.1 && py < cy + 14 + o * 0.42 ? 0.86 : null;
+            return side > b.arch / 2 - 8 && side < b.arch / 2 + 4 + o * 0.1 && py < cy + 14 + o * 0.42 ? 0.78 + (0.1 * (py - cy)) / 40 : null;
           }
-          return ((px - mid) / rx) ** 2 + ((py - cy) / ry) ** 2 < 1 ? 0.74 + (0.24 * (cy - py)) / ry : null;
+          return ((px - mid) / rx) ** 2 + ((py - cy) / ry) ** 2 < 1 ? 0.62 + 0.26 * Math.hypot((px - mid) / rx, (cy - py) / ry) : null;
         });
       }
     });
@@ -147,8 +155,8 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
         // At night the arches are lit from inside, like lamps along a seafront.
         if (dark) {
           const lamp = g1.createLinearGradient(0, crown, 0, base);
-          lamp.addColorStop(0, "#f08a3c");
-          lamp.addColorStop(1, "#ffd27a");
+          lamp.addColorStop(0, "#5a3fb0");
+          lamp.addColorStop(1, "#c9a0ff");
           g1.fillStyle = lamp;
           g1.fillRect(x(i), crown, b.arch, tall);
         }
@@ -186,14 +194,14 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
       tex.mirror(mirror);
     };
     const paintSky = (rise: number) => {
-      a.scene(g0, sky0, 0, { ...pal, uSun: [sun.x, UP + mix(foot, roof - 4, rise)], uSunR: sun.r, uHz: UP + foot, uRot: 0.2 + (1 - rise) * 0.5, uRayA: pal.uRayA * mix(0.2, 1, rise) });
+      a.scene(g0, sky0, 0, { ...pal, uSun: [sun.x, UP + mix(foot, sun.y, rise)], uSunR: sun.r, uHz: UP + foot, uRot: 0.2 + (1 - rise) * 0.5, uRayA: pal.uRayA * mix(0.2, 1, rise) });
       grain(g0, 0.1, 0, 0, w, UP + foot + 6);
     };
     const paintSea = (time: number) => {
       g2.clearRect(0, 0, w, h);
       g2.save();
       g2.translate(0, -foot + 3);
-      a.scene(g2, sea0, 1, { ...pal, uSun: [sun.x, roof], uSunR: sun.r, uHz: foot, T: time % 600 }, tex, [foot - 3, h]);
+      a.scene(g2, sea0, 1, { ...pal, uSun: [sun.x, roof], uSunR: sun.r, uHz: foot, T: time % 600, uFade: [HOME.shoreBottom + 22, h - 2], ...water.uniforms(time) }, tex, [foot - 3, h]);
       g2.restore();
       grain(g2, 0.1, 0, 6, w, HOME.shoreBottom + 18 - foot);
       if (shore.real) {
@@ -208,18 +216,24 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
         g2.fill();
       }
     };
+    const water = stirWater(el0, still, { top: foot, bottom: HOME.shoreBottom + 10 });
     const onScroll = () => reflect();
     const el = scroller.current;
     el?.addEventListener("scroll", onScroll, { passive: true });
 
     let settled = -1;
     return {
-      intro: 1.7,
-      fps: 20,
+      intro: 2.9,
+      fps: 24,
+      replay: true,
+      busy: water.busy,
       draw(t, time) {
         if (settled < 1) {
-          paintSky(easeOut(t * 1.35));
-          paintWall(clamp((t - 0.06) / 0.94));
+          if (settled < 0.72) paintSky(easeOut(t * 1.4));
+          // Up from the ground at a steady climb, easing off as the last of it tumbles over the wall.
+          // It waits for the screen to finish sliding in, so you see it from the first leaf.
+          const k = clamp((t - 0.13) / 0.87);
+          paintWall(1 - Math.pow(1 - k, 1.55));
           reflect();
           settled = t;
         }
@@ -227,6 +241,7 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
       },
       free() {
         el?.removeEventListener("scroll", onScroll);
+        water.free();
         tex.free();
       },
     };
@@ -278,6 +293,40 @@ function ArchLabel({ name, gap, wide }: { name: string; gap: number | null; wide
       <span className={cx("poster pv mt-0.5 inline-block leading-none", wide ? "text-[34px]" : "text-[27px]", gap !== null && gap > 0 ? "text-bloom" : "text-ink")}>
         {gap === null ? "new" : signed(gap)}
       </span>
+    </span>
+  );
+}
+
+/** A greeting, then your name as big as the page allows: each line is sized to fill its own width. */
+export function NameTitle({ hello, name, maxHeight }: { hello: string; name: string; maxHeight: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState<[number, number]>([44, 84]);
+  useEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    let live = true;
+    const measure = () => {
+      if (!live || !ref.current) return;
+      const g = document.createElement("canvas").getContext("2d")!;
+      g.font = `100px ${getComputedStyle(ref.current).fontFamily}`;
+      const room = el.clientWidth * 0.965;
+      const fit = (s: string) => room / Math.max(0.1, g.measureText(s.toUpperCase()).width / 100);
+      const small = Math.min(fit(hello), 60);
+      setSize([small, Math.max(small * 0.8, Math.min(fit(name), maxHeight / 0.88 - small, 190))].map((v) => Math.floor(v * 10) / 10) as [number, number]);
+    };
+    measure();
+    void document.fonts.ready.then(measure);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      live = false;
+      ro.disconnect();
+    };
+  }, [hello, name, maxHeight]);
+  return (
+    <span ref={ref} className="poster block uppercase" style={{ lineHeight: 0.88 }}>
+      <span className="block whitespace-nowrap" style={{ fontSize: size[0] }}>{hello} </span>
+      <span className="block truncate pb-[0.02em]" style={{ fontSize: size[1] }}>{name}</span>
     </span>
   );
 }
