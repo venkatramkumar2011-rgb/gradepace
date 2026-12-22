@@ -11,6 +11,8 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - Keep everything after the read the same: map each kit's word boxes to `OcrWord` (`src/lib/ocrLayout.ts`) and the table rebuilding, fixes, parser and review screen all carry over. Keep Tesseract.js for the website.
 - [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
 - [x] A Home Screen widget: what's due next and the grade you need. iPhone: small, wide and Lock Screen (`ios/App/GradePaceWidget`). Android: resizable (`NextUpWidget.java`). Both tested on virtual phones, light and dark; the days roll over at midnight with the app closed.
+  - [x] iPhone: the Mediterranean look, matching the app (December 2026).
+  - [ ] Android: the same look. It still has the old colors.
 - [ ] **Focus mode that really blocks apps** (like Opal). Built on both phones; what's left is trying it on a real iPhone and getting Apple's approval for the App Store.
   - [ ] iPhone: built with Apple's Screen Time (`ios/App/Shared/FocusWall.swift` and three extensions; see `docs/NATIVE_APP.md`). Pauses, breaks, Locked, and focus times that start with the app closed. The rules are tested (`npm run test:ios`) and Apple's permission question shows on the virtual iPhone. **Still to do:** see it block an app (needs someone to enter the phone's passcode at the permission step), and request the Family Controls entitlement for TestFlight and the App Store.
   - [ ] Android: start a scheduled focus time with the app closed (iPhone does this; Android needs the app open).

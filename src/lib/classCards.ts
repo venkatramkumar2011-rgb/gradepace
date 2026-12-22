@@ -19,6 +19,12 @@ const pct = (v: number | null) => (v === null ? "—" : prefs().hideGrades ? "�
 /** The grade on a card's sun: "88.1", dots when grades are hidden, "new" before anything is graded. */
 export const shownGrade = (v: number | null) => (v === null ? "new" : prefs().hideGrades ? "••" : v.toFixed(prefs().gradeDecimals ?? 1));
 
+/** How far the flowers have climbed for a grade: all the way round at your goal, 0 before anything is graded. */
+export const goalBloom = (grade: number | null, target: number) =>
+  grade === null ? 0 : Math.min(1, Math.max(0.2, 1 + Math.min(0, grade - target) / 14));
+/** With grades hidden every class gets the same flowers. */
+export const HIDDEN_BLOOM = 0.8;
+
 /** The number that matters most for a class. */
 export function cardFocus(req: TargetRequirements): { value: string; label: string } {
   if (req.status === "IMPOSSIBLE") return { value: pct(req.maxAchievable), label: "best you can finish with" };

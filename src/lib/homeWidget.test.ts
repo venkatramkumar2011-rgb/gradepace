@@ -22,6 +22,15 @@ test("what's due next comes first, with its class's needed grade", () => {
   assert.equal(orgo.label, "needed on what's left");
   assert.equal(orgo.short, "Need 91.3%");
   assert.equal(orgo.tone, "warn");
+  assert.equal(orgo.tag, "needed");
+});
+
+test("the picture shows the grade so far and how close the goal is", () => {
+  const { due } = snap(seed);
+  const [orgo, psych] = ["Organic Chemistry", "Intro to Psychology"].map((n) => due.find((d) => d.course === n)!);
+  assert.ok(orgo.lit > 0.8 && orgo.lit < 1, `${orgo.lit}`);
+  assert.ok(orgo.bloom < 1, "behind the goal, the flowers haven't met");
+  assert.equal(psych.bloom, 1);
 });
 
 test("past-due and undated work stays off the widget", () => {
@@ -40,7 +49,10 @@ test("past-due and undated work stays off the widget", () => {
 test("hidden grades stay hidden on the Home Screen", () => {
   setActivePrefs({ ...plain, hideGrades: true });
   try {
-    for (const d of snap(seed).due) assert.ok(!/\d%/.test(d.need + d.short), d.short);
+    for (const d of snap(seed).due) {
+      assert.ok(!/\d%/.test(d.need + d.short), d.short);
+      assert.deepEqual([d.lit, d.bloom], [0, 0.8]);
+    }
   } finally {
     setActivePrefs(plain);
   }

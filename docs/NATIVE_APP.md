@@ -44,6 +44,12 @@ These features are written for GradePace itself, not from a plugin package:
   (`HomeWidgetPlugin` on both phones). iPhone: `ios/App/GradePaceWidget`, also on the
   Lock Screen. Android: `NextUpWidget.java`. Signing out clears it, and "hide grades"
   hides them there too.
+  - On iPhone it's drawn like the app: the class's arch, rays lit up to the grade, and
+    flowers that meet at the goal. A widget can't run the scene engine, so its pictures
+    are painted ahead of time by `scripts/widget-art/page.tsx` (how to run it is at the
+    top of that file). The measurements there and in `GradePaceWidget.swift` must match.
+  - The lettering is `src/fonts/Tanker-Regular.woff2`, bundled as it is. Its license
+    doesn't allow changing or converting the file.
 
 - **Bar colors** (Android): `AppBarsPlugin.java`, called by `src/components/PhoneBars.tsx`,
   matches the space behind the clock and home bar to GradePace's theme.

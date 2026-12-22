@@ -62,6 +62,14 @@ Light, Dark, or **Time of day** (the default): dawn, day, sunset and night follo
 
 Scenes play an intro once, then tick slowly, stop when off screen, and stay still for reduced motion.
 
+### The iPhone widget
+
+The same arch, small: rays lit up to the grade so far, flowers that only meet at the goal, the
+number you need in Tanker on the sun. Nothing due is the sun fully out and the arch in full
+bloom. On tinted and clear Home Screens it becomes a line drawing with the same rays. On the
+Lock Screen, one ray is lit for each day left. A locked phone or "Hide grades" puts the rays
+out and shows everyone the same flowers.
+
 ## Surfaces
 
 - Lists sit straight on the page with a line between rows. Cards are for forms and things you pick up.

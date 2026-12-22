@@ -132,6 +132,9 @@ enum FocusRulesTests {
         check("nothing left", list.ahead(on(31, 0).addingTimeInterval(9 * 86_400)).isEmpty)
         check("a bad date is ignored", WidgetSnapshot(due: [due("x", "soon")], sample: false).ahead(on(22, 9)).isEmpty)
         check("reads what the website sends", WidgetSnapshot(json: Data(#"{"due":[{"id":"1","title":"T","course":"C","hue":201,"date":"2026-12-26","need":"91.3%","label":"l","short":"s","tone":"warn"}],"sample":true}"#.utf8))?.due.first?.hue == 201)
+        check("reads the picture too", WidgetSnapshot(json: Data(#"{"due":[{"id":"1","title":"T","course":"C","hue":201,"date":"2026-12-26","need":"91.3%","label":"l","short":"s","tone":"warn","tag":"needed","lit":0.88,"bloom":0.7}],"sample":true}"#.utf8))?.due.first?.lit == 0.88)
+        check("whole rays only", [0, 0.881, 1, 1.2, -1].map(WidgetSnapshot.litRays) == [0, 35, 40, 40, 0])
+        check("flowers meet only at the goal", [0, 0.2, 0.5, 0.99, 1].map(WidgetSnapshot.flowers) == [nil, 1, 3, 5, 6])
         check("rubbish is refused", WidgetSnapshot(json: Data("hi".utf8)) == nil)
         print("\(ran) iPhone checks passed")
     }

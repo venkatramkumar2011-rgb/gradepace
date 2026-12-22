@@ -4,7 +4,7 @@
  * its lit rays are the points you have out of 100, and the bougainvillea has grown
  * around the arch as far as you've come toward your goal.
  */
-import { shownGrade, type ClassCardData } from "@/lib/classCards";
+import { goalBloom, HIDDEN_BLOOM, shownGrade, type ClassCardData } from "@/lib/classCards";
 import { archPath, Bower, clamp, climb, FLOWERS, grain, seeded, sprites } from "./flora";
 import { artist } from "./gl";
 import { PALETTES, STUCCO, rgb, type Palette, type RGB } from "./palettes";
@@ -67,9 +67,6 @@ const fontVar = (name: string, fallback: string) => {
   return v ? `${v}, ${fallback}` : fallback;
 };
 
-/** How far up the arch the flowers have climbed: all the way round at your goal. */
-const bloom = (gap: number | null) => (gap === null ? 0 : clamp(1 + Math.min(0, gap) / 14, 0.2, 1));
-
 function draw(canvas: HTMLCanvasElement, c: ClassCardData, dark: boolean, hidden: boolean, sans: string, poster: string) {
   const g = canvas.getContext("2d");
   if (!g) return;
@@ -112,7 +109,7 @@ function draw(canvas: HTMLCanvasElement, c: ClassCardData, dark: boolean, hidden
 
   // Bougainvillea climbs both sides of the arch and meets at the top when you reach your goal.
   const b = new Bower(W, H, SCALE);
-  const up = hidden ? 0.8 : bloom(grade === null ? null : grade - targetGrade);
+  const up = hidden ? HIDDEN_BLOOM : goalBloom(grade, targetGrade);
   if (up > 0) {
     climb(b, sprites(a, dark), ARCH, 150, 11 + Math.round(c.hue), { size: 0.86 });
     b.ready();

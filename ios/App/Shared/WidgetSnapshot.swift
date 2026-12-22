@@ -18,6 +18,26 @@ struct WidgetSnapshot: Codable, Equatable {
         var short: String
         /// "ok", "warn" or "bad".
         var tone: String
+        /// What the number is, short enough to sit under it on the sun: "needed".
+        /// This and the two below are missing from lists made before December 2026.
+        var tag: String?
+        /// How much of the sun's rays are lit: the grade so far, 0 to 1.
+        var lit: Double?
+        /// How far the flowers have climbed: 1 is at the goal.
+        var bloom: Double?
+    }
+
+    /// How many rays the widget's sun has. The pictures are painted to match.
+    static let rays = 40
+
+    /// Whole rays, so the light never stops halfway across one.
+    static func litRays(_ lit: Double) -> Int { Int((min(1, max(0, lit)) * Double(rays)).rounded()) }
+
+    /// Which flower picture to show, 1 to 6, or nil for none. They only meet over the arch (6) at the goal.
+    static func flowers(_ bloom: Double) -> Int? {
+        if bloom <= 0 { return nil }
+        if bloom >= 1 { return 6 }
+        return ([0.24, 0.36, 0.48, 0.6, 0.72].lastIndex { $0 <= bloom } ?? 0) + 1
     }
 
     var due: [Due]
