@@ -669,6 +669,27 @@ html.theme-vt .theme-slider {
 }
 
 /* The big start button: the logo gradient, slowly drifting, with a soft glow. */
+/* Behind the pinned Start button: page content blurs and fades out, all the way
+   down past the tab bar to the bottom of the screen. */
+.start-dock {
+  --dock: calc(66px + max(env(safe-area-inset-bottom), 10px));
+  bottom: var(--dock);
+}
+.start-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--dock));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--paper) 55%, color-mix(in oklab, var(--paper) 70%, transparent) 78%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to top, #000 70%, transparent);
+  mask-image: linear-gradient(to top, #000 70%, transparent);
+}
+@media (min-width: 1024px) {
+  .start-dock { --dock: 0px; }
+}
 .start-button {
   color: var(--on-accent);
   background: linear-gradient(110deg, var(--sun-1), var(--sun-2) 45%, var(--sun-1) 70%, var(--sun-3));
@@ -735,7 +756,6 @@ html.theme-vt .theme-slider {
   bottom: 0;
   left: calc(var(--glide-lo) * 100% / var(--n));
   width: calc(var(--glide-span) * 100% / var(--n));
-  view-transition-name: tab-pill;
 }
 @media (min-width: 1024px) {
   .tab-indicator {
@@ -748,23 +768,34 @@ html.theme-vt .theme-slider {
     height: calc((var(--glide-span) - 1) * (var(--seg) + 0.25rem) + var(--seg));
   }
 }
-/* During a screen change the pill rides the view transition (see stretchTabPill
-   in useRoute.ts, which gives it the same stretch); the live one just jumps. */
-html.nav-vt .tab-indicator {
-  transition: none;
+/* The dark icons, cut to the pill's exact outline as it moves. */
+.tab-ink {
+  clip-path: inset(0 calc(100% - (var(--glide-hi) + 1) * 100% / var(--n)) 0 calc(var(--glide-lo) * 100% / var(--n)) round 999px);
 }
-::view-transition-group(tab-pill) {
+@media (min-width: 1024px) {
+  .tab-ink {
+    --seg: calc((100% - (var(--n) - 1) * 0.25rem) / var(--n));
+    clip-path: inset(calc(var(--glide-lo) * (var(--seg) + 0.25rem)) 0 calc(100% - var(--glide-hi) * (var(--seg) + 0.25rem) - var(--seg)) 0 round 999px);
+  }
+}
+/* During a screen change the whole bar stays live on its own layer above the
+   sliding screens, so the real pill glides (and stays round) instead of a
+   stretched picture of it. */
+.tabbar {
+  view-transition-name: tabbar;
+}
+::view-transition-group(tabbar) {
   z-index: 40;
-}
-::view-transition-old(tab-pill),
-::view-transition-new(tab-pill) {
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
   animation: none;
+  /* The browser moves the bar's glass blur onto this box: keep it round too. */
+  border-radius: 999px;
 }
-::view-transition-old(tab-pill) {
+::view-transition-old(tabbar) {
+  animation: none;
   opacity: 0;
+}
+::view-transition-new(tabbar) {
+  animation: none;
 }
 .tab-pill {
   background: linear-gradient(135deg, var(--sun-1), color-mix(in oklab, var(--sun-1) 70%, var(--sun-2)));
@@ -1233,13 +1264,13 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 }
 
 
-/* ---------- Liquid glide for sliding highlights ----------
-   Two hidden positions chase the picked option, one fast (the front edge) and
-   one slower (the back edge). The highlight spans whatever is between them, so
-   it stretches toward the new option, its front snaps on, then its back catches
-   up and snaps in behind it, in either direction. Used by .glide elements: the
-   segment pills, the tab bar pill and the theme slider. Each sets --i (the
-   picked option, which may be fractional while dragging) and --n (how many). */
+/* ---------- Fluid glide for sliding highlights ----------
+   Two hidden positions flow to the picked option, the back edge a touch slower
+   than the front, so the highlight eases out longer and gathers itself again in
+   one continuous move: soft start, soft landing, no bounce. Its ends are always
+   full half-circles. Used by the segment pills, the tab bar pill and the theme
+   slider. Each sets --i (the picked option, which may be fractional while
+   dragging) and --n (how many). */
 @property --glide-a {
   syntax: "<number>";
   inherits: false;
@@ -1252,17 +1283,16 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 }
 .seg-pill,
 .tab-indicator,
+.tab-ink,
 .theme-slider-thumb {
   --glide-a: var(--i);
   --glide-b: var(--i);
-  /* Edges stop at the ends of the track, so an overshoot there squishes the
-     pill against the wall instead of poking out of it. */
-  --glide-lo: max(0, min(var(--glide-a), var(--glide-b)));
-  --glide-hi: min(var(--n) - 1, max(var(--glide-a), var(--glide-b)));
+  --glide-lo: min(var(--glide-a), var(--glide-b));
+  --glide-hi: max(var(--glide-a), var(--glide-b));
   --glide-span: calc(var(--glide-hi) - var(--glide-lo) + 1);
   transition:
-    --glide-a 320ms cubic-bezier(0.3, 1.3, 0.5, 1),
-    --glide-b 440ms cubic-bezier(0.22, 1.06, 0.36, 1) 60ms;
+    --glide-a 480ms cubic-bezier(0.35, 0.05, 0.1, 1),
+    --glide-b 525ms cubic-bezier(0.36, 0.045, 0.1, 1);
 }
 /* Horizontal pills inside a 4px (0.25rem) padded track. */
 .seg-pill,
@@ -1275,5 +1305,5 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   transition: scale 180ms var(--ease-out);
 }
 @media (prefers-reduced-motion: reduce) {
-  .seg-pill, .tab-indicator, .theme-slider-thumb { transition: none; }
+  .seg-pill, .tab-indicator, .tab-ink, .theme-slider-thumb { transition: none; }
 }

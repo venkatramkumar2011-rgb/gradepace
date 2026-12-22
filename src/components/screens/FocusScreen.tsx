@@ -298,9 +298,9 @@ export function FocusScreen(p: ScreenProps) {
         <StudyRoom endsAt={roomEndsAt} phase={roomPhase} />
       </div>
 
-      <div className="sticky bottom-[76px] z-10 -mx-4 mt-4 bg-gradient-to-t from-paper from-40% to-transparent px-4 pb-3 pt-10 sm:-mx-6 sm:px-6 lg:bottom-0 lg:pb-6">
+      <div className="start-dock pointer-events-none sticky z-10 -mx-4 mt-4 px-4 pb-3 pt-10 sm:-mx-6 sm:px-6 lg:pb-6">
         <button type="button" onClick={start}
-          className="press start-button mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-lg font-semibold">
+          className="press start-button pointer-events-auto mx-auto flex h-16 w-full max-w-md items-center justify-center gap-2.5 rounded-full text-lg font-semibold">
           <ShieldCheck className="size-5" />
           {pomodoro ? (
             <>Start <AnimatedNumber value={state.rounds} decimals={0} /> {state.rounds === 1 ? "round" : "rounds"}</>

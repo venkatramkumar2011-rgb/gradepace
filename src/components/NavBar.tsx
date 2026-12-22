@@ -15,8 +15,8 @@ const ITEMS = [
 
 /**
  * A floating glass dock on phones, a slim rail on desktop. One tangerine pill
- * slides (with a little spring) from the old tab to the new one; during a screen
- * change it rides the View Transition as its own shared element.
+ * flows from the old tab to the new one; during a screen change the bar stays live
+ * above the sliding screens (see "Fluid glide" in globals.css).
  */
 export function NavBar({ route, navigate, lastCourseId }: {
   route: Route;
@@ -32,13 +32,10 @@ export function NavBar({ route, navigate, lastCourseId }: {
       aria-label="Screens"
       className={cx(
         "tabbar fixed z-30 flex",
-        "inset-x-3 bottom-[max(env(safe-area-inset-bottom),10px)] mx-auto max-w-md justify-between rounded-[30px] p-1.5",
-        "lg:inset-x-auto lg:mx-0 lg:max-w-none lg:bottom-auto lg:left-4 lg:top-1/2 lg:w-[76px] lg:-translate-y-1/2 lg:flex-col lg:gap-1 lg:rounded-[32px] lg:p-2",
+        "inset-x-3 bottom-[max(env(safe-area-inset-bottom),10px)] mx-auto max-w-md justify-between rounded-full p-1.5",
+        "lg:inset-x-auto lg:mx-0 lg:max-w-none lg:bottom-auto lg:left-4 lg:top-1/2 lg:w-[76px] lg:-translate-y-1/2 lg:flex-col lg:gap-1 lg:p-2",
       )}
     >
-      <span aria-hidden className="tab-track pointer-events-none absolute inset-1.5 lg:inset-2" style={{ "--i": index, "--n": ITEMS.length } as CSSProperties}>
-        <span className="tab-pill tab-indicator block rounded-[24px]" />
-      </span>
         {ITEMS.map(({ screen, label, icon: Icon }) => {
           const active = route.screen === screen;
           return (
@@ -47,16 +44,26 @@ export function NavBar({ route, navigate, lastCourseId }: {
               type="button"
               aria-current={active ? "page" : undefined}
               onClick={() => go(screen)}
-              className={cx(
-                "press relative flex flex-1 flex-col items-center gap-0.5 rounded-[24px] px-1 py-2 transition-colors duration-200",
-                active ? "text-on-accent" : "text-ink-faint hover:text-ink",
-              )}
+              className="press relative flex flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-2 text-ink-faint transition-colors duration-300 hover:text-ink"
             >
-              <Icon className="relative size-[20px]" strokeWidth={active ? 2.2 : 1.8} />
+              <Icon className="relative size-[20px]" strokeWidth={1.8} />
               <span className="relative text-[10.5px] font-semibold tracking-[0.01em]">{label}</span>
             </button>
           );
         })}
+      {/* The pill covers the plain icons, and a dark copy of them shows only inside
+          its outline, so each one changes color exactly where the pill touches it. */}
+      <span aria-hidden className="tab-track pointer-events-none absolute inset-1.5 lg:inset-2" style={{ "--i": index, "--n": ITEMS.length } as CSSProperties}>
+        <span className="tab-pill tab-indicator block rounded-full" />
+        <span className="tab-ink absolute inset-0 flex text-on-accent lg:flex-col lg:gap-1">
+          {ITEMS.map(({ screen, label, icon: Icon }) => (
+            <span key={screen} className="flex flex-1 flex-col items-center gap-0.5 px-1 py-2">
+              <Icon className="size-[20px]" strokeWidth={1.8} />
+              <span className="text-[10.5px] font-semibold tracking-[0.01em]">{label}</span>
+            </span>
+          ))}
+        </span>
+      </span>
     </nav>
   );
 }
