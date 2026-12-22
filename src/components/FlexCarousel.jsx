@@ -669,7 +669,9 @@ const FlexCarousel = ({
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      // Phones have 3x screens and small cards: full sharpness there costs the same as 2x on a computer.
+      const sharpest = width < 640 ? 3 : 2;
+      renderer.dpr = Math.min(window.devicePixelRatio || 1, sharpest, Math.sqrt(PIXEL_BUDGET / (width * height)));
       renderer.setSize(width, height);
       target.setSize(Math.max(2, Math.round(width * renderer.dpr)), Math.max(2, Math.round(height * renderer.dpr)));
       lensUniforms.tScene.value = target.texture;

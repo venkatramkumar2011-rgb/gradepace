@@ -16,57 +16,47 @@ const REACH = 0.42;
 const CARD_ASPECT = 240 / 312;
 
 type Glass = {
-  cardHeight: number; gap: number; lensWidth: number; lensHeight: number;
-  roundness: number; bend: number; reach: number; fade: number;
+  cardHeight: number; gap: number; radius: number; depth: number; fade: number;
+  lensWidth: number; lensHeight: number; bend: number; reach: number; dispersion: number;
 };
 
 const WIDE_GLASS: Glass = {
-  cardHeight: CARD_HEIGHT, gap: 20, lensWidth: 1.6, lensHeight: 1.6,
-  roundness: 1, bend: 0.62, reach: REACH, fade: 0.5,
+  cardHeight: CARD_HEIGHT, gap: 20, radius: 26, depth: DEPTH, fade: 0.5,
+  lensWidth: 1.6, lensHeight: 1.6, bend: 0.62, reach: REACH, dispersion: 1,
 };
 
 /**
- * Fits the cards and the glass lens to the strip, so the middle card sits just
- * inside the lens's sharp zone and the bend starts right past it.
+ * Phones get React Bits' own "liquid" look: cards all one size, an even gap, and
+ * the whole row bending as one sheet. The lens is the preset's too, only turned
+ * upright so the middle card stays flat enough to read.
  */
+const PHONE_GLASS: Omit<Glass, "cardHeight"> = {
+  gap: 12, radius: 18, depth: 0, fade: 0,
+  lensWidth: 0.84, lensHeight: 1.22, bend: 0.38, reach: 0.37, dispersion: 0.6,
+};
+const PHONE_CARD_WIDTH = 0.36;
+const isPhone = (width: number) => width < 640;
+
+/** Fits the cards and the glass lens to the strip's real size. */
 function fitGlass(width: number, height: number): Glass {
-  if (width >= 640) {
-    const cardH = CARD_HEIGHT * height;
-    const halfDiag = 0.5 * POP * Math.hypot(cardH * CARD_ASPECT, cardH);
-    const lens = Math.min(1.8, Math.max(0.9, (2 * (halfDiag + 12)) / (1 - REACH) / width));
-    return { ...WIDE_GLASS, lensWidth: lens, lensHeight: lens };
+  if (isPhone(width)) {
+    return { ...PHONE_GLASS, cardHeight: Math.min(0.62, (width * PHONE_CARD_WIDTH) / CARD_ASPECT / height) };
   }
-  // Phones: a round lens would only start bending off the screen. Here the lens
-  // follows the card's own shape, the whole bend fits in the space beside it,
-  // and the side cards tuck in behind the middle one so most of each shows.
-  const cardH = Math.min(CARD_HEIGHT * height, (width * 0.5) / (CARD_ASPECT * POP));
-  const cardW = cardH * CARD_ASPECT;
-  const halfW = (cardW * POP) / 2;
-  const halfH = (cardH * POP) / 2;
-  const sideW = cardW * (1 - DEPTH * 0.16);
-  const spacing = Math.min(cardW + 20, width / 2 - sideW / 2 + 10);
-  const inner = (width / 2 - halfW) * 0.5;
-  const lensW = halfW + 4 + inner;
-  const lensH = halfH + 18 + inner; // the middle card also floats 14px up
-  return {
-    cardHeight: cardH / height,
-    gap: spacing - cardW,
-    lensWidth: (2 * lensW) / width,
-    lensHeight: (2 * lensH) / width,
-    roundness: 0.35,
-    bend: (height * 0.22) / ((lensW + lensH) * 0.45),
-    reach: (2 * inner) / (lensW + lensH),
-    fade: 0, // they overlap here, so see-through cards would show each other's text
-  };
+  // The middle card sits just inside the lens's sharp zone, so the bend and
+  // rainbow edges start right past it.
+  const cardH = CARD_HEIGHT * height;
+  const halfDiag = 0.5 * POP * Math.hypot(cardH * CARD_ASPECT, cardH);
+  const lens = Math.min(1.8, Math.max(0.9, (2 * (halfDiag + 12)) / (1 - REACH) / width));
+  return { ...WIDE_GLASS, lensWidth: lens, lensHeight: lens };
 }
 
 /** The last set of card pictures, kept so coming back to this screen doesn't redraw them. */
 let drawn: { signature: string; urls: Promise<string[]> } | null = null;
 
-function cardPictures(signature: string, cards: ClassCardData[]): Promise<string[]> {
+function cardPictures(signature: string, cards: ClassCardData[], compact: boolean): Promise<string[]> {
   if (drawn?.signature === signature) return drawn.urls;
   const old = drawn?.urls;
-  drawn = { signature, urls: drawClassCards(cards) };
+  drawn = { signature, urls: drawClassCards(cards, compact) };
   // The old pictures stay up until the new ones are on screen.
   void drawn.urls.then(() => old?.then((u) => window.setTimeout(() => u.forEach((x) => URL.revokeObjectURL(x)), 4000)));
   return drawn.urls;
@@ -99,14 +89,17 @@ export function ClassCarousel({
   const index = Math.max(0, cards.findIndex((c) => c.id === selectedId));
   const [mode, setMode] = useState<Mode | null>(null);
   const [srcs, setSrcs] = useState<string[] | null>(null);
-  const signature = cardSignature(cards);
+  // Cards are smaller on a phone, so their words are drawn bigger.
+  const [compact, setCompact] = useState<boolean | null>(null);
+  const signature = `${cardSignature(cards)}|${compact}`;
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser check can only run after mount
   useEffect(() => setMode(pickMode(cards.length)), [cards.length]);
 
   useEffect(() => {
+    if (compact === null) return;
     let live = true;
-    cardPictures(signature, cards).then((u) => { if (live) setSrcs(u); });
+    cardPictures(signature, cards, compact).then((u) => { if (live) setSrcs(u); });
     return () => {
       live = false;
     };
@@ -119,7 +112,11 @@ export function ClassCarousel({
   useEffect(() => {
     const el = stripRef.current;
     if (!el) return;
-    const fit = () => setGlass(fitGlass(Math.max(1, el.clientWidth), el.clientHeight));
+    const fit = () => {
+      const width = Math.max(1, el.clientWidth);
+      setGlass(fitGlass(width, el.clientHeight));
+      setCompact(isPhone(width));
+    };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -137,10 +134,10 @@ export function ClassCarousel({
         {ready && mode === "glass" && (
           <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black_82%,transparent)]">
             <div
-              className="absolute left-1/2 top-[58%] h-[42%] w-[min(52%,300px)] -translate-x-1/2 rounded-full blur-3xl"
+              className="absolute left-1/2 top-[50%] h-[36%] sm:top-[58%] sm:h-[42%] w-[min(52%,300px)] -translate-x-1/2 rounded-full blur-3xl"
               style={{ background: `hsl(${cards[index]?.hue ?? 152} 75% 50% / 0.55)` }}
             />
-            <div className="absolute bottom-[9%] left-1/2 h-[7%] w-[min(40%,220px)] -translate-x-1/2 rounded-[50%] bg-black/45 blur-xl" />
+            <div className="absolute bottom-[19%] left-1/2 h-[7%] sm:bottom-[9%] w-[min(40%,220px)] -translate-x-1/2 rounded-[50%] bg-black/45 blur-xl" />
           </div>
         )}
         {!ready ? (
@@ -154,11 +151,8 @@ export function ClassCarousel({
             intro="fade"
             {...glass}
             tilt={0}
-            dispersion={1}
             liquid={1}
-            radius={26}
             squeeze={0.3}
-            depth={DEPTH}
             captions={false}
             captureWheel={false}
             focusOnClick

@@ -84,7 +84,14 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 const angleFor = (grade: number) => Math.PI + (Math.min(Math.max(grade, 0), 100) / 100) * Math.PI;
 
-function draw(ctx: CanvasRenderingContext2D, c: ClassCardData, sans: string, display: string) {
+/** Type sizes: `compact` is for phones, where the card is shown at about 60%. */
+const TYPE = {
+  roomy: { pad: 20, chip: 11, chipH: 22, name: 22, line: 26, now: 12.5, value: 38, label: 11, labelY: 2 },
+  compact: { pad: 18, chip: 14, chipH: 27, name: 26, line: 29, now: 15.5, value: 39, label: 13.5, labelY: 5 },
+};
+
+function draw(ctx: CanvasRenderingContext2D, c: ClassCardData, sans: string, display: string, compact: boolean) {
+  const t = TYPE[compact ? "compact" : "roomy"];
   const { hue, req } = c;
   const s = STATUS[req.status];
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -101,30 +108,30 @@ function draw(ctx: CanvasRenderingContext2D, c: ClassCardData, sans: string, dis
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  const pad = 20;
+  const pad = t.pad;
   // Status chip.
-  ctx.font = `600 11px ${sans}`;
+  ctx.font = `600 ${t.chip}px ${sans}`;
   const chipW = ctx.measureText(s.label).width + 18;
   ctx.fillStyle = s.soft;
-  roundRect(ctx, pad, pad, chipW, 22, 11);
+  roundRect(ctx, pad, pad, chipW, t.chipH, t.chipH / 2);
   ctx.fill();
   ctx.fillStyle = s.color;
   ctx.textBaseline = "middle";
-  ctx.fillText(s.label, pad + 9, pad + 11.5);
+  ctx.fillText(s.label, pad + 9, pad + t.chipH / 2 + 0.5);
 
   // Name, up to two lines.
-  ctx.font = `600 22px ${sans}`;
+  ctx.font = `600 ${t.name}px ${sans}`;
   ctx.fillStyle = "#f4f7f5";
   ctx.textBaseline = "alphabetic";
   const lines = wrap(ctx, c.name, W - pad * 2);
-  let y = pad + 22 + 32;
+  let y = pad + t.chipH + t.line + 6;
   for (const l of lines) {
     ctx.fillText(l, pad, y);
-    y += 26;
+    y += t.line;
   }
 
   // Now and target.
-  ctx.font = `500 12.5px ${sans}`;
+  ctx.font = `500 ${t.now}px ${sans}`;
   ctx.fillStyle = "rgba(244,247,245,0.7)";
   ctx.fillText(`Now ${pct(req.currentGrade)}  ·  Target ${pct(req.targetGrade)}`, pad, y - 5);
 
@@ -159,16 +166,16 @@ function draw(ctx: CanvasRenderingContext2D, c: ClassCardData, sans: string, dis
   const f = cardFocus(req);
   ctx.textAlign = "center";
   ctx.fillStyle = s.color;
-  ctx.font = `800 38px ${display}`;
+  ctx.font = `800 ${t.value}px ${display}`;
   ctx.fillText(f.value, cx, cy - 18);
-  ctx.font = `500 11px ${sans}`;
+  ctx.font = `500 ${t.label}px ${sans}`;
   ctx.fillStyle = "rgba(244,247,245,0.62)";
-  ctx.fillText(f.label, cx, cy + 2);
+  ctx.fillText(f.label, cx, cy + t.labelY, 2 * r - 18);
   ctx.textAlign = "start";
 }
 
 /** Draws every card and returns object URLs, in order. Revoke them when done. */
-export async function drawClassCards(cards: ClassCardData[]): Promise<string[]> {
+export async function drawClassCards(cards: ClassCardData[], compact = false): Promise<string[]> {
   const sans = fontVar("--font-geist-sans", "ui-sans-serif, system-ui, sans-serif");
   const display = fontVar("--font-fraunces", "Georgia, serif");
   await Promise.all([
@@ -183,7 +190,7 @@ export async function drawClassCards(cards: ClassCardData[]): Promise<string[]> 
       canvas.height = H * SCALE;
       const ctx = canvas.getContext("2d");
       if (!ctx) return Promise.resolve("");
-      draw(ctx, c, sans, display);
+      draw(ctx, c, sans, display, compact);
       return new Promise<string>((resolve) =>
         canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : ""), "image/png"),
       );
