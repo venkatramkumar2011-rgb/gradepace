@@ -28,6 +28,8 @@ export interface FlexCarouselProps {
   squeeze?: number;
   /** 0–1: middle card swells forward, side cards shrink and fade back. */
   depth?: number;
+  /** 0–1: how see-through the side cards get when depth is on. */
+  fade?: number;
   focusOnClick?: boolean;
   autoplay?: boolean;
   interval?: number;

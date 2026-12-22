@@ -13,6 +13,52 @@ const CARD_HEIGHT = 0.66;
 const DEPTH = 1;
 const POP = 1 - DEPTH * 0.16 + DEPTH * 0.34;
 const REACH = 0.42;
+const CARD_ASPECT = 240 / 312;
+
+type Glass = {
+  cardHeight: number; gap: number; lensWidth: number; lensHeight: number;
+  roundness: number; bend: number; reach: number; fade: number;
+};
+
+const WIDE_GLASS: Glass = {
+  cardHeight: CARD_HEIGHT, gap: 20, lensWidth: 1.6, lensHeight: 1.6,
+  roundness: 1, bend: 0.62, reach: REACH, fade: 0.5,
+};
+
+/**
+ * Fits the cards and the glass lens to the strip, so the middle card sits just
+ * inside the lens's sharp zone and the bend starts right past it.
+ */
+function fitGlass(width: number, height: number): Glass {
+  if (width >= 640) {
+    const cardH = CARD_HEIGHT * height;
+    const halfDiag = 0.5 * POP * Math.hypot(cardH * CARD_ASPECT, cardH);
+    const lens = Math.min(1.8, Math.max(0.9, (2 * (halfDiag + 12)) / (1 - REACH) / width));
+    return { ...WIDE_GLASS, lensWidth: lens, lensHeight: lens };
+  }
+  // Phones: a round lens would only start bending off the screen. Here the lens
+  // follows the card's own shape, the whole bend fits in the space beside it,
+  // and the side cards tuck in behind the middle one so most of each shows.
+  const cardH = Math.min(CARD_HEIGHT * height, (width * 0.5) / (CARD_ASPECT * POP));
+  const cardW = cardH * CARD_ASPECT;
+  const halfW = (cardW * POP) / 2;
+  const halfH = (cardH * POP) / 2;
+  const sideW = cardW * (1 - DEPTH * 0.16);
+  const spacing = Math.min(cardW + 20, width / 2 - sideW / 2 + 10);
+  const inner = (width / 2 - halfW) * 0.5;
+  const lensW = halfW + 4 + inner;
+  const lensH = halfH + 18 + inner; // the middle card also floats 14px up
+  return {
+    cardHeight: cardH / height,
+    gap: spacing - cardW,
+    lensWidth: (2 * lensW) / width,
+    lensHeight: (2 * lensH) / width,
+    roundness: 0.35,
+    bend: (height * 0.22) / ((lensW + lensH) * 0.45),
+    reach: (2 * inner) / (lensW + lensH),
+    fade: 0, // they overlap here, so see-through cards would show each other's text
+  };
+}
 
 /** The last set of card pictures, kept so coming back to this screen doesn't redraw them. */
 let drawn: { signature: string; urls: Promise<string[]> } | null = null;
@@ -68,19 +114,12 @@ export function ClassCarousel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
 
-  // Size the glass lens from the strip's real size: the middle card sits just
-  // inside its sharp zone, so the bend and rainbow edges start right past it.
   const stripRef = useRef<HTMLDivElement>(null);
-  const [lens, setLens] = useState(1.6);
+  const [glass, setGlass] = useState<Glass>(WIDE_GLASS);
   useEffect(() => {
     const el = stripRef.current;
     if (!el) return;
-    const fit = () => {
-      const cardH = CARD_HEIGHT * el.clientHeight;
-      const halfDiag = 0.5 * POP * Math.hypot(cardH * (240 / 312), cardH);
-      const radius = (halfDiag + 12) / (1 - REACH);
-      setLens(Math.min(1.8, Math.max(0.9, (2 * radius) / Math.max(1, el.clientWidth))));
-    };
+    const fit = () => setGlass(fitGlass(Math.max(1, el.clientWidth), el.clientHeight));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -92,11 +131,11 @@ export function ClassCarousel({
 
   return (
     <div>
-      <div ref={stripRef} className="relative mx-auto h-[360px] max-w-3xl sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+      <div ref={stripRef} className="relative -mx-4 h-[360px] max-w-3xl sm:mx-auto sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
         {/* Under the middle card: a soft shadow and a glow in the class color.
             Keyed by class so it blooms again each time a new class lands. */}
         {ready && mode === "glass" && (
-          <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0">
+          <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black_82%,transparent)]">
             <div
               className="absolute left-1/2 top-[58%] h-[42%] w-[min(52%,300px)] -translate-x-1/2 rounded-full blur-3xl"
               style={{ background: `hsl(${cards[index]?.hue ?? 152} 75% 50% / 0.55)` }}
@@ -113,15 +152,10 @@ export function ClassCarousel({
             onChange={(i) => { if (cards[i] && cards[i].id !== selectedId) onSelect(cards[i].id); }}
             preset="liquid"
             intro="fade"
-            cardHeight={CARD_HEIGHT}
-            lensWidth={lens}
-            lensHeight={lens}
+            {...glass}
             tilt={0}
-            bend={0.62}
-            reach={REACH}
             dispersion={1}
             liquid={1}
-            gap={20}
             radius={26}
             squeeze={0.3}
             depth={DEPTH}

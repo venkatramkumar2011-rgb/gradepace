@@ -242,6 +242,7 @@ const FlexCarousel = ({
   followCursor,
   squeeze = 0.2,
   depth = 0,
+  fade = 0.5,
   focusOnClick = true,
   autoplay = false,
   interval = 4,
@@ -290,6 +291,7 @@ const FlexCarousel = ({
       followCursor: pick(followCursor, 'followCursor'),
       squeeze,
       depth,
+      fade,
       focusOnClick,
       autoplay,
       interval,
@@ -823,7 +825,13 @@ const FlexCarousel = ({
       const focusAmount = clamp01(focus.t);
       const focusEase = easeInOut(focusAmount);
       const focusW = focus.index >= 0 && focus.index < n ? m.widths[focus.index] : m.cardH;
-      const focusScale = Math.max(1, Math.min(1.3, (height * 0.84) / m.cardH, (width * 0.92) / focusW));
+      // The middle card is already bigger (and 14px up) with depth on: leave room for that too.
+      const swell = 1 + s.depth * 0.18;
+      const room = s.depth > 0 ? height - s.depth * 40 : height * 0.84;
+      const focusScale = Math.max(
+        1,
+        Math.min(1.3, room / (m.cardH * swell), (width * 0.92) / (focusW * swell))
+      );
       const nextLift = 1 + (focusScale - 1) * focusEase;
       if (Math.abs(nextLift - lift) > 0.0005) {
         lift = nextLift;
@@ -894,7 +902,7 @@ const FlexCarousel = ({
               const far = clamp01(Math.abs(rel) / (w + s.gap));
               const near = 1 - far * far * (3 - 2 * far);
               scale *= 1 - s.depth * 0.16 + s.depth * 0.34 * near;
-              alpha *= 1 - s.depth * 0.5 * far;
+              alpha *= 1 - s.depth * s.fade * far;
               lift = s.depth * 14 * near * (1 - energy * 0.6);
             }
             if (focusAmount > 0) {
