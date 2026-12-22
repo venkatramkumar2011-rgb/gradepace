@@ -136,9 +136,12 @@ textarea {
   caret-color: var(--accent);
 }
 
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+/* In a layer so a field that shows focus its own way (a darker line, a glow) can switch this off. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 * {
