@@ -118,29 +118,28 @@ export function ScheduleEditor({ state, save, now }: { state: FocusState; save: 
                   })}
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  <input type="time" aria-label="Starts" className={cx(inputClass, "w-32")} value={s.start}
+                  <input type="time" aria-label="Starts" className={cx(inputClass, "w-32 min-w-0")} value={s.start}
                     onChange={(e) => e.target.value && set(s.id, { start: e.target.value })} />
                   <span className="text-ink-faint">to</span>
-                  <input type="time" aria-label="Ends" className={cx(inputClass, "w-32")} value={s.end}
+                  <input type="time" aria-label="Ends" className={cx(inputClass, "w-32 min-w-0")} value={s.end}
                     onChange={(e) => e.target.value && set(s.id, { end: e.target.value })} />
                 </div>
-                <span className="flex-1" />
-                <IconButton label="Remove this focus time" onClick={() => remove(s.id)}>
-                  <Trash2 className="size-4" />
-                </IconButton>
               </div>
               {bad && <p className="mt-2 text-sm text-bad">The end has to be after the start (same day).</p>}
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                 <label className="inline-flex cursor-pointer items-center gap-2">
                   <input type="checkbox" role="switch" checked={s.on} onChange={(e) => set(s.id, { on: e.target.checked })}
                     className="size-4 accent-[var(--color-accent)]" />
                   On
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-2">
+                <label className="order-last inline-flex w-full cursor-pointer items-center gap-2 sm:order-none sm:w-auto">
                   <input type="checkbox" checked={s.auto} onChange={(e) => set(s.id, { auto: e.target.checked })}
                     className="size-4 accent-[var(--color-accent)]" />
                   Start on its own when the app is open
                 </label>
+                <IconButton label="Remove this focus time" className="ml-auto" onClick={() => remove(s.id)}>
+                  <Trash2 className="size-4" />
+                </IconButton>
               </div>
             </li>
           );

@@ -139,7 +139,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="mt-2 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
+            className="tap mt-2 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
           >
             {showAll ? "Show less" : `Show ${items.length - 3} more`}
           </button>

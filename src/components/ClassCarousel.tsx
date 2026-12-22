@@ -14,6 +14,18 @@ const DEPTH = 1;
 const POP = 1 - DEPTH * 0.16 + DEPTH * 0.34;
 const REACH = 0.42;
 
+/** The last set of card pictures, kept so coming back to this screen doesn't redraw them. */
+let drawn: { signature: string; urls: Promise<string[]> } | null = null;
+
+function cardPictures(signature: string, cards: ClassCardData[]): Promise<string[]> {
+  if (drawn?.signature === signature) return drawn.urls;
+  const old = drawn?.urls;
+  drawn = { signature, urls: drawClassCards(cards) };
+  // The old pictures stay up until the new ones are on screen.
+  void drawn.urls.then(() => old?.then((u) => window.setTimeout(() => u.forEach((x) => URL.revokeObjectURL(x)), 4000)));
+  return drawn.urls;
+}
+
 /** The glass needs WebGL2; people who asked for less motion get the plain strip. */
 function pickMode(count: number): Mode {
   if (count < 2) return "plain";
@@ -47,16 +59,10 @@ export function ClassCarousel({
   useEffect(() => setMode(pickMode(cards.length)), [cards.length]);
 
   useEffect(() => {
-    let urls: string[] = [];
     let live = true;
-    drawClassCards(cards).then((u) => {
-      urls = u;
-      if (live) setSrcs(u);
-      else u.forEach((x) => URL.revokeObjectURL(x));
-    });
+    cardPictures(signature, cards).then((u) => { if (live) setSrcs(u); });
     return () => {
       live = false;
-      urls.forEach((x) => URL.revokeObjectURL(x));
     };
     // Redraw only when something drawn on a card changes, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -183,7 +189,7 @@ function PlainStrip({
     <div
       ref={ref}
       onScroll={onScroll}
-      className="flex h-full snap-x snap-mandatory gap-4 overflow-x-auto px-[calc(50%-min(39vw,170px))] py-[2%] [scrollbar-width:none]"
+      className="flex h-full snap-x snap-mandatory gap-4 overflow-x-auto px-[calc(50%-133px)] py-[2%] [scrollbar-width:none] sm:px-[calc(50%-170px)]"
     >
       {cards.map((c, i) => (
         // eslint-disable-next-line @next/next/no-img-element -- generated object URLs, not optimisable

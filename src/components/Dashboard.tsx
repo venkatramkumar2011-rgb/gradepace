@@ -154,11 +154,11 @@ export function Dashboard() {
   return (
     <div className="relative min-h-dvh overflow-x-clip pb-28 lg:pb-16 lg:pl-24">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
-        <header className="relative z-20 flex items-center justify-between gap-4 py-4">
+        <header className="relative z-20 flex items-center justify-between gap-2 py-4 sm:gap-4">
           <button
             type="button"
             onClick={openWelcome}
-            className="press flex items-center gap-2.5 rounded-lg"
+            className="press flex min-w-0 items-center gap-2 rounded-lg sm:gap-2.5"
             aria-label="GradePace, back to the welcome page"
           >
             <LogoMark className="size-9" />
@@ -205,7 +205,7 @@ export function Dashboard() {
       {modal.kind === "settings" && <SettingsModal onClose={close} onAlerts={() => setModal({ kind: "alerts" })} onBackup={() => setModal({ kind: "backup" })} />}
       {modal.kind === "course" && <CourseFormModal course={modal.course} onClose={close} />}
       {modal.kind === "assignment" && modalCourse && (
-        <AssignmentFormModal course={modalCourse} assignment={modal.assignment} onClose={close} />
+        <AssignmentFormModal course={modalCourse} assignment={modal.assignment} grading={modal.grading} onClose={close} />
       )}
     </div>
   );

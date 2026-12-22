@@ -162,7 +162,7 @@ export function PasteGradesModal({
               </label>
               <button
                 type="button"
-                className="text-xs font-medium text-accent-ink hover:underline"
+                className="tap text-xs font-medium text-accent-ink hover:underline"
                 onClick={() => setText(SAMPLE)}
               >
                 Use a sample

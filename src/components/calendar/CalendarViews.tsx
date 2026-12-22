@@ -218,6 +218,8 @@ function ItemIcon({ item }: { item: CalItem }) {
 
 const FIRST_HOUR = 6;
 const HOURS = 24 - FIRST_HOUR;
+/** Rows of all-day things in the week view before "+N", so they never bury the hours. */
+const ALL_DAY_MAX = 3;
 
 export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, onOpenDay }: {
   days: string[];
@@ -297,7 +299,7 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
                 <div className="pr-1 pt-1.5 text-right text-[10px] text-ink-faint">all day</div>
                 {allDay.map((list, i) => (
                   <div key={days[i]} data-drop-date={days[i]} className="flex min-w-0 flex-col gap-0.5 border-l border-line-soft p-0.5">
-                    {list.map((it) => (
+                    {(onOpenDay && list.length > ALL_DAY_MAX ? list.slice(0, ALL_DAY_MAX - 1) : list).map((it) => (
                       <button
                         key={`${it.kind}-${it.id}`}
                         type="button"
@@ -315,6 +317,16 @@ export function TimeGrid({ days, byDay, today, now, drag, onOpen, onPickSlot, on
                         {label(it)}
                       </button>
                     ))}
+                    {onOpenDay && list.length > ALL_DAY_MAX && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenDay(days[i])}
+                        aria-label={`${list.length - ALL_DAY_MAX + 1} more on ${parseKey(days[i]).toLocaleDateString(undefined, { weekday: "long" })}, open the day`}
+                        className="truncate rounded-md px-1.5 py-0.5 text-left text-[11.5px] font-medium text-ink-soft hover:bg-line-soft hover:text-ink"
+                      >
+                        +{list.length - ALL_DAY_MAX + 1}<span className="hidden sm:inline"> more</span>
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

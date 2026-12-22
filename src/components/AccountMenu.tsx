@@ -83,7 +83,7 @@ export function AccountMenu({ onBackup, onSettings }: { onBackup: () => void; on
         </div>
         {mode === "guest" && (
           <Button variant="primary" size="sm" className="shrink-0" onClick={showSignIn}>
-            <LogIn className="size-3.5" />
+            <LogIn className="tight-hide size-3.5" />
             Sign in
           </Button>
         )}

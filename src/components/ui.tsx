@@ -233,7 +233,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={cx(
-          "sheet-in sheet-surface relative flex max-h-[92dvh] w-full flex-col rounded-t-[28px] sm:rounded-[28px]",
+          "sheet-in sheet-surface relative flex w-full flex-col rounded-t-[28px] sm:rounded-[28px]",
           wide ? "sm:max-w-3xl" : "sm:max-w-lg",
         )}
       >

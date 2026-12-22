@@ -80,7 +80,7 @@ export function WeekScreen(p: ScreenProps) {
                   <span className="mt-1.5 flex items-center gap-2 text-[13px] text-ink-soft">
                     <StatusBadge status={row.status} />
                     <span className="tabular truncate">
-                      {formatHours(studied.get(row.courseId) ?? 0)} of {row.hours} hrs
+                      {formatHours(studied.get(row.courseId) ?? 0)} of {row.hours} {row.hours === 1 ? "hr" : "hrs"}
                       {timer?.courseId === row.courseId && <span className="text-accent-ink">, timing</span>}
                     </span>
                   </span>

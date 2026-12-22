@@ -200,7 +200,7 @@ export function Budget({
           Study budget
         </label>
         {onOpen && (
-          <button type="button" onClick={onOpen} className="text-[13px] font-medium text-accent-ink hover:underline">
+          <button type="button" onClick={onOpen} className="tap text-[13px] font-medium text-accent-ink hover:underline">
             See plan
           </button>
         )}
@@ -274,7 +274,7 @@ function DueSoon(p: ScreenProps) {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="mt-2 text-sm font-medium text-accent-ink hover:underline"
+          className="tap mt-2 text-sm font-medium text-accent-ink hover:underline"
         >
           {all ? "Show less" : `Show ${items.length - 5} more`}
         </button>

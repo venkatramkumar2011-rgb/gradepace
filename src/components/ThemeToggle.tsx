@@ -3,6 +3,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { applyThemePreference, readThemePreference, type ThemePreference } from "@/lib/theme";
+import { tapThrough } from "@/lib/tapThrough";
 import { IconButton } from "./ui";
 
 const NEXT: Record<ThemePreference, ThemePreference> = {
@@ -46,14 +47,24 @@ const resolved = (pref: ThemePreference) =>
     ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
     : pref;
 
+/** The latest pick, which the page may still be a frame or two behind. */
+let wanted: ThemePreference | null = null;
+let run = 0;
+
+export const latestThemePick = () => wanted ?? readThemePreference();
+
 /**
  * Saves the theme and morphs the whole page into it: the new theme grows out of
  * `origin` (the control that was tapped) as a soft-edged circle. Falls back to an
  * instant switch without View Transitions or with reduced motion.
  */
 export function setThemePreference(pref: ThemePreference, origin?: { x: number; y: number }) {
+  const id = ++run;
+  wanted = pref;
   const apply = () => {
-    applyThemePreference(pref);
+    // The browser runs this a moment later; if another theme was tapped since, that one wins.
+    applyThemePreference(wanted ?? pref);
+    if (id === run) wanted = null;
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };
   const root = document.documentElement;
@@ -69,6 +80,7 @@ export function setThemePreference(pref: ThemePreference, origin?: { x: number; 
   const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
   root.classList.add("theme-vt");
   const vt = document.startViewTransition(apply);
+  tapThrough(vt);
   vt.ready
     .then(() => {
       root.animate(
@@ -77,7 +89,9 @@ export function setThemePreference(pref: ThemePreference, origin?: { x: number; 
       );
     })
     .catch(() => {});
-  vt.finished.finally(() => root.classList.remove("theme-vt"));
+  vt.finished.finally(() => {
+    if (id === run) root.classList.remove("theme-vt");
+  });
 }
 
 /** Cycles system → light → dark. */

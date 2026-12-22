@@ -3,7 +3,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { ThemePreference } from "@/lib/theme";
-import { setThemePreference, useThemePreference } from "./ThemeToggle";
+import { latestThemePick, setThemePreference, useThemePreference } from "./ThemeToggle";
 import { cx } from "./ui";
 
 const OPTIONS: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
@@ -28,10 +28,7 @@ export function ThemeSlider() {
 
   const choose = (i: number) => {
     const clamped = Math.max(0, Math.min(OPTIONS.length - 1, i));
-    if (OPTIONS[clamped].value === pref) {
-      setPending(null);
-      return;
-    }
+    if (OPTIONS[clamped].value === latestThemePick()) return;
     setPending({ to: clamped, from: pref });
     const b = buttons.current[clamped]?.getBoundingClientRect();
     setThemePreference(OPTIONS[clamped].value, b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : undefined);

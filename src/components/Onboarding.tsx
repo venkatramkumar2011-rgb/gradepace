@@ -96,13 +96,12 @@ export function DemoBanner() {
         <span className="font-semibold">These are sample classes.</span>{" "}
         <span className="text-ink-soft">Look around, then start fresh with your own.</span>
       </p>
-      <div className="flex items-center gap-1">
-        <Button size="sm" variant="primary" onClick={clear}>Use my own classes</Button>
+      {/* On phones the button drops to its own row, so the note keeps its width. */}
+        <Button size="sm" variant="primary" className="order-last w-full sm:order-none sm:w-auto" onClick={clear}>Use my own classes</Button>
         <button type="button" aria-label="Hide this note" onClick={() => setHidden(true)}
-          className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
+          className="press -mr-1.5 flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
           <X className="size-4" />
         </button>
-      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ListChecks, Plus, Sparkles, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { dateKey } from "@/lib/calendar";
 import { suggestSteps } from "@/lib/school";
 import { newId, useStore } from "@/lib/store";
@@ -9,17 +9,19 @@ import type { Assignment, AssignmentStatus, AssignmentStep, Course } from "@/lib
 import { Button, Field, Input, Modal, cx, inputClass } from "./ui";
 
 export function AssignmentFormModal({
-  course, assignment, onClose,
+  course, assignment, grading, onClose,
 }: {
   course: Course;
   assignment: Assignment | null;
+  /** Opened to enter a score: starts on Completed, with the score box ready. */
+  grading?: boolean;
   onClose: () => void;
 }) {
   const { addAssignment, updateAssignment, deleteAssignment } = useStore();
   const [title, setTitle] = useState(assignment?.title ?? "");
   const [categoryId, setCategoryId] = useState(assignment?.categoryId ?? course.categories[0]?.id ?? "");
   const [dueDate, setDueDate] = useState(assignment?.dueDate ?? "");
-  const [status, setStatus] = useState<AssignmentStatus>(assignment?.status ?? "upcoming");
+  const [status, setStatus] = useState<AssignmentStatus>(grading ? "completed" : assignment?.status ?? "upcoming");
   const [mode, setMode] = useState<"points" | "percent">("points");
   const [earned, setEarned] = useState(
     assignment?.pointsEarned != null ? String(assignment.pointsEarned) : "",
@@ -100,7 +102,7 @@ export function AssignmentFormModal({
     >
       <div className="space-y-4">
         <Field label="Title">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Midterm 2" autoFocus />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Midterm 2" autoFocus={!grading} />
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Category">
@@ -130,7 +132,7 @@ export function AssignmentFormModal({
         <div className="grid grid-cols-2 gap-4">
           {status === "completed" && (
             <Field label={mode === "points" ? "Points earned" : "Score %"}>
-              <Input value={earned} onChange={(e) => setEarned(e.target.value)} type="number" min={0} step="any" />
+              <Input value={earned} onChange={(e) => setEarned(e.target.value)} type="number" min={0} step="any" autoFocus={grading} />
             </Field>
           )}
           <Field label="Points possible">
@@ -175,7 +177,14 @@ function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="inline-flex rounded-lg border border-line bg-line-soft p-0.5">
+    <div
+      className="seg relative inline-grid rounded-full p-1"
+      style={{
+        "--i": Math.max(0, options.findIndex((o) => o.value === value)), "--n": options.length,
+        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+      } as CSSProperties}
+    >
+      <span aria-hidden className="seg-pill" />
       {options.map((o) => (
         <button
           key={o.value}
@@ -183,8 +192,8 @@ function Segmented<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            "h-8 rounded-md px-3 text-sm font-medium transition-colors",
-            value === o.value ? "bg-card text-ink shadow-[var(--shadow-surface)]" : "text-ink-soft hover:text-ink",
+            "press relative z-10 h-8 rounded-full px-4 text-sm font-medium transition-colors duration-200",
+            value === o.value ? "text-ink" : "text-ink-soft hover:text-ink",
           )}
         >
           {o.label}

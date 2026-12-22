@@ -20,7 +20,7 @@ export type ModalState =
   | { kind: "join" }
   | { kind: "schedule"; courseId?: string }
   | { kind: "course"; course: Course | null }
-  | { kind: "assignment"; courseId: string; assignment: Assignment | null };
+  | { kind: "assignment"; courseId: string; assignment: Assignment | null; /** Opened to enter a score. */ grading?: boolean };
 
 /** Everything a screen needs, computed once by the shell. */
 export interface ScreenProps {

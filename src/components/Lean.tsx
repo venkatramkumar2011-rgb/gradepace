@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 /**
  * Britney leans about 24°; the P in the GradePace mark was straightened to about 12°.
@@ -23,6 +23,8 @@ export function Lean({ children }: { children: ReactNode }): ReactNode {
     const el = child as ReactElement<{ children?: ReactNode; className?: string }>;
     // Text set in another face (a plain-sans date next to a headline) stays as it is.
     if (/\bfont-sans\b/.test(el.props.className ?? "")) return el;
+    // <>...</> is only grouping: lean its words one by one, not the whole group as a block.
+    if (el.type === Fragment) return <Lean>{el.props.children}</Lean>;
     // Plain HTML wrappers (an emphasised word): straighten what's inside them.
     if (typeof el.type === "string" && el.props.children !== undefined) {
       return cloneElement(el, undefined, <Lean>{el.props.children}</Lean>);

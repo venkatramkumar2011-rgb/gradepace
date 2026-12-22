@@ -162,7 +162,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
     <button
       type="button"
       onClick={() => setAdding(true)}
-      className="mt-3 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
+      className="tap mt-3 flex items-center gap-1 text-sm font-medium text-accent-ink hover:underline"
     >
       <Plus className="size-3.5" />
       Add time by hand
@@ -175,7 +175,7 @@ export function StudyPanel({ course, plannedHours }: { course: Course; plannedHo
         <div>
           <h2 className="display text-[30px] leading-none"><Lean>Studying</Lean></h2>
           <p className="tabular mt-1 text-sm text-ink-soft">
-            <b className="font-semibold text-ink">{formatHours(studied)}</b> of {plannedHours} hrs this week
+            <b className="font-semibold text-ink">{formatHours(studied)}</b> of {plannedHours} {plannedHours === 1 ? "hr" : "hrs"} this week
           </p>
         </div>
         {running ? (

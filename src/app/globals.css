@@ -582,6 +582,7 @@ html.theme-vt::view-transition-new(root) {
   box-shadow:
     inset 0 1px 2px color-mix(in oklab, #0c2533 14%, transparent),
     inset 0 0 0 1px color-mix(in oklab, var(--line) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
 }
 .theme-slider-thumb {
@@ -591,6 +592,7 @@ html.theme-vt::view-transition-new(root) {
     inset 0 1px 0 rgb(255 255 255 / 0.9),
     inset 0 0 0 1px rgb(255 255 255 / 0.55),
     0 4px 14px -4px color-mix(in oklab, #0c2533 30%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
   backdrop-filter: blur(10px) saturate(1.6);
   cursor: grab;
 }
@@ -631,7 +633,7 @@ html.theme-vt .theme-slider {
   .theme-slider-thumb { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .theme-slider, .theme-slider-thumb { backdrop-filter: none; }
+  .theme-slider, .theme-slider-thumb { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .theme-slider-thumb { background: var(--card); }
 }
 
@@ -646,8 +648,8 @@ html.theme-vt .theme-slider {
     inset 0 1px 0 color-mix(in oklab, white 60%, transparent),
     0 1px 2px rgb(15 46 64 / 0.04),
     0 18px 40px -28px rgb(15 46 64 / 0.25);
-  backdrop-filter: blur(16px) saturate(1.3);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
 }
 :root[data-theme="dark"] .glass-panel {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 20px 44px -26px rgb(0 0 0 / 0.6);
@@ -716,13 +718,13 @@ html.theme-vt .theme-slider {
 
 /* ---------- Floating tab bar ---------- */
 .tabbar {
-  background: color-mix(in oklab, var(--card) 72%, transparent);
+  background: color-mix(in oklab, var(--card) 80%, transparent);
   border: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
     0 18px 40px -18px rgb(15 46 64 / 0.35);
-  backdrop-filter: blur(22px) saturate(1.6);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
 }
 :root[data-theme="dark"] .tabbar {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -14px rgb(0 0 0 / 0.7);
@@ -774,7 +776,7 @@ html.nav-vt .tab-indicator {
   .focus-overlay { animation: scrim-in 150ms ease-out both; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-panel, .tabbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--card); }
+  .glass-panel, .tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--card); }
 }
 
 /* Everyday cards: a softer cousin of .glass-panel (no blur, so long lists stay fast). */
@@ -954,6 +956,24 @@ html.nav-vt .tab-indicator {
 /* Settings → Larger text. Zoom scales px and rem sizes alike (the app uses both). */
 html[data-large-text] body {
   zoom: 1.15;
+}
+/* dvh ignores zoom, so sheets would grow past the top of the screen. */
+.sheet-surface {
+  max-height: 92dvh;
+}
+html[data-large-text] .sheet-surface {
+  max-height: calc(92dvh / 1.15);
+}
+/* Little extras (a button's icon) that go first when the header runs out of room. */
+@media (max-width: 359px) {
+  .tight-hide { display: none; }
+}
+@media (max-width: 430px) {
+  html[data-large-text] .tight-hide { display: none; }
+}
+/* Chrome leaves a wide gap before the clock and calendar icons, which cuts off "AM". */
+input::-webkit-calendar-picker-indicator {
+  margin-inline-start: 2px;
 }
 
 /* Settings: less motion, whatever the device says. */

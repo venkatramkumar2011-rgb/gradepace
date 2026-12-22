@@ -31,7 +31,8 @@ export function useSheetDrag({
     closing.current = true;
     const el = sheet.current;
     const bg = scrim.current;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      || document.documentElement.hasAttribute("data-reduce-motion");
     const phone = window.matchMedia("(max-width: 639px)").matches;
     if (!el || reduce) {
       onCloseRef.current();

@@ -63,14 +63,13 @@ export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => v
     s.ghost?.remove();
     s.over?.classList.remove("cal-drop");
     document.documentElement.classList.remove("cal-dragging");
+    // Read the target first: it needs to know where on the item it was grabbed.
+    const target = drop && s.active && x !== undefined && y !== undefined ? targetAt(x, y).target : null;
     state.current = null;
     if (!s.active) return;
     suppressClick.current = true;
     window.setTimeout(() => (suppressClick.current = false), 0);
-    if (drop && x !== undefined && y !== undefined) {
-      const { target } = targetAt(x, y);
-      if (target) dropRef.current(s.item, target);
-    }
+    if (target) dropRef.current(s.item, target);
   }, []);
 
   const activate = useCallback(() => {

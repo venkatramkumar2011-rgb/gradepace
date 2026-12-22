@@ -137,7 +137,7 @@ export function StudyRoom({ endsAt, phase }: { endsAt: number | null; phase: "Fo
           <Field label="Your nickname">
             <input className={cx(inputClass, "max-w-xs")} value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Maya" />
           </Field>
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="primary" disabled={busy || !name.trim()} onClick={create}><DoorOpen className="size-4" /> Open a room</Button>
             <span className="px-1 text-sm text-ink-faint">or</span>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); join(); }}>

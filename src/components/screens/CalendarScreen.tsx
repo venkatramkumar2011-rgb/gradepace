@@ -227,7 +227,7 @@ export function CalendarScreen(p: ScreenProps) {
         </div>
 
         <div className="rise relative mt-5 flex items-center justify-between gap-2" style={{ "--i": 1 } as CSSProperties}>
-          <div className="seg flex items-center rounded-full p-1">
+          <div className="seg flex shrink-0 items-center rounded-full p-1">
             <button type="button" aria-label={`Previous ${view}`} onClick={() => step(-1)} className="press flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-line-soft hover:text-ink">
               <ChevronLeft className="size-4" />
             </button>
@@ -235,7 +235,7 @@ export function CalendarScreen(p: ScreenProps) {
               type="button"
               onClick={() => setSelected(today)}
               disabled={days.includes(today) && (view !== "month" || selected === today)}
-              className="press h-9 rounded-full px-3 text-sm font-medium text-ink hover:bg-line-soft disabled:text-ink-faint disabled:hover:bg-transparent"
+              className="press h-9 rounded-full px-1.5 text-sm font-medium text-ink min-[380px]:px-3 hover:bg-line-soft disabled:text-ink-faint disabled:hover:bg-transparent"
             >
               Today
             </button>
@@ -247,7 +247,7 @@ export function CalendarScreen(p: ScreenProps) {
           <div
             role="tablist"
             aria-label="Calendar view"
-            className="seg relative flex rounded-full p-1"
+            className="seg relative flex min-w-0 flex-1 rounded-full p-1 sm:max-w-[206px]"
             style={{ "--i": VIEWS.findIndex((v) => v.id === view), "--n": VIEWS.length } as CSSProperties}
           >
             <span aria-hidden className="seg-pill" />
@@ -259,7 +259,7 @@ export function CalendarScreen(p: ScreenProps) {
                 aria-selected={view === v.id}
                 onClick={() => setView(v.id)}
                 className={cx(
-                  "press relative z-10 h-9 min-w-[62px] rounded-full px-3 text-sm font-medium transition-colors duration-300",
+                  "press relative z-10 h-9 min-w-0 flex-1 rounded-full px-1 text-sm font-medium transition-colors duration-300",
                   view === v.id ? "text-ink" : "text-ink-soft hover:text-ink",
                 )}
               >

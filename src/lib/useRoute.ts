@@ -1,5 +1,6 @@
 "use client";
 
+import { tapThrough } from "./tapThrough";
 import { useCallback, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { parseRoute, routeToHash, type Route } from "./route";
@@ -37,7 +38,8 @@ export function useRoute(): [Route, Navigate] {
         if (!opts?.replace) window.scrollTo({ top: 0 });
       });
     const doc = document as ViewTransitionDoc;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      || document.documentElement.hasAttribute("data-reduce-motion");
     // Only animate between screens; switching course on the dial animates the dial itself.
     const sameScreen = parseRoute(window.location.hash).screen === r.screen;
     if (doc.startViewTransition && !reduce && !sameScreen) {
@@ -49,6 +51,7 @@ export function useRoute(): [Route, Navigate] {
       const root = document.documentElement;
       root.classList.add("nav-vt");
       const t = doc.startViewTransition(go);
+      tapThrough(t);
       const ignore = () => {};
       t.ready.then(stretchTabPill, ignore);
       t.finished.catch(ignore).finally(() => root.classList.remove("nav-vt"));

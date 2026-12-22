@@ -14,9 +14,9 @@ export const prefs = (): Settings => active;
 
 export const DEFAULT_CUTOFFS: LetterCutoffs = { A: 90, B: 80, C: 70, D: 60 };
 export const SCALE_PRESETS: { id: string; label: string; cutoffs: LetterCutoffs }[] = [
-  { id: "10", label: "90 / 80 / 70 / 60", cutoffs: DEFAULT_CUTOFFS },
-  { id: "7", label: "93 / 85 / 77 / 70", cutoffs: { A: 93, B: 85, C: 77, D: 70 } },
-  { id: "hard", label: "94 / 86 / 78 / 70", cutoffs: { A: 94, B: 86, C: 78, D: 70 } },
+  { id: "10", label: "90\u00a0/\u00a080 /\u00a070\u00a0/\u00a060", cutoffs: DEFAULT_CUTOFFS },
+  { id: "7", label: "93\u00a0/\u00a085 /\u00a077\u00a0/\u00a070", cutoffs: { A: 93, B: 85, C: 77, D: 70 } },
+  { id: "hard", label: "94\u00a0/\u00a086 /\u00a078\u00a0/\u00a070", cutoffs: { A: 94, B: 86, C: 78, D: 70 } },
 ];
 
 /** Cutoffs that make sense: each letter below the one above it, all between 1 and 100. */

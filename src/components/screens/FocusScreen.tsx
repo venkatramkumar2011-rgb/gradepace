@@ -461,6 +461,15 @@ function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => vo
     timer.current = null;
     setHolding(false);
   };
+  const start = () => {
+    if (timer.current) return;
+    setHolding(true);
+    timer.current = window.setTimeout(() => {
+      stop();
+      haptic("medium");
+      onDone();
+    }, ms);
+  };
   return (
     <button
       type="button"
@@ -470,13 +479,16 @@ function HoldButton({ ms, onDone, label, quiet }: { ms: number; onDone: () => vo
         } catch {
           // Fine without capture.
         }
-        setHolding(true);
-        timer.current = window.setTimeout(() => {
-          stop();
-          haptic("medium");
-          onDone();
-        }, ms);
+        start();
       }}
+      // Holding Space or Enter works the same way.
+      onKeyDown={(e) => {
+        if (e.key !== " " && e.key !== "Enter") return;
+        e.preventDefault();
+        if (!e.repeat) start();
+      }}
+      onKeyUp={stop}
+      onBlur={stop}
       onPointerUp={stop}
       onPointerCancel={stop}
       onContextMenu={(e) => e.preventDefault()}

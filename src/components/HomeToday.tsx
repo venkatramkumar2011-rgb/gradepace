@@ -40,7 +40,7 @@ export function PastDue(p: ScreenProps) {
               {!u.assignment.externalId && (
                 <button
                   type="button"
-                  onClick={() => p.openModal({ kind: "assignment", courseId: u.courseId, assignment: u.assignment })}
+                  onClick={() => p.openModal({ kind: "assignment", courseId: u.courseId, assignment: u.assignment, grading: true })}
                   className="press inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-ink ring-1 ring-line hover:bg-line-soft"
                 >
                   <PenLine className="size-3.5" /> Grade

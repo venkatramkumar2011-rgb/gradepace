@@ -196,12 +196,12 @@ function Days({ label, hint, value, onChange }: { label: string; hint?: string; 
     <div>
       <span className="block font-medium">{label}</span>
       {hint && <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>}
-      <div role="group" aria-label={label} className="mt-2 flex flex-wrap gap-1.5">
+      <div role="group" aria-label={label} className="mt-2 grid max-w-md grid-cols-7 gap-1 sm:gap-1.5">
         {WEEKDAYS.map((d, i) => {
           const on = value.includes(i);
           return (
             <button key={d} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort())}
-              className={cx("chip h-8 w-12 rounded-full text-sm",
+              className={cx("chip h-9 min-w-0 rounded-full text-[13px]",
                 on ? "bg-accent text-on-accent" : "bg-line-soft text-ink hover:bg-line")}>
               {d}
             </button>
@@ -217,12 +217,12 @@ function Pair({ label, hint, type, a, b, onA, onB, aLabel, bLabel }: {
   label: string; hint?: string; type: "time" | "date"; a?: string; b?: string;
   onA: (v: string | undefined) => void; onB: (v: string | undefined) => void; aLabel: string; bLabel: string;
 }) {
-  const w = type === "time" ? "w-36" : "w-44";
+  const w = cx("min-w-0 flex-1", type === "time" ? "max-w-36" : "max-w-44");
   return (
     <div>
       <span className="block font-medium">{label}</span>
       {hint && <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex items-center gap-2">
         <input type={type} aria-label={`${label}: ${aLabel}`} className={cx(inputClass, w)} value={a ?? ""} onChange={(e) => onA(e.target.value || undefined)} />
         <span className="text-sm text-ink-soft">to</span>
         <input type={type} aria-label={`${label}: ${bLabel}`} className={cx(inputClass, w)} value={b ?? ""} min={type === "date" ? a : undefined} onChange={(e) => onB(e.target.value || undefined)} />

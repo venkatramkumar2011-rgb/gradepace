@@ -137,13 +137,13 @@ export function ClassInfoModal({ courseId, onClose }: { courseId: string; onClos
           <ul className="space-y-3">
             {meetings.map((m, i) => (
               <li key={m.id} className="rounded-2xl border border-line p-3">
-                <div className="flex flex-wrap gap-1" role="group" aria-label={`Days for meeting ${i + 1}`}>
+                <div className="grid max-w-md grid-cols-7 gap-1" role="group" aria-label={`Days for meeting ${i + 1}`}>
                   {DAY_SHORT.map((d, day) => {
                     const on = m.days.includes(day);
                     return (
                       <button key={d} type="button" aria-pressed={on}
                         onClick={() => setMeetings(meetings.map((x) => x.id === m.id ? { ...x, days: on ? x.days.filter((y) => y !== day) : [...x.days, day].sort() } : x))}
-                        className={cx("press h-8 min-w-11 rounded-full px-2 text-xs font-medium ring-1", on ? "bg-ink text-paper ring-ink" : "text-ink-soft ring-line hover:bg-line-soft")}>
+                        className={cx("press h-9 min-w-0 rounded-full text-xs font-medium ring-1", on ? "bg-ink text-paper ring-ink" : "text-ink-soft ring-line hover:bg-line-soft")}>
                         {d}
                       </button>
                     );
