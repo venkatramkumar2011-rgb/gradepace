@@ -112,6 +112,30 @@ export function straighten(words: OcrWord[]): { words: OcrWord[]; angle: number 
   return { words: straight, angle };
 }
 
+/**
+ * Drops words a reader imagined: one tall "word" made of marks stacked on two
+ * rows (two M's read as "82"), which would glue those rows together, and scraps
+ * read a second time on top of a longer word. Their cells come back as blanks,
+ * which are read again up close.
+ */
+function dropGhosts(words: OcrWord[], height: number): OcrWord[] {
+  const isTall = (w: OcrWord) => w.y1 - w.y0 > height * 2;
+  const centre = (w: OcrWord) => (w.y0 + w.y1) / 2;
+  return words.filter((w) => {
+    if (isTall(w)) {
+      const beside = words.filter((o) => !isTall(o) && centre(o) > w.y0 && centre(o) < w.y1).map(centre);
+      return beside.length === 0 || Math.max(...beside) - Math.min(...beside) < height;
+    }
+    return !words.some((o) => {
+      if (o === w || isTall(o) || o.text.length <= w.text.length) return false;
+      const over =
+        Math.max(0, Math.min(w.x1, o.x1) - Math.max(w.x0, o.x0)) *
+        Math.max(0, Math.min(w.y1, o.y1) - Math.max(w.y0, o.y0));
+      return over > 0.7 * (w.x1 - w.x0) * (w.y1 - w.y0);
+    });
+  });
+}
+
 /** Groups words into lines by their vertical centres, tolerating a slight tilt. */
 function toLines(words: OcrWord[], height: number): OcrWord[][] {
   const lines: { y: number; words: OcrWord[] }[] = [];
@@ -197,11 +221,13 @@ function columnOf(cell: Cell, columns: [number, number][]): number {
 export function layoutText(words: OcrWord[]): { text: string; unsure: number; blanks: Box[] } {
   const clean = words
     .map((w) => ({ ...w, text: w.text.trim() }))
+    // "S0%" is 50%, even in the middle of a line of weights.
+    .map((w) => (w.text.endsWith("%") ? { ...w, text: fixDigits(w.text) } : w))
     .filter((w) => w.text && !BORDER_RE.test(w.text) && (w.conf >= 30 || /[a-z0-9]/i.test(w.text)));
   if (clean.length === 0) return { text: "", unsure: 0, blanks: [] };
 
   const height = median(clean.map((w) => w.y1 - w.y0)) || 1;
-  const rows = toLines(clean, height)
+  const rows = toLines(dropGhosts(clean, height), height)
     // Low-confidence scraps (the edge of a photo, a reflection, a keyboard) aren't text.
     .filter((line) =>
       line.length === 1
@@ -239,7 +265,10 @@ export function layoutText(words: OcrWord[]): { text: string; unsure: number; bl
     return slots;
   });
 
+  unsure += restorePoints(slotted);
+  restoreDates(slotted);
   nameColumnsByContent(slotted);
+  matchCategories(slotted, rows);
   unsure += fillPossible(slotted);
   const table = slotted.filter((s): s is string[] => s !== null);
   const filled = columns.map((_, i) => table.filter((s) => s[i]).length / Math.max(1, table.length));
@@ -257,6 +286,84 @@ export function layoutText(words: OcrWord[]): { text: string; unsure: number; bl
     weights ? weights.join("\n") : slotted[r] ? slotted[r]!.join("\t") : cells.map((c) => c.text).join("\t"),
   );
   return { text: lines.join("\n"), unsure, blanks: blanks.slice(0, 40) };
+}
+
+/**
+ * Puts back decimal points a blurry photo lost: in a column where most numbers
+ * are printed like "87.50", a "8750", "87 50" or "87,50" is missing its point.
+ * Returns how many were fixed, to flag for review.
+ */
+function restorePoints(slotted: (string[] | null)[]): number {
+  const table = slotted.filter((s): s is string[] => s !== null);
+  let fixed = 0;
+  for (let i = 0; i < (table[0]?.length ?? 0); i++) {
+    const numbers = table.filter((s) => /^\d[\d., ]*%{0,2}$/.test(s[i]));
+    const whole = numbers.filter((s) => /^\d{1,3}\.\d\d%?$/.test(s[i])).length;
+    if (whole < 3 || whole < numbers.length / 2) continue;
+    for (const s of numbers) {
+      const m = /^(\d{1,3})[., ]?(\d\d)(%?)%?$/.exec(s[i]);
+      if (!m || s[i] === `${m[1]}.${m[2]}${m[3]}`) continue;
+      s[i] = `${m[1]}.${m[2]}${m[3]}`;
+      fixed++;
+    }
+  }
+  return fixed;
+}
+
+/** Puts back a slash a blurry photo lost, in cells that are otherwise a full date ("0903/2026"). */
+function restoreDates(slotted: (string[] | null)[]) {
+  for (const s of slotted)
+    s?.forEach((c, i) => {
+      const m = /^(0[1-9]|1[0-2])\/?([0-2]\d|3[01])\/?(20\d\d)$/.exec(c);
+      if (m) s[i] = `${m[1]}/${m[2]}/${m[3]}`;
+    });
+}
+
+/** How many single-letter changes turn one word into the other. */
+function lettersApart(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/**
+ * A category misread by a letter or two ("Quzzes") would become a category of its
+ * own, with no weight. The spelling the column uses at least twice wins, first in
+ * the page's list of weights and then for the odd ones out in the column.
+ */
+function matchCategories(slotted: (string[] | null)[], lines: { weights: string[] | null }[]) {
+  const h = slotted.findIndex((s) => s && s.filter((c) => HEADER_WORD.test(c) || c === "%").length >= 2);
+  if (h < 0) return;
+  const cat = slotted[h]!.findIndex((c) => /^(category|type)$/i.test(c));
+  if (cat < 0) return;
+  const rows = slotted.slice(h + 1).filter((s): s is string[] => s !== null && Boolean(s[cat]));
+  const uses = new Map<string, number>();
+  for (const s of rows) uses.set(s[cat], (uses.get(s[cat]) ?? 0) + 1);
+  const common = [...uses].filter(([, n]) => n >= 2).map(([name]) => name);
+
+  /** The one name in the list this is a misreading of. "Quiz 1" and "Quiz 2" are different, not misread. */
+  const meant = (name: string, names: string[]) => {
+    if (name.length < 5 || names.includes(name)) return name;
+    const digits = name.replace(/\D/g, "");
+    const near = names.filter(
+      (n) => n.replace(/\D/g, "") === digits && lettersApart(n.toLowerCase(), name.toLowerCase()) <= 2,
+    );
+    return near.length === 1 ? near[0] : name;
+  };
+  const weighted: string[] = [];
+  for (const line of lines)
+    line.weights = line.weights?.map((w) => {
+      const [, name, share] = /^(.*) ([\d.]+%)$/.exec(w)!;
+      weighted.push(meant(name, common));
+      return `${weighted[weighted.length - 1]} ${share}`;
+    }) ?? null;
+  for (const s of rows)
+    if (weighted.length > 0 || !common.includes(s[cat])) s[cat] = meant(s[cat], weighted.length > 0 ? weighted : common);
 }
 
 /** A score cell: a number, "18/20", or a missing or excused mark. */

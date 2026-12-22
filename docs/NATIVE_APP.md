@@ -30,6 +30,14 @@ Two features are written for GradePace itself, not from a plugin package:
   `src/lib/appBlock.ts`. It blocks apps, not websites in a browser. Google Play
   will ask why it needs usage access and the special-use foreground service.
 
+- **Bar colors** (Android): `AppBarsPlugin.java`, called by `src/components/PhoneBars.tsx`,
+  matches the space behind the clock and home bar to GradePace's theme.
+
+To build and test Android without Android Studio, install a JDK 21 and Google's
+command-line tools, set `JAVA_HOME` and `ANDROID_HOME`, then in `android/` run
+`./gradlew :app:testDebugUnitTest :app:assembleDebug`. The app lands in
+`android/app/build/outputs/apk/debug/`.
+
 If the site moves to its own domain, change `server.url` and run `npm run app:sync`.
 
 ## Running it

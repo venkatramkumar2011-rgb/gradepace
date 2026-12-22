@@ -29,6 +29,7 @@ import java.util.Date;
 final class FocusShield {
 
     private static final int NIGHT = Color.parseColor("#0C2532");
+    private static final int GLOW = 0xFF5E8BA6;
     private static final int CREAM = Color.parseColor("#F5EDDC");
     private static final int MIST = Color.parseColor("#A9C3D2");
     private static final int SUN = Color.parseColor("#F5966B");
@@ -57,6 +58,8 @@ final class FocusShield {
         if (Build.VERSION.SDK_INT >= 28) {
             layout.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        // Reach behind the home bar too, instead of leaving a white strip under the screen.
+        if (Build.VERSION.SDK_INT >= 30) layout.setFitInsetsTypes(0);
         layout.setTitle("GradePace focus");
         try {
             windows.addView(next, layout);
@@ -91,7 +94,8 @@ final class FocusShield {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setGravity(Gravity.CENTER);
         page.setPadding(dp(28), dp(48), dp(28), dp(48));
-        page.setBackgroundColor(NIGHT);
+        // The app underneath decides if the clock is light or dark, so the top is a blue that both show up on.
+        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { GLOW, NIGHT, NIGHT }));
         page.setClickable(true);
 
         TextView title = text("You're focusing", 38, CREAM);

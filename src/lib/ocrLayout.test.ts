@@ -239,3 +239,74 @@ test("a photo taken at an angle is straightened back into the same rows", () => 
   }
   assert.equal(straighten(table).angle, 0);
 });
+
+const HEAD: [number, [number, string][]] = [
+  40,
+  [[20, "Assignment"], [160, "Category"], [280, "Date"], [420, "Score"], [520, "Possible"]],
+];
+const row = (y: number, name: string, cat: string, date: string, score: string): [number, [number, string][]] => [
+  y,
+  [[20, name], [160, cat], [280, date], [420, score], [520, "10.00"]],
+];
+
+test("ignores one tall word read across two rows", () => {
+  const words = page([
+    HEAD,
+    row(70, "Quiz1", "Quizzes", "09/12/2026", "9.00"),
+    [100, [[20, "HW1"], [160, "Homework"], [280, "09/03/2026"], [520, "10.00"]]],
+    row(130, "HW2", "Homework", "09/05/2026", "10.00"),
+  ]);
+  words.push({ text: "82", conf: 80, x0: 430, x1: 446, y0: 72, y1: 112 });
+  const lines = layoutText(words).text.split("\n");
+  assert.equal(lines.length, 4);
+  assert.deepEqual(lines[2].split("\t"), ["HW1", "Homework", "09/03/2026", "", "10.00"]);
+});
+
+test("repairs points, slashes and category names a blurry photo lost", () => {
+  const { text, unsure } = layoutText(
+    page([
+      [10, [[20, "Quizzes"], [90, "40%"], [160, "Homework"], [240, "60%"]]],
+      HEAD,
+      row(70, "Quiz1", "Quzzes", "0912/2026", "9.00"),
+      row(100, "HW1", "Homewok", "09/03/2026", "875"),
+      row(130, "HW2", "Homework", "09/05/2026", "7.50"),
+      row(160, "HW3", "Homework", "09/07/2026", "6.50"),
+    ]),
+  );
+  const lines = text.split("\n").map((l) => l.split("\t"));
+  assert.deepEqual(lines[3], ["Quiz1", "Quizzes", "09/12/2026", "9.00", "10.00"]);
+  assert.deepEqual(lines[4], ["HW1", "Homework", "09/03/2026", "8.75", "10.00"]);
+  assert.equal(unsure, 1);
+});
+
+test("leaves whole-number scores and similar category names alone", () => {
+  const { text } = layoutText(
+    page([
+      HEAD,
+      row(70, "A", "Quiz 1", "09/12/2026", "18"),
+      row(100, "B", "Quiz 1", "09/03/2026", "100"),
+      row(130, "C", "Quiz 2", "09/05/2026", "150"),
+    ]),
+  );
+  const lines = text.split("\n").map((l) => l.split("\t"));
+  assert.deepEqual(lines.slice(1).map((l) => l[3]), ["18", "100", "150"]);
+  assert.deepEqual(lines.slice(1).map((l) => l[1]), ["Quiz 1", "Quiz 1", "Quiz 2"]);
+});
+
+test("reads weights through a misread digit and a misspelled name", () => {
+  const { text } = layoutText(
+    page([
+      [10, [[20, "Qulzzes"], [90, "S0%"], [160, "Homework"], [240, "50%"]]],
+      HEAD,
+      row(70, "Quiz1", "Quizzes", "09/12/2026", "9.00"),
+      row(100, "Quiz2", "Quizzes", "09/13/2026", "8.00"),
+      row(130, "HW1", "Homewok", "09/05/2026", "7.50"),
+    ]),
+  );
+  const parsed = parsePastedGrades(text, NOW);
+  assert.equal(parsed.weightsFound, true);
+  assert.deepEqual(parsed.categories, [
+    { name: "Quizzes", weight: 50 },
+    { name: "Homework", weight: 50 },
+  ]);
+});

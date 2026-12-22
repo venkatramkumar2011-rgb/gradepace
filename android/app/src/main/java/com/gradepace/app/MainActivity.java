@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // Features written for GradePace itself; they have to be added before the web view starts.
         registerPlugin(TextReaderPlugin.class);
         registerPlugin(FocusBlockPlugin.class);
+        registerPlugin(AppBarsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

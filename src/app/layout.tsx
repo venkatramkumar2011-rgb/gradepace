@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { PhoneBars } from "@/components/PhoneBars";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         {children}
         <RegisterServiceWorker />
+        <PhoneBars />
       </body>
     </html>
   );
