@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: [...new Set(["127.0.0.1", ...localAddresses])],
   cacheComponents: true,
+  // Styles come inside the page, not as files to fetch after it: on an iPhone Home Screen
+  // app that wait was a flash of white between the launch picture and the loading screen.
+  experimental: { inlineCss: true },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

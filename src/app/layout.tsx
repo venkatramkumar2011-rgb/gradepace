@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { PhoneBars } from "@/components/PhoneBars";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { ScreenHeight } from "@/components/ScreenHeight";
+import { LAUNCH_IMAGES } from "@/lib/launch";
 import { SCREEN_INIT_SCRIPT } from "@/lib/screen";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -25,7 +26,9 @@ export const metadata: Metadata = {
   description: "Know the grade you need and how to spend your study week.",
   applicationName: "GradePace",
   // The page runs up behind the clock, like the phone app; the body leaves room for it.
-  appleWebApp: { capable: true, title: "GradePace", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "GradePace", statusBarStyle: "black-translucent", startupImage: LAUNCH_IMAGES },
+  // Next only writes the newer `mobile-web-app-capable`; iPhone skips the launch pictures without this one.
+  other: { "apple-mobile-web-app-capable": "yes" },
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],

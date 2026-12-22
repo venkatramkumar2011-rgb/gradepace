@@ -28,7 +28,15 @@ These features are written for GradePace itself, not from a plugin package:
   which covers blocked apps with `FocusShield.java` until the session ends. The
   rules are in `FocusRules.java` (tested by `FocusRulesTest`). The web side is
   `src/lib/appBlock.ts`. It blocks apps, not websites in a browser. Google Play
-  will ask why it needs usage access and the special-use foreground service.
+  will ask why it needs usage access, the special-use foreground service and exact alarms.
+  - Focus times that start by themselves work with the app closed. `FocusRunner.java`
+    decides what runs, `FocusTimes.java` does the clock math (tested by `FocusTimesTest`),
+    and `FocusWakeReceiver.java` wakes up for the alarm, a restart, an app update or a new
+    time zone. It follows the same rules as the iPhone's `FocusState`; change both together.
+  - Android only lets a closed app start blocking from an exact alarm, which people turn on
+    once under "Alarms & reminders". Without it, the focus time is a notification to tap.
+    Force-stopping the app clears its alarms until it's opened again, and some brands do
+    that when an app is swiped away.
 
 - **App blocking** (iPhone): Apple's Screen Time. `ScreenTimePlugin.swift` asks for
   permission, opens Apple's list of apps, and starts and stops blocking. Three small
@@ -69,6 +77,15 @@ it? The simulator keeps the old picture: run `xcrun simctl spawn booted launchct
 com.apple.splashboard`, delete the app's `Library/SplashBoard`, and install again.)
 Android's is `res/drawable/splash.xml` on `@color/paper`. The old
 storyboard version showed a black screen, then no logo, on the simulator.
+
+The website saved to an iPhone's Home Screen opens on a picture too: `public/launch`, one
+per screen size, day and night, listed in `src/lib/launch.ts`. Repaint them with
+`node scripts/launch-art.mjs` (dev server running) when the welcome page's sky changes.
+iPhone saves one picture when the icon is added, by whether the phone is in dark mode
+then, so an icon from before needs adding again. It ignores the pictures without the
+`apple-mobile-web-app-capable` tag in `src/app/layout.tsx`. The loading screen after it is
+`.launch-sky` in `globals.css`, with its horizon and sun in the same place. Styles are packed
+into the page (`inlineCss` in `next.config.ts`), because waiting for them showed white.
 
 If the site moves to its own domain, change `server.url` and run `npm run app:sync`.
 

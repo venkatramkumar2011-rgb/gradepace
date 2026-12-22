@@ -1,18 +1,14 @@
 package com.gradepace.app;
 
 import android.Manifest;
-import android.app.AppOpsManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Process;
 import android.provider.Settings;
-import android.telecom.TelecomManager;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
@@ -21,38 +17,37 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Blocks distracting apps during a focus session. Called from src/lib/appBlock.ts. */
 @CapacitorPlugin(name = "FocusBlock")
 public class FocusBlockPlugin extends Plugin {
 
-    static boolean canSeeApps(Context context) {
-        AppOpsManager ops = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
-        int uid = Process.myUid();
-        String name = context.getPackageName();
-        int mode = Build.VERSION.SDK_INT >= 29
-            ? ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, name)
-            : ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, uid, name);
-        return mode == AppOpsManager.MODE_ALLOWED;
+    /** Opening the app also puts right whatever Android stopped while it was closed. */
+    @Override
+    public void load() {
+        FocusRunner.settle(getContext());
     }
 
     @PluginMethod
     public void status(PluginCall call) {
         JSObject out = new JSObject();
-        out.put("usage", canSeeApps(getContext()));
+        out.put("usage", FocusRunner.canSeeApps(getContext()));
         out.put("overlay", Settings.canDrawOverlays(getContext()));
+        out.put("alarms", FocusRunner.canStartOnTime(getContext()));
         call.resolve(out);
     }
 
-    /** Opens the Android settings page for `kind`: "usage" or "overlay". */
+    /** Opens the Android settings page for `kind`: "usage", "overlay" or "alarms". */
     @PluginMethod
     public void openSettings(PluginCall call) {
-        String action = "overlay".equals(call.getString("kind"))
-            ? Settings.ACTION_MANAGE_OVERLAY_PERMISSION
-            : Settings.ACTION_USAGE_ACCESS_SETTINGS;
+        String kind = call.getString("kind", "");
+        String action = Settings.ACTION_USAGE_ACCESS_SETTINGS;
+        if ("overlay".equals(kind)) action = Settings.ACTION_MANAGE_OVERLAY_PERMISSION;
+        if ("alarms".equals(kind) && Build.VERSION.SDK_INT >= 31) action = Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM;
         Uri app = Uri.parse("package:" + getContext().getPackageName());
         try {
             getActivity().startActivity(new Intent(action, app));
@@ -72,9 +67,9 @@ public class FocusBlockPlugin extends Plugin {
     @PluginMethod
     public void apps(PluginCall call) {
         PackageManager pm = getContext().getPackageManager();
-        Set<String> skip = alwaysOpen();
+        Set<String> skip = FocusApps.alwaysOpen(getContext());
         JSArray apps = new JSArray();
-        for (ResolveInfo info : pm.queryIntentActivities(launcher(), 0)) {
+        for (ResolveInfo info : pm.queryIntentActivities(FocusApps.launcher(), 0)) {
             String name = info.activityInfo.packageName;
             if (!skip.add(name)) continue;
             JSObject app = new JSObject();
@@ -90,7 +85,7 @@ public class FocusBlockPlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         Context context = getContext();
-        if (!canSeeApps(context) || !Settings.canDrawOverlays(context)) {
+        if (!FocusRunner.canBlock(context)) {
             call.reject("App blocking isn't turned on yet.", "NOT_ALLOWED");
             return;
         }
@@ -101,54 +96,40 @@ public class FocusBlockPlugin extends Plugin {
         }
         try {
             Set<String> packages = FocusStore.strings(call.getArray("packages", new JSArray()));
-            if (Boolean.TRUE.equals(call.getBoolean("games", false))) packages.addAll(games());
-            packages.removeAll(alwaysOpen());
+            boolean games = Boolean.TRUE.equals(call.getBoolean("games", false));
             String strictness = call.getString("strictness", FocusRules.FIRM);
-            FocusStore.save(
-                context,
-                new FocusRules(endsAt, strictness, packages, FocusStore.pairs(call.getArray("breaks", new JSArray())))
-            );
+            List<long[]> breaks = FocusStore.pairs(call.getArray("breaks", new JSArray()));
+            FocusRunner.begin(context, new FocusRules(endsAt, strictness, FocusApps.toBlock(context, packages, games), breaks));
         } catch (JSONException e) {
             call.reject("That session couldn't be read.", "BAD_SESSION", e);
             return;
         }
         askForNotifications();
-        ContextCompat.startForegroundService(context, new Intent(context, FocusBlockService.class));
         call.resolve();
     }
 
     @PluginMethod
     public void stop(PluginCall call) {
-        FocusStore.clear(getContext());
-        getContext().stopService(new Intent(getContext(), FocusBlockService.class));
+        FocusRunner.end(getContext());
         call.resolve();
     }
 
-    private static Intent launcher() {
-        return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-    }
-
-    private Set<String> games() {
-        PackageManager pm = getContext().getPackageManager();
-        Set<String> out = new HashSet<>();
-        for (ResolveInfo info : pm.queryIntentActivities(launcher(), 0)) {
-            if (info.activityInfo.applicationInfo.category == ApplicationInfo.CATEGORY_GAME) out.add(info.activityInfo.packageName);
+    /** The focus times that start on their own, even with the app closed. */
+    @PluginMethod
+    public void schedule(PluginCall call) {
+        try {
+            JSONObject times = new JSONObject()
+                .put("items", call.getArray("items", new JSArray()))
+                .put("strictness", call.getString("strictness", FocusRules.FIRM))
+                .put("packages", call.getArray("packages", new JSArray()))
+                .put("games", Boolean.TRUE.equals(call.getBoolean("games", false)));
+            boolean changed = FocusRunner.setTimes(getContext(), times);
+            if (changed && !FocusStore.times(getContext()).items.isEmpty()) askForNotifications();
+        } catch (JSONException e) {
+            call.reject("Those focus times couldn't be read.", "BAD_TIMES", e);
+            return;
         }
-        return out;
-    }
-
-    /** GradePace, the home screen, Settings and the phone app: never blocked, even in Locked. */
-    private Set<String> alwaysOpen() {
-        Context context = getContext();
-        PackageManager pm = context.getPackageManager();
-        Set<String> out = new HashSet<>();
-        out.add(context.getPackageName());
-        out.add("com.android.settings");
-        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
-        for (ResolveInfo info : pm.queryIntentActivities(home, 0)) out.add(info.activityInfo.packageName);
-        TelecomManager telecom = (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
-        if (telecom != null && telecom.getDefaultDialerPackage() != null) out.add(telecom.getDefaultDialerPackage());
-        return out;
+        call.resolve();
     }
 
     /** The countdown notification is a nice extra: blocking works without it. */

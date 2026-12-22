@@ -356,6 +356,47 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The first thing on screen while the app loads: the welcome page's sky in plain CSS, with the
+   sun, horizon and shore where the painted one puts them (SkyBand, and public/launch on iPhone).
+   Its colors are noon, sunrise, sunset and night from scene/palettes.ts. */
+.launch-sky {
+  --sk0: #8fd0ff; --sk1: #c9ebff; --sk2: #fff0cf; --ray: #fff; --sun: #ffd034; --se0: #1b3fd6; --se1: #2f7bf5;
+  --shore: calc(36px + var(--launch-home, env(safe-area-inset-bottom)));
+  --horizon: calc(var(--shore) + 92px);
+  --sun-x: calc(50% + (100% - 40px) * 0.12);
+  --sun-r: min(210px, 36vw);
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--launch-height, var(--screen-now));
+  z-index: 60;
+  background:
+    linear-gradient(var(--color-paper) 0 0) bottom / 100% var(--shore) no-repeat,
+    linear-gradient(var(--se0), var(--se1)) bottom / 100% var(--horizon) no-repeat,
+    radial-gradient(circle var(--sun-r) at var(--sun-x) calc(100% - var(--horizon)), var(--sun) 99%, transparent),
+    linear-gradient(var(--sk0), var(--sk1) 45%, var(--sk2) calc(100% - var(--horizon)));
+}
+/* The rays: 26 around the sun, brightest beside it. */
+.launch-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 var(--horizon);
+  background: repeating-conic-gradient(from -5deg at var(--sun-x) 100%, transparent 0deg, var(--ray) 4.5deg 6.5deg, transparent 11deg 13.846deg);
+  mask: radial-gradient(circle 100vmax at var(--sun-x) 100%, transparent var(--sun-r), rgb(0 0 0 / 0.75) var(--sun-r), rgb(0 0 0 / 0.12) 75%, transparent);
+}
+@media (width >= 640px) {
+  .launch-sky { --sun-x: calc(50% + (min(100%, 1152px) - 64px) * 0.22); }
+}
+:root[data-sky="sunrise"] .launch-sky { --sk0: #a9b6ff; --sk1: #e0c6ff; --sk2: #ffb7a8; --ray: #fff0b8; --sun: #ffb95d; --se0: #2a37b8; --se1: #5a78f0; }
+:root[data-sky="sunset"] .launch-sky { --sk0: #ffcdb4; --sk1: #ff9f86; --sk2: #ff6658; --ray: #ffcf57; --sun: #ffc048; --se0: #2b249c; --se1: #7a5fe6; }
+:root[data-sky="night"] .launch-sky { --sk0: #0a0e33; --sk1: #151c56; --sk2: #3a3390; --ray: #4552b4; --sun: #e3a9de; --se0: #0b1246; --se1: #193494; }
+/* Only turns up when it's slow. */
+.launch-wait {
+  animation: launch-wait 300ms 900ms both, spin 1s linear infinite;
+}
+@keyframes launch-wait {
+  from { opacity: 0; }
+}
+
 /* A full screen, less the notch and home bar the body already makes room for. */
 @utility min-h-app {
   min-height: calc(var(--screen-now) - env(safe-area-inset-top) - env(safe-area-inset-bottom));

@@ -16,7 +16,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.format.DateFormat;
 import androidx.core.app.NotificationCompat;
+import java.util.Date;
 
 /**
  * Runs for as long as a focus session does. Twice a second it checks which app is
@@ -28,7 +30,11 @@ public class FocusBlockService extends Service {
     private static final String CHANNEL = "focus";
     private static final int RUNNING = 71;
     private static final int DONE = 72;
+    private static final String REMIND_CHANNEL = "focus-time";
+    private static final int REMIND = 73;
     private static final long TICK_MS = 500;
+    /** Far enough to know which app is open even if it has been for hours when a focus time starts itself. */
+    private static final long LOOK_BACK_MS = 4 * 60 * 60_000L;
     /** Time for GradePace to open after "Back to studying" before checking again. */
     private static final long LEAVE_MS = 1_500;
 
@@ -60,9 +66,10 @@ public class FocusBlockService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        getSystemService(NotificationManager.class).cancel(REMIND);
         if (shield == null) shield = new FocusShield(this);
         openApp = null;
-        readUntil = System.currentTimeMillis() - 10 * 60_000L;
+        readUntil = System.currentTimeMillis() - LOOK_BACK_MS;
         handler.removeCallbacks(tick);
         handler.post(tick);
         return START_STICKY;
@@ -102,7 +109,7 @@ public class FocusBlockService extends Service {
     private void leave() {
         leavingUntil = System.currentTimeMillis() + LEAVE_MS;
         shield.hide();
-        startActivity(openGradePace());
+        startActivity(openGradePace(this));
     }
 
     private void pass() {
@@ -112,6 +119,14 @@ public class FocusBlockService extends Service {
     private void finish() {
         FocusStore.clear(this);
         shield.hide();
+        // A repeating focus time that opened during this session takes over from it.
+        FocusRules next = FocusRunner.openTime(this);
+        if (next != null) {
+            rules = next;
+            getSystemService(NotificationManager.class).notify(RUNNING, running());
+            handler.postDelayed(tick, TICK_MS);
+            return;
+        }
         getSystemService(NotificationManager.class).notify(
             DONE,
             base().setContentTitle("Focus done, nice work").setContentText("Your apps are open again.").setAutoCancel(true).build()
@@ -126,8 +141,8 @@ public class FocusBlockService extends Service {
         super.onDestroy();
     }
 
-    private Intent openGradePace() {
-        return new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    static Intent openGradePace(Context context) {
+        return new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
     private void channel() {
@@ -136,15 +151,42 @@ public class FocusBlockService extends Service {
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 
+    /** For a focus time that couldn't start by itself: a tap opens GradePace, which starts it. */
+    static void remind(Context context, long endsAt) {
+        NotificationManager notifications = context.getSystemService(NotificationManager.class);
+        NotificationChannel channel = new NotificationChannel(REMIND_CHANNEL, "Focus time reminders", NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription("When a repeating focus time needs a tap to start.");
+        notifications.createNotificationChannel(channel);
+        PendingIntent open = PendingIntent.getActivity(context, 0, openGradePace(context), PendingIntent.FLAG_IMMUTABLE);
+        notifications.notify(
+            REMIND,
+            new NotificationCompat.Builder(context, REMIND_CHANNEL)
+                .setSmallIcon(R.drawable.ic_focus)
+                .setContentTitle("It's your focus time")
+                .setContentText("Tap to start. It runs until " + clock(context, endsAt) + ".")
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setTimeoutAfter(endsAt - System.currentTimeMillis())
+                .build()
+        );
+    }
+
+    private static String clock(Context context, long time) {
+        return DateFormat.getTimeFormat(context).format(new Date(time));
+    }
+
     private NotificationCompat.Builder base() {
-        PendingIntent open = PendingIntent.getActivity(this, 0, openGradePace(), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(this, 0, openGradePace(this), PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_focus).setContentIntent(open);
     }
 
     private Notification running() {
-        NotificationCompat.Builder builder = base().setContentTitle("You're focusing").setOngoing(true).setSilent(true);
+        boolean byItself = rules != null && rules.schedule != null;
+        NotificationCompat.Builder builder = base().setContentTitle(byItself ? "It's your focus time" : "You're focusing").setOngoing(true).setSilent(true)
+            // Otherwise Android can hold it back for ten seconds.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
         if (rules != null) {
-            builder.setContentText("Distracting apps are blocked.").setWhen(rules.endsAt).setUsesChronometer(true).setChronometerCountDown(true);
+            builder.setContentText("Distracting apps are blocked" + (byItself ? " until " + clock(this, rules.endsAt) : "") + ".").setWhen(rules.endsAt).setUsesChronometer(true).setChronometerCountDown(true);
         }
         return builder.build();
     }

@@ -4,8 +4,8 @@ import { Check, ChevronRight, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
-  appBlocker, blockPlan, otherApps, phoneAppId, pickedText, screenTime, selfStarting,
-  type PhoneApp, type ScreenTime, type ScreenTimeStatus,
+  appBlocker, blockPlan, otherApps, phoneAppId, pickedText, screenTime, selfStarting, toBlock,
+  type AndroidStatus, type PhoneApp, type ScreenTime, type ScreenTimeStatus,
 } from "@/lib/appBlock";
 import { DISTRACTIONS, STRICTNESS, type FocusSession, type FocusState } from "@/lib/focus";
 import { platform } from "@/lib/native";
@@ -28,13 +28,25 @@ export function useAppBlocking(active: FocusSession | null) {
   }, [id]);
 }
 
-/** iPhone: hands over the focus times that start on their own, so they work with the app closed. */
+/** Hands the phone the focus times that start on their own, so they work with the app closed. */
 export function useBlockSchedules(state: FocusState) {
   const plan = JSON.stringify({ items: selfStarting(state.schedules), strictness: state.strictness });
+  const apps = JSON.stringify(toBlock(state.blocked));
   useEffect(() => {
     // Refused until Screen Time is allowed; the Blocking sheet sends it again right after that.
     screenTime()?.schedule(JSON.parse(plan)).catch(() => {});
   }, [plan]);
+  useEffect(() => {
+    const blocker = appBlocker();
+    if (!blocker?.schedule) return;
+    // Sent again on the way back from Android's settings, where blocking may have just been turned on.
+    const send = () => {
+      if (!document.hidden) blocker.schedule?.({ ...JSON.parse(plan), ...JSON.parse(apps) }).catch(() => {});
+    };
+    send();
+    document.addEventListener("visibilitychange", send);
+    return () => document.removeEventListener("visibilitychange", send);
+  }, [plan, apps]);
 }
 
 const list = "divide-y-2 divide-line border-y-2 border-line";
@@ -89,7 +101,7 @@ export function BlockingSheet({ state, save, iphone, onClose }: {
       </div>
       <p key={level} className="swap-in mx-auto mt-3 min-h-10 max-w-sm text-center text-[14px] leading-snug text-ink-soft">{STRICTNESS[level].detail}</p>
       <div className="mt-5">
-        {iphone ? <IphoneBlocking blocker={iphone} state={state} /> : <AppBlocking blocked={state.blocked} onToggle={toggle} />}
+        {iphone ? <IphoneBlocking blocker={iphone} state={state} /> : <AppBlocking state={state} onToggle={toggle} />}
       </div>
     </Modal>
   );
@@ -146,14 +158,13 @@ function IphoneBlocking({ blocker, state }: { blocker: ScreenTime; state: FocusS
 const STEPS = [
   { kind: "usage", title: "See which app is open", detail: "Find GradePace in the list and turn on usage access." },
   { kind: "overlay", title: "Cover blocked apps", detail: "Let GradePace show its focus screen on top of them." },
+  { kind: "alarms", title: "Start right on time", detail: "Let GradePace set alarms, so focus times start with the app closed." },
 ] as const;
 
-/** Everywhere else: a switch per app, and on Android the two settings that make it work. */
-function AppBlocking({ blocked, onToggle }: { blocked: string[]; onToggle: (id: string) => void }) {
+/** Android: the settings blocking still needs, or nothing once they're all on. */
+export function AndroidSettings({ state, className }: { state: FocusState; className?: string }) {
   const [blocker] = useState(appBlocker);
-  const [on, setOn] = useState<{ usage: boolean; overlay: boolean } | null>(null);
-  const [apps, setApps] = useState<PhoneApp[]>([]);
-  const [picking, setPicking] = useState(false);
+  const [on, setOn] = useState<AndroidStatus | null>(null);
 
   useEffect(() => {
     if (!blocker) return;
@@ -162,25 +173,44 @@ function AppBlocking({ blocked, onToggle }: { blocked: string[]; onToggle: (id: 
       if (!document.hidden) blocker.status().then(setOn, () => {});
     };
     check();
-    blocker.apps().then((r) => setApps(otherApps(r.apps)), () => {});
     document.addEventListener("visibilitychange", check);
     return () => document.removeEventListener("visibilitychange", check);
+  }, [blocker]);
+
+  if (!blocker || !on) return null;
+  // Alarms only matter with a focus time that starts itself, in a copy of the app that can.
+  const steps = STEPS.filter((s) => s.kind !== "alarms" || (on.alarms !== undefined && selfStarting(state.schedules).length > 0));
+  if (steps.every((s) => on[s.kind])) return null;
+  return (
+    <div className={className}>
+      <p className="mb-2.5 text-center text-[14px] text-ink-soft">
+        {steps.length === 3 ? "Three" : "Two"} settings to turn on first. GradePace only looks at which app is open while you focus, and saves none of it.
+      </p>
+      <div className={list}>
+        {steps.map((s) => (
+          <Step key={s.kind} title={s.title} detail={s.detail} done={Boolean(on[s.kind])} disabled={on[s.kind]}
+            onClick={() => blocker.openSettings({ kind: s.kind }).catch(() => {})} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Everywhere else: a switch per app, and on Android the settings that make it work. */
+function AppBlocking({ state, onToggle }: { state: FocusState; onToggle: (id: string) => void }) {
+  const { blocked } = state;
+  const [blocker] = useState(appBlocker);
+  const [apps, setApps] = useState<PhoneApp[]>([]);
+  const [picking, setPicking] = useState(false);
+
+  useEffect(() => {
+    blocker?.apps().then((r) => setApps(otherApps(r.apps)), () => {});
   }, [blocker]);
 
   const picked = apps.filter((a) => blocked.includes(phoneAppId(a.id)));
   return (
     <>
-      {blocker && on && !(on.usage && on.overlay) && (
-        <div className="mb-6">
-          <p className="mb-2.5 text-center text-[14px] text-ink-soft">Two settings to turn on first. GradePace only looks at which app is open while you focus, and saves none of it.</p>
-          <div className={list}>
-            {STEPS.map((s) => (
-              <Step key={s.kind} title={s.title} detail={s.detail} done={on[s.kind]} disabled={on[s.kind]}
-                onClick={() => blocker.openSettings({ kind: s.kind }).catch(() => {})} />
-            ))}
-          </div>
-        </div>
-      )}
+      <AndroidSettings state={state} className="mb-6" />
       <div className={list}>
         {DISTRACTIONS.map((a) => <AppSwitch key={a.id} label={a.label} on={blocked.includes(a.id)} onToggle={() => onToggle(a.id)} />)}
         {picked.map((a) => <AppSwitch key={a.id} label={a.label} on onToggle={() => onToggle(phoneAppId(a.id))} />)}

@@ -25,13 +25,20 @@ final class FocusRules {
     final Set<String> packages;
     /** Pomodoro breaks as {from, to}: everything is open during one. */
     final List<long[]> breaks;
+    /** The repeating focus time that started this on its own, or null when the student did. */
+    final String schedule;
     private final Map<String, Long> passes = new HashMap<>();
 
     FocusRules(long endsAt, String strictness, Set<String> packages, List<long[]> breaks) {
+        this(endsAt, strictness, packages, breaks, null);
+    }
+
+    FocusRules(long endsAt, String strictness, Set<String> packages, List<long[]> breaks, String schedule) {
         this.endsAt = endsAt;
         this.strictness = strictness;
         this.packages = packages;
         this.breaks = breaks;
+        this.schedule = schedule;
     }
 
     boolean over(long now) {

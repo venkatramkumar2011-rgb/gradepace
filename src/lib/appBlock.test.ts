@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blockPlan, otherApps, pickedText, selfStarting } from "./appBlock.ts";
+import { blockPlan, otherApps, pickedText, selfStarting, toBlock } from "./appBlock.ts";
 import type { FocusSession } from "./focus.ts";
 
 const session = (over: Partial<FocusSession> = {}): FocusSession => ({
@@ -27,7 +27,13 @@ test("the phone's list leaves out apps that already have a button", () => {
   assert.deepEqual(otherApps(apps).map((a) => a.label), ["Alpha", "Zed"]);
 });
 
-test("only focus times that start on their own go to the iPhone, as minutes", () => {
+test("a focus time that starts on its own blocks the same apps as a session", () => {
+  const { packages, games } = blockPlan(session());
+  assert.deepEqual(toBlock(session().blocked), { packages, games });
+  assert.deepEqual(toBlock(["x", "app:com.twitter.android"]), { packages: ["com.twitter.android"], games: false });
+});
+
+test("only focus times that start on their own go to the phone, as minutes", () => {
   const base = { id: "a", days: [0, 1], start: "19:00", end: "21:30", on: true, auto: true };
   assert.deepEqual(selfStarting([
     base, { ...base, id: "off", on: false }, { ...base, id: "asks", auto: false },

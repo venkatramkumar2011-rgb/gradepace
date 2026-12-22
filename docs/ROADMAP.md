@@ -12,14 +12,14 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
 - [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
 - [x] A Home Screen widget: what's due next and the grade you need. iPhone: small, wide and Lock Screen (`ios/App/GradePaceWidget`). Android: resizable (`NextUpWidget.java`). Both have the painted arch. Both tested on virtual phones, light and dark; the days roll over at midnight with the app closed.
   - [x] iPhone: the Mediterranean look, matching the app (December 2026).
-  - [ ] Android: the same look. It still has the old colors.
+  - [x] Android: the same look (December 2026).
 - [ ] **Focus mode that really blocks apps** (like Opal). Built on both phones; what's left is trying it on a real iPhone and getting Apple's approval for the App Store.
   - [ ] iPhone: built with Apple's Screen Time (`ios/App/Shared/FocusWall.swift` and three extensions; see `docs/NATIVE_APP.md`). Pauses, breaks, Locked, and focus times that start with the app closed. The rules are tested (`npm run test:ios`) and Apple's permission question shows on the virtual iPhone. **Still to do:** see it block an app (needs someone to enter the phone's passcode at the permission step), and request the Family Controls entitlement for TestFlight and the App Store.
-  - [ ] Android: start a scheduled focus time with the app closed (iPhone does this; Android needs the app open).
+  - [x] Android: start a scheduled focus time with the app closed (`FocusRunner.java`). Tested on a virtual Pixel 8 with the app swiped away: starts to the second, and carries on after a restart or an app update. Android asks for one more setting, "Alarms & reminders"; without it you get a notification to tap instead.
   - [x] Android: Usage Access plus an overlay that covers a blocked app with a "you're focusing" screen (`FocusBlockService.java` and friends). Tested on a virtual Pixel 8: Gentle, Firm, Locked, breaks, the timer ending and a restart. Real phones still to try: some brands stop background services.
   - [x] Let people pick any installed app. Android lists the phone's apps; iPhone uses Apple's own list, which keeps the picks private.
-  - [x] Scheduled focus: repeat on school nights (for example 7 to 9 pm, Sunday to Thursday) and start on its own. Done on the web (offer or auto-start while the app is open, in `ScheduledFocus.tsx`); the phone app will use the same `schedules` to block apps on time.
-  - [ ] Strictness on the phone: Gentle shows a reminder screen, Firm adds the 3-second hold, Locked can't be undone until the timer ends (emergency unlock breaks the streak).
+  - [x] Scheduled focus: repeat on school nights (for example 7 to 9 pm, Sunday to Thursday) and start on its own. The site offers or starts it while the app is open (`ScheduledFocus.tsx`), and both phone apps block on time with it closed.
+  - [x] Strictness on the phone: Gentle shows a reminder screen, Firm adds the 3-second hold, Locked can't be undone until the timer ends (emergency unlock breaks the streak).
   - ~~Focus stats~~ (dropped: not needed).
 
 ## Website and accounts

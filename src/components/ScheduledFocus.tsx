@@ -7,7 +7,9 @@ import {
   type DueFocus, type FocusSchedule, type FocusSession, type FocusState,
 } from "@/lib/focus";
 import { newId } from "@/lib/store";
+import { selfStarting } from "@/lib/appBlock";
 import { haptic } from "@/lib/haptics";
+import { AndroidSettings } from "./AppBlocking";
 import { Button, IconButton, Modal, TimeTap, cx } from "./ui";
 
 export const FOCUS_KEY = "gradepace-focus";
@@ -150,6 +152,7 @@ export function ScheduleSheet({ state, save, onClose }: { state: FocusState; sav
           </li>
         ))}
       </ul>
+      {selfStarting(state.schedules).length > 0 && <AndroidSettings state={state} className="mt-9" />}
       {ideas.length > 0 && (
         <div className={cx(state.schedules.length > 0 && "mt-9")}>
           {state.schedules.length > 0 && <h3 className="poster mb-2.5 text-[24px] leading-none">Add another</h3>}

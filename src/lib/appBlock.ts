@@ -24,12 +24,19 @@ export interface BlockPlan {
 }
 
 export interface AppBlocker {
-  status(): Promise<{ usage: boolean; overlay: boolean }>;
-  openSettings(o: { kind: "usage" | "overlay" }): Promise<void>;
+  status(): Promise<AndroidStatus>;
+  openSettings(o: { kind: AndroidSetting }): Promise<void>;
   apps(): Promise<{ apps: PhoneApp[] }>;
   start(plan: BlockPlan): Promise<void>;
   stop(): Promise<void>;
+  /** Focus times that start on their own, even with the app closed. Missing in older copies of the app. */
+  schedule?(o: Pick<BlockPlan, "strictness" | "packages" | "games"> & { items: ScheduleTime[] }): Promise<void>;
 }
+
+/** What blocking needs switched on in Android's settings. */
+export type AndroidSetting = "usage" | "overlay" | "alarms";
+/** `alarms` is for focus times that start on their own. Missing in older copies of the app. */
+export type AndroidStatus = { usage: boolean; overlay: boolean; alarms?: boolean };
 
 export const appBlocker = () => nativePlugin<AppBlocker>("FocusBlock");
 
@@ -58,7 +65,7 @@ export interface ScreenTime {
 
 export const screenTime = () => nativePlugin<ScreenTime>("ScreenTime");
 
-/** Minutes after midnight, for the iPhone's own timers. */
+/** Minutes after midnight, for the phone's own timers. */
 export type ScheduleTime = { id: string; days: number[]; start: number; end: number };
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -102,11 +109,16 @@ export function otherApps(apps: PhoneApp[]): PhoneApp[] {
   return apps.filter((a) => !KNOWN.has(a.id)).sort((a, b) => a.label.localeCompare(b.label));
 }
 
-/** What the phone has to block for a running session. */
-export function blockPlan(s: FocusSession): BlockPlan {
-  const packages = s.blocked.flatMap((id) =>
+/** The apps behind the Blocking switches, as Android knows them. */
+export function toBlock(blocked: string[]): Pick<BlockPlan, "packages" | "games"> {
+  const packages = blocked.flatMap((id) =>
     id.startsWith("app:") ? [id.slice(4)] : (PACKAGES[id as keyof typeof PACKAGES] ?? []),
   );
+  return { packages: [...new Set(packages)], games: blocked.includes("games") };
+}
+
+/** What the phone has to block for a running session. */
+export function blockPlan(s: FocusSession): BlockPlan {
   const breaks: [number, number][] = [];
   if (s.pomodoro) {
     const { rounds, work, rest } = s.pomodoro;
@@ -118,8 +130,7 @@ export function blockPlan(s: FocusSession): BlockPlan {
   return {
     endsAt: s.startedAt + s.plannedMin * 60_000,
     strictness: s.strictness,
-    packages: [...new Set(packages)],
-    games: s.blocked.includes("games"),
+    ...toBlock(s.blocked),
     breaks,
   };
 }

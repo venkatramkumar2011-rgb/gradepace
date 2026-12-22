@@ -9,7 +9,6 @@ import { closeWelcome, useWelcomeState } from "@/lib/welcome";
 import { StoreProvider } from "@/lib/store";
 import { Landing } from "./AuthScreens";
 import { Welcome } from "./Welcome";
-import { Logo } from "./LogoMark";
 import { Dashboard } from "./Dashboard";
 import { HomeWidgetClear } from "./HomeWidgetSync";
 
@@ -36,9 +35,9 @@ export function AppGate() {
 
   if (!ready || letIn) {
     return (
-      <div className="flex min-h-app flex-col items-center justify-center gap-4 text-ink-soft">
-        <Logo className="size-24" />
-        <Loader2 className="size-5 animate-spin" aria-label="Loading" />
+      // The sky from the launch picture, so opening the app is one sky from the first moment.
+      <div className="launch-sky grid place-items-center">
+        <Loader2 className="launch-wait size-6 text-ink" aria-label="Loading" />
       </div>
     );
   }
