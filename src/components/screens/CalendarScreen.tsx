@@ -10,12 +10,14 @@ import {
 import { fitTodos, todosFor, type Todo } from "@/lib/dayPlan";
 import { dayType } from "@/lib/school";
 import { settingsOf } from "@/lib/types";
+import { useAccount } from "@/lib/account";
+import { useExternalCalendar } from "@/lib/externalCalendar";
 import { useStore } from "@/lib/store";
 import { useShort } from "@/lib/useShort";
 import { formatMinutes } from "@/lib/insights";
 import { dayRays, isTestTitle, weekHeadline } from "@/lib/weekRays";
 import { Agenda, MonthList, MonthView } from "../calendar/CalendarViews";
-import { ColorsModal, EventModal, ImportModal, PlanModal, StudyModal, SyncModal } from "../calendar/CalendarModals";
+import { ColorsModal, EventModal, ExternalEventModal, ImportModal, PlanModal, StudyModal, SyncModal } from "../calendar/CalendarModals";
 import { DayPlanner, FreeTimeSheet } from "../calendar/DayPlanner";
 import { useCalendarDrag, type DropTarget } from "../calendar/useCalendarDrag";
 import { FitTitle } from "../scene/HomeScene";
@@ -42,7 +44,8 @@ type CalModal =
   | { kind: "free"; start: number; end: number }
   | { kind: "colors" }
   | { kind: "sync" }
-  | { kind: "import" };
+  | { kind: "import" }
+  | { kind: "external"; item: Extract<CalItem, { kind: "event" }> };
 
 /** The clock, updated every minute (for "today" and the now line). */
 function useNow(): Date {
@@ -56,7 +59,11 @@ function useNow(): Date {
 
 export function CalendarScreen(p: ScreenProps) {
   const store = useStore();
-  const { state } = store;
+  const { state: saved } = store;
+  // Your Google (or Apple / Outlook) calendar, if connected: shown read-only and planned around.
+  const account = useAccount();
+  const external = useExternalCalendar(account.mode === "account", account.user?.email);
+  const state = external.events.length ? { ...saved, external: external.events } : saved;
   const now = useNow();
   const today = dateKey(now);
   // Only shown after the store loads in the browser, so localStorage is there.
@@ -96,17 +103,17 @@ export function CalendarScreen(p: ScreenProps) {
     (item: CalItem, target: DropTarget) => {
       const timedTarget = target.minutes !== null && (item.kind === "event" || item.kind === "study") && item.start !== null;
       if (target.date === item.date && (!timedTarget || ("start" in item && target.minutes === item.start))) return;
-      if (item.kind === "class") return;
+      if (item.kind === "class" || (item.kind === "event" && item.external)) return;
       if (item.kind === "due") store.updateAssignment(item.courseId, item.id, { dueDate: target.date });
       else if (item.kind === "step") {
-        const a = state.courses.find((c) => c.id === item.courseId)?.assignments.find((x) => x.id === item.assignmentId);
+        const a = saved.courses.find((c) => c.id === item.courseId)?.assignments.find((x) => x.id === item.assignmentId);
         if (a) store.updateAssignment(item.courseId, a.id, { steps: a.steps?.map((st) => (st.id === item.id ? { ...st, date: target.date } : st)) });
       }
       else if (item.kind === "event") store.moveEvent(item.id, item.date, target.date, timedTarget ? toTime(target.minutes!) : undefined);
       else store.updateStudyBlock(item.id, { date: target.date, ...(timedTarget ? { start: toTime(target.minutes!) } : {}) });
       setSelected(target.date);
     },
-    [store, state.courses],
+    [store, saved.courses],
   );
   const drag = useCalendarDrag(onDrop);
 
@@ -118,6 +125,7 @@ export function CalendarScreen(p: ScreenProps) {
       const assignment = state.courses.find((c) => c.id === item.courseId)?.assignments.find((a) => a.id === item.assignmentId);
       if (assignment) p.openModal({ kind: "assignment", courseId: item.courseId, assignment });
     } else if (item.kind === "class") p.navigate({ screen: "course", courseId: item.courseId });
+    else if (item.kind === "event" && item.external) setModal({ kind: "external", item });
     else setModal({ kind: item.kind, id: item.id, date: item.date });
   };
 
@@ -245,7 +253,7 @@ export function CalendarScreen(p: ScreenProps) {
               items={[
                 { label: "Import a schedule", hint: "Practice, games, work or club (.ics)", icon: <Upload className="size-4" />, onSelect: () => setModal({ kind: "import" }) },
                 { label: "Class colors", icon: <Palette className="size-4" />, onSelect: () => setModal({ kind: "colors" }) },
-                { label: "Add to Google or Apple Calendar", icon: <Share2 className="size-4" />, onSelect: () => setModal({ kind: "sync" }) },
+                { label: "Google & Apple Calendar", hint: external.status === "on" ? "Connected" : "Show yours here, or add GradePace there", icon: <Share2 className="size-4" />, onSelect: () => setModal({ kind: "sync" }) },
               ]}
               trigger={({ toggle, open: isOpen }) => (
                 <button
@@ -373,6 +381,7 @@ export function CalendarScreen(p: ScreenProps) {
             {modal.kind === "colors" && <ColorsModal onClose={close} />}
             {modal.kind === "sync" && <SyncModal onClose={close} />}
             {modal.kind === "import" && <ImportModal onClose={close} />}
+            {modal.kind === "external" && <ExternalEventModal item={modal.item} provider={external.provider} onClose={close} />}
           </>,
           document.body,
         )}

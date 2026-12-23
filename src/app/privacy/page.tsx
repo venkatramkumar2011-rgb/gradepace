@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · GradePace" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 22, 2026">
+    <LegalPage title="Privacy Policy" updated="December 23, 2026">
       <p>
         GradePace helps you track your grades and plan study time. This page explains what it stores,
         why, and how to remove it. In short: it keeps only what it needs to work, never sells or shares
@@ -18,6 +18,7 @@ export default function Privacy() {
         <li><b>Your courses:</b> the classes, grading categories, assignments, scores and settings you add or import.</li>
         <li><b>Your name</b> (only if you add one): what GradePace calls you when it says hello. Any name works, and you can change or clear it.</li>
         <li><b>Your Canvas connection</b> (only if you connect Canvas): your school&apos;s Canvas address and your Canvas access token, encrypted. GradePace uses it only to read your courses, assignments and grades, and never changes anything in Canvas.</li>
+        <li><b>Your Google, Apple or Outlook calendar</b> (only if you connect one): its private address, encrypted. GradePace uses it only to read your events and show them to you while you&apos;re signed in; it doesn&apos;t keep a copy of the events on its server and never changes anything in your calendar. A copy of the events is kept in your browser for offline use and removed when you sign out.</li>
         <li><b>Grade alerts</b> (only if you turn them on): a notification address from your phone or browser, which courses to watch, and the last grades seen, so it can tell what&apos;s new.</li>
         <li><b>A sign-in cookie</b> that keeps you signed in for up to 30 days. There are no advertising or tracking cookies.</li>
       </ul>
@@ -30,6 +31,7 @@ export default function Privacy() {
       <ul>
         <li><b>Hosting and storage:</b> the app runs on Vercel and keeps data in an Upstash database.</li>
         <li><b>Your school&apos;s Canvas:</b> requests go only to the Canvas address you enter.</li>
+        <li><b>Your calendar service:</b> if you connect a calendar, GradePace&apos;s server fetches it from Google, Apple or Microsoft using the address you gave.</li>
         <li><b>Notifications:</b> alerts are delivered through your device&apos;s push service (Apple, Google or Mozilla), encrypted so only your device can read them.</li>
         <li><b>AI syllabus reading</b> (optional, when available): if you import a syllabus while signed in, its text is sent to Anthropic&apos;s Claude to be read.</li>
       </ul>
@@ -45,6 +47,7 @@ export default function Privacy() {
       <h2>Your choices</h2>
       <ul>
         <li><b>Download your data:</b> the round button at the top → Your account → Download my data.</li>
+        <li><b>Disconnect your calendar:</b> Calendar → ⋯ → Google &amp; Apple Calendar → Disconnect. This deletes the saved address.</li>
         <li><b>Disconnect Canvas:</b> Connect Canvas → Disconnect. This deletes the saved token and turns off alerts.</li>
         <li><b>Delete your account:</b> the round button at the top → Your account → Delete account. This permanently removes your account, courses, Canvas connection and alerts.</li>
       </ul>

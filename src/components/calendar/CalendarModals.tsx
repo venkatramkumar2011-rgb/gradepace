@@ -1,12 +1,16 @@
 "use client";
 
 import { prefs } from "@/lib/prefs";
-import { Check, Copy, Download, Link2, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Copy, Download, ExternalLink, Link2, Loader2, MapPin, RefreshCw, Trash2, Unlink } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useAccount } from "@/lib/account";
 import {
   EVENT_HUE, SWATCHES, courseHues, defaultHue, formatTime, isTime, parseIcsEvents, parseKey, toIcs, toMinutes, toTime,
+  type CalItem,
 } from "@/lib/calendar";
+import {
+  connectExternalCalendar, disconnectExternalCalendar, refreshExternalCalendar, useExternalCalendar, type Provider,
+} from "@/lib/externalCalendar";
 import type { StudyAllocation } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
 import type { CalendarEvent, StudyBlock } from "@/lib/types";
@@ -442,10 +446,11 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Add to Google or Apple Calendar" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
+    <Modal title="Google & Apple Calendar" onClose={onClose} footer={<Button onClick={onClose}>Close</Button>}>
       <div className="space-y-5">
-        <section>
-          <h3 className="text-[15px] font-semibold">Keep it updated</h3>
+        <ConnectCalendar signedIn={signedIn} />
+        <section className="border-t border-line-soft pt-4">
+          <h3 className="text-[15px] font-semibold">Show GradePace in your calendar</h3>
           {!signedIn ? (
             <p className="mt-1 text-sm text-ink-soft">
               Sign in to get a private link your calendar app follows, so new assignments, events and study time show up there on their own.
@@ -504,7 +509,7 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
           {link.error && <p className="mt-2 text-sm text-bad">{link.error}</p>}
         </section>
         <section className="border-t border-line-soft pt-4">
-          <h3 className="text-[15px] font-semibold">Or add a copy</h3>
+          <h3 className="text-[15px] font-semibold">Or add a one-time copy</h3>
           <p className="mt-1 text-sm text-ink-soft">
             A calendar file with everything on it now. Open it to add it to Apple Calendar, or import it in Google Calendar (Settings, Import). It won&apos;t update later.
           </p>
@@ -519,6 +524,157 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
 }
 
 const feedUrl = (token: string) => `${window.location.origin}/api/calendar/feed/${token}`;
+
+const PROVIDER_NAME: Record<Provider, string> = { google: "Google Calendar", apple: "Apple Calendar", outlook: "Outlook" };
+
+function ago(ms: number | undefined): string {
+  if (!ms) return "";
+  const min = Math.round((Date.now() - ms) / 60000);
+  return min < 1 ? "just now" : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} hr ago`;
+}
+
+/** Bring your Google (or Apple / Outlook) calendar into GradePace: read-only, and planned around. */
+function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
+  const account = useAccount();
+  const cal = useExternalCalendar(signedIn, account.user?.email);
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await f();
+      setUrl("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section>
+      <h3 className="text-[15px] font-semibold">Show your Google Calendar here</h3>
+      {!signedIn ? (
+        <p className="mt-1 text-sm text-ink-soft">
+          Sign in to see your Google Calendar events inside GradePace, so study time is planned around practices, work and plans.
+        </p>
+      ) : cal.status === "on" || (cal.status === "error" && cal.provider) ? (
+        <>
+          <p className="mt-1 flex items-start gap-2 text-sm">
+            <CalendarDays className="mt-0.5 size-4 shrink-0 text-accent-ink" />
+            <span>
+              Showing <b className="font-semibold">{cal.name || PROVIDER_NAME[cal.provider ?? "google"]}</b>
+              {cal.fetchedAt ? <span className="text-ink-soft"> · updated {ago(cal.fetchedAt)}</span> : null}
+              <span className="block text-ink-soft">
+                Its events appear on your calendar and count as busy when GradePace plans study time. Change them in {PROVIDER_NAME[cal.provider ?? "google"]}; GradePace only reads them.
+              </span>
+            </span>
+          </p>
+          {cal.error && <p className="mt-2 text-sm text-warn">{cal.error}</p>}
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+            <button type="button" disabled={busy} onClick={() => run(() => refreshExternalCalendar(true))} className="inline-flex items-center gap-1 text-ink-soft hover:text-ink">
+              <RefreshCw className={cx("size-3.5", busy && "animate-spin")} />
+              Update now
+            </button>
+            <button type="button" disabled={busy} onClick={() => run(disconnectExternalCalendar)} className="inline-flex items-center gap-1 text-bad hover:underline">
+              <Unlink className="size-3.5" />
+              Disconnect
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-ink-soft">
+            See your Google Calendar events inside GradePace. Study time gets planned around them, and new events show up on their own.
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
+            <li>On a computer, open <b className="font-medium text-ink">calendar.google.com</b>. (The Google Calendar phone app doesn&apos;t show this.)</li>
+            <li>Click the <b className="font-medium text-ink">gear</b>, then <b className="font-medium text-ink">Settings</b>.</li>
+            <li>On the left, under <b className="font-medium text-ink">Settings for my calendars</b>, click your calendar.</li>
+            <li>Scroll to <b className="font-medium text-ink">Integrate calendar</b> and copy <b className="font-medium text-ink">Secret address in iCal format</b>.</li>
+            <li>Paste it below.</li>
+          </ol>
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (url.trim() && !busy) void run(() => connectExternalCalendar(url));
+            }}
+          >
+            <Input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Secret address in iCal format"
+              className="font-mono text-xs"
+            />
+            <Button type="submit" variant="primary" disabled={busy || !url.trim()}>
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+              Connect
+            </Button>
+          </form>
+          <p className="mt-2 text-xs text-ink-faint">
+            That address works like a password for your calendar, so keep it private. GradePace stores it encrypted, only reads from it, and you can disconnect any time.
+            Apple or Outlook calendar? Paste its subscription link (it starts with webcal:// or https://) the same way.
+          </p>
+        </>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
+    </section>
+  );
+}
+
+/** An event from your Google / Apple / Outlook calendar: details only, changed over there. */
+export function ExternalEventModal({ item, provider, onClose }: {
+  item: Extract<CalItem, { kind: "event" }>;
+  provider?: Provider;
+  onClose: () => void;
+}) {
+  const d = parseKey(item.date);
+  const day = d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const time = item.start !== null && item.end !== null ? `${formatTime(toTime(item.start))} – ${formatTime(toTime(item.end))}` : "All day";
+  const where = PROVIDER_NAME[provider ?? "google"];
+  const open = provider === "google" || !provider
+    ? `https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
+    : null;
+  return (
+    <Modal
+      title={item.title}
+      subtitle={`From your ${where}`}
+      onClose={onClose}
+      footer={
+        <>
+          {open && (
+            <a href={open} target="_blank" rel="noreferrer" className="press mr-auto inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink hover:bg-line-soft">
+              <ExternalLink className="size-4" />
+              Open in Google Calendar
+            </a>
+          )}
+          <Button variant="primary" onClick={onClose}>Done</Button>
+        </>
+      }
+    >
+      <div className="space-y-2 text-[15px]">
+        <p>{day}</p>
+        <p className="text-ink-soft">{time}</p>
+        {item.location && (
+          <p className="flex items-start gap-1.5 text-ink-soft">
+            <MapPin className="mt-0.5 size-4 shrink-0" />
+            {item.location}
+          </p>
+        )}
+        <p className="pt-2 text-sm text-ink-faint">
+          GradePace plans study time around this. To change or delete it, do it in {where}; it updates here on its own.
+        </p>
+      </div>
+    </Modal>
+  );
+}
 
 /** Bring in a team, club or work schedule from another calendar (.ics). */
 export function ImportModal({ onClose }: { onClose: () => void }) {

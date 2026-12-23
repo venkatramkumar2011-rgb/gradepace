@@ -62,7 +62,8 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
   - [x] Break big assignments into steps with mini due dates (essay: outline, draft, edit).
   - [x] Test prep countdown: study sessions spread over the days before a test, not crammed the night before.
   - [x] Sleep guard: warn when planned study runs past a bedtime you set.
-  - [ ] Busy times from your other calendars, and two-way Google Calendar sync (needs a Google Cloud app with the Calendar API, OAuth consent screen and Google's verification review, which Krishav would set up). **Blocked** on the Google Cloud setup.
+  - [x] Busy times from your other calendars: paste Google Calendar's "Secret address in iCal format" (or an Apple / Outlook subscription link) under Calendar → ⋯ → Google & Apple Calendar. Its events show read-only on the calendar, refresh on their own and count as busy when study time is planned. No Google Cloud setup needed (December 2026).
+  - [ ] Two-way Google Calendar sync (GradePace writing into Google, editing Google events here): needs a Google Cloud app with the Calendar API, OAuth consent screen and Google's verification review, which Krishav would set up. **Blocked** on the Google Cloud setup. The read-only connection above plus the subscribe link already cover both directions one way each.
 
 ### Focus and habits
 - [x] Focus sessions with strictness levels, app list, streaks and study logging.

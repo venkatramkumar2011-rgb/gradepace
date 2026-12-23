@@ -7,6 +7,7 @@
 import { calculateUpcomingWeights } from "./gradeEngine.ts";
 import { clampToSchool, prefs, schoolDaysOf, studyWindow } from "./prefs.ts";
 import { isAssessment, meetsOn } from "./school.ts";
+import type { ExternalEvent } from "./icsExpand.ts";
 import type { AppState, CalendarEvent, Course, Settings, StudyBlock } from "./types.ts";
 
 // ---------- dates ----------
@@ -87,6 +88,8 @@ export const SWATCHES = [201, 225, 262, 290, 330, 0, 18, 44, 70, 96, 152, 186];
 
 /** Hue for an event with no color and no class. */
 export const EVENT_HUE = 225;
+/** Events from a connected Google / Apple / Outlook calendar. */
+export const EXTERNAL_HUE = 205;
 
 export function courseHues(courses: Course[]): Map<string, number> {
   return new Map(courses.map((c, i) => [c.id, c.hue ?? defaultHue(i)]));
@@ -128,6 +131,9 @@ export type CalItem =
       hue: number;
       repeating: boolean;
       courseId?: string;
+      /** From a connected Google / Apple / Outlook calendar: shown, not editable here. */
+      external?: true;
+      location?: string;
     }
   | {
       kind: "study";
@@ -170,8 +176,8 @@ export type CalItem =
 export type TimedItem = Extract<CalItem, { kind: "study" | "class" | "event" }> & { start: number; end: number };
 export const isTimed = (i: CalItem): i is TimedItem =>
   i.kind === "study" || i.kind === "class" || (i.kind === "event" && i.start !== null);
-/** Things you can drag to another day or time. */
-export const isMovable = (i: CalItem) => i.kind !== "class";
+/** Things you can drag to another day or time (not class meetings, not another calendar's events). */
+export const isMovable = (i: CalItem) => i.kind !== "class" && !(i.kind === "event" && i.external);
 
 const startOf = (i: CalItem) => (isTimed(i) ? i.start : -1);
 
@@ -179,7 +185,12 @@ const startOf = (i: CalItem) => (isTimed(i) ? i.start : -1);
  * Everything on the calendar from `from` to `to` (inclusive), by day: all-day
  * things first (assignments due, all-day events), then by start time.
  */
-export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBlocks"> & Partial<Pick<AppState, "settings">>, from: string, to: string, now: Date): Map<string, CalItem[]> {
+export function itemsByDay(
+  state: Pick<AppState, "courses" | "events" | "studyBlocks"> & Partial<Pick<AppState, "settings">> & { external?: ExternalEvent[] },
+  from: string,
+  to: string,
+  now: Date,
+): Map<string, CalItem[]> {
   const out = new Map<string, CalItem[]>();
   const add = (i: CalItem) => {
     if (i.date < from || i.date > to) return;
@@ -246,6 +257,24 @@ export function itemsByDay(state: Pick<AppState, "courses" | "events" | "studyBl
       });
       if (!ev.repeat) break;
     }
+  }
+
+  // A connected Google / Apple / Outlook calendar: read-only, and busy time for planning.
+  for (const e of state.external ?? []) {
+    if (e.date < from || e.date > to) continue;
+    const timed = e.start !== null && e.end !== null;
+    add({
+      kind: "event",
+      id: `ext:${e.id}`,
+      title: e.title,
+      date: e.date,
+      start: timed ? e.start : null,
+      end: timed ? Math.max(e.end!, e.start! + 15) : null,
+      hue: EXTERNAL_HUE,
+      repeating: false,
+      external: true,
+      ...(e.location ? { location: e.location } : {}),
+    });
   }
 
   const titles = new Map(state.courses.flatMap((c) => c.assignments.map((a) => [a.id, a.title] as const)));

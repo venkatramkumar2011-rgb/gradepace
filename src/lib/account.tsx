@@ -8,6 +8,7 @@
  * - "local":   this server has no database (running on a laptop); single user,
  *              everything in this browser, as before accounts existed.
  */
+import { resetExternalCalendar } from "./externalCalendar";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Mode = "account" | "guest" | "local";
@@ -81,6 +82,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             cachedUser = JSON.parse(window.localStorage.getItem("gradepace:cache:user") ?? "null");
           } catch {}
         }
+        // The server says nobody is signed in (session expired or signed out elsewhere):
+        // don't leave the last account's copies on this device.
+        if (!me.offline && me.accounts && !me.user) clearAccountCache();
         setAccounts(me.accounts || Boolean(cachedUser));
         setUser(me.user ?? cachedUser);
         setGuest(isGuest);
@@ -109,6 +113,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const sessionEnded = useCallback(() => {
     clearAccountCache();
+    resetExternalCalendar();
     setUser(null);
   }, []);
 
