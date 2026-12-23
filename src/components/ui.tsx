@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import type { CourseStatus } from "@/lib/gradeEngine";
 import { RAIL } from "@/lib/screen";
+import { useKeyboardRoom } from "@/lib/useKeyboardRoom";
 import { useSheetDrag } from "@/lib/useSheetDrag";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => {
@@ -192,10 +193,12 @@ export function Modal({
   /** Title in the big headline type, centered: for sheets that are part of a screen, not a form. */
   poster?: boolean;
 }) {
+  const room = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const scrim = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const close = useSheetDrag({ sheet, scrim, body, onClose, enabled: true });
+  useKeyboardRoom(room);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -211,11 +214,11 @@ export function Modal({
   // On the body, not inside the screen: a screen is its own layer, so the tab bar would sit on top.
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="sheet-room fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+    <div ref={room} className="sheet-room fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
         ref={scrim}
         aria-hidden
-        className="scrim-in absolute inset-0 bg-scrim backdrop-blur-[2px]"
+        className="scrim-in fixed inset-0 bg-scrim backdrop-blur-[2px]"
         onMouseDown={close}
       />
       <div
@@ -244,7 +247,7 @@ export function Modal({
         </div>
         <div ref={body} className="sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="sheet-foot flex flex-wrap items-center justify-end gap-2 border-t border-line-soft px-5 py-3">
             {footer}
           </div>
         )}

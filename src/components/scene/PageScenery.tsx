@@ -83,7 +83,9 @@ function Vines({ side }: { side: "left" | "right" }) {
     const read = () => {
       const end = pictureEnd(page);
       const top = Math.round((end ?? 360) - page.getBoundingClientRect().top - window.scrollY - 24);
-      const h = Math.min(LONGEST, page.offsetHeight - top);
+      // The page stops above an iPhone's home bar. The flowers don't.
+      const bar = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+      const h = Math.min(LONGEST, page.offsetHeight - top + bar);
       // On a big screen it fills whatever space there is beside the words, and no more.
       const [all, words] = [page.getBoundingClientRect(), page.querySelector("main")?.getBoundingClientRect()];
       const beside = !words ? parseFloat(getComputedStyle(page).getPropertyValue("--edge")) : side === "left" ? words.left - all.left : all.right - words.right;

@@ -1058,6 +1058,13 @@ html[data-large-text] body {
 html[data-large-text] .sheet-surface {
   max-height: min(var(--screen-now) * 0.92 / 1.15, 100%);
 }
+/* iPhones and iPads draw date and time boxes their own way: wider than the space they're given,
+   centered, and blank when empty. (Only they know touch-callout.) */
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="time"]) { appearance: none; display: flex; align-items: center; max-width: 100%; }
+  input::-webkit-date-and-time-value { margin: 0; text-align: left; }
+  input[type="date"][value=""]::before { content: "Pick a date"; flex: none; white-space: nowrap; color: var(--ink-faint); }
+}
 /* A tall sheet stops below the clock. On a closed iPhone Duo that's in the top right corner,
    and the phone only says so from the side. */
 .sheet-room {
@@ -1070,6 +1077,33 @@ html[data-large-text] .sheet-surface {
 }
 @variant short {
   .sheet-room { padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+}
+.sheet-foot { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.sheet-room[data-keys] .sheet-foot { padding-bottom: 0.75rem; }
+/* The keyboard is up (useKeyboardRoom). On a phone the sheet carries on behind it, so no page
+   shows in between. Wider screens only need a small gap: the home bar is behind the keyboard. */
+@media (max-width: 639px) {
+  .sheet-room[data-keys] .sheet-surface::after {
+    content: "";
+    position: absolute;
+    inset: 100% -1px auto;
+    height: 60vh;
+    background: var(--card);
+  }
+}
+@media (min-width: 640px) {
+  .sheet-room[data-keys] { padding-bottom: 12px; }
+}
+/* A sideways phone with its keyboard up has room for about one field. The whole sheet scrolls
+   then, title and buttons too, so the field you're in gets all of it. */
+.sheet-room { container: sheet-room / size; }
+/* Leaves a gap round the field you're in. (Android ignores scroll-margin on text boxes.) */
+.sheet-body { scroll-padding-block: 20px; }
+@container sheet-room (max-height: 240px) {
+  .sheet-surface { display: block; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px; }
+  .sheet-body { overflow: visible; }
+  /* A notes box that fits whole: one taller than the room can't be scrolled into view. */
+  .sheet-body textarea { max-height: 3rem; }
 }
 /* Little extras (a button's icon) that go first when the header runs out of room. */
 @media (max-width: 359px) {

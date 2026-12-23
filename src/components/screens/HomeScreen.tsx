@@ -128,7 +128,7 @@ function DueList(p: ScreenProps & { today: string }) {
     return <p className="rise mt-8 text-[17px] text-ink-soft">Nothing due for the next three weeks. Enjoy it.</p>;
   // Side by side when there's room: what's due now, then what's coming.
   return (
-    <div className="mx-auto mt-6 max-w-2xl space-y-9 rail:mx-0 min-[1100px]:grid min-[1100px]:max-w-none min-[1100px]:grid-cols-2 min-[1100px]:items-start min-[1100px]:gap-14 min-[1100px]:space-y-0">
+    <div className="mx-auto mt-6 max-w-2xl space-y-9 rail:mx-0 rail:max-w-none min-[1100px]:grid min-[1100px]:grid-cols-2 min-[1100px]:items-start min-[1100px]:gap-14 min-[1100px]:space-y-0">
       <div className="space-y-9">
         {late.length > 0 && (
           <Group title="Late" tone="text-bad" note="Turned in? Check it off. Got it back? Tap to add the grade.">

@@ -86,7 +86,8 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
       const fade = gf.createLinearGradient(0, 0, 0, SEA.h);
       fade.addColorStop(0, "#0000");
       fade.addColorStop(0.1, "#000");
-      fade.addColorStop(0.74, "#000");
+      fade.addColorStop(0.56, "#000");
+      fade.addColorStop(0.8, "#0008");
       fade.addColorStop(0.97, "#0000");
       gf.fillStyle = fade;
       gf.fillRect(0, 0, w, SEA.h + 6);

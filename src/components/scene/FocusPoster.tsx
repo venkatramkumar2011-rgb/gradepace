@@ -128,7 +128,10 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
     const slim = phone || h <= 700; // on a short screen the controls come close to the edge
     const arch = { x: -4, w: w + 8, crown: phone ? Math.max(30, top - 104) : 26, base: h + 6 };
     const vine = new Bower(w, h, scale, 0, 0.12);
-    climb(vine, s, arch, Math.round(phone ? w * 0.5 + h * 0.34 : w * 0.9 + h * 0.7), 23, { deep: slim ? 25 : 44, tip: slim ? 11 : 20, size: slim ? 1.05 : 1.25 });
+    climb(vine, s, arch, Math.round(phone ? w * 0.5 + h * 0.34 : w * 0.9 + h * 0.7), 23, {
+      deep: slim ? 25 : 44, tip: slim ? 11 : 20, size: slim ? 1.05 : 1.25,
+      foot: shore < h ? (phone ? 150 : 190) : 0, // sand at the bottom means the page goes on from here
+    });
     vine.ready();
 
     const paintSky = (shown: number, count: number, up: number) => {

@@ -195,9 +195,10 @@ export function archPath(x: number, w: number, crown: number, base: number): Pat
 
 /**
  * Bougainvillea climbing both sides of an arch and meeting at the top. Growth runs
- * from the ground up, so drawing it at 0.5 shows it halfway round.
+ * from the ground up, so drawing it at 0.5 shows it halfway round. `foot`: thins out over
+ * the last stretch above the ground, for when the page carries on below.
  */
-export function climb(b: Bower, s: Sprites, arch: { x: number; w: number; crown: number; base: number }, n: number, seed: number, { deep = 19, tip = 8, size = 1 } = {}) {
+export function climb(b: Bower, s: Sprites, arch: { x: number; w: number; crown: number; base: number }, n: number, seed: number, { deep = 19, tip = 8, size = 1, foot = 0 } = {}) {
   const r = arch.w / 2;
   const mid = arch.x + r;
   const cy = arch.crown + r;
@@ -207,6 +208,9 @@ export function climb(b: Bower, s: Sprites, arch: { x: number; w: number; crown:
     const dx = x - mid;
     const along = (y > cy ? arch.base - y : side + Math.atan2(cy - y, Math.abs(dx)) * r) / run;
     const off = Math.abs((y > cy ? Math.abs(dx) : Math.hypot(dx, y - cy)) - (r + 2));
-    return off < mix(deep, tip, clamp(along)) * (0.72 + rnd() * 0.5) ? along : null;
+    // Nothing in the last bit: a bloom there would be sliced off by the picture's bottom edge.
+    const up = arch.base - y - 28;
+    const thin = !foot ? 1 : up < 0 ? 0 : mix(0.2, 1, smooth(0, foot, up));
+    return off < mix(deep, tip, clamp(along)) * thin * (0.72 + rnd() * 0.5) ? along : null;
   }, { size });
 }

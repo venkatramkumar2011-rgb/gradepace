@@ -125,6 +125,9 @@ GradePace fits every iPhone and iPad, both ways up, and an iPhone Duo folded, op
 - The scenery always reaches every edge of the glass. Words and buttons keep clear of the notch, the clock and the home bar with `px-page` and `px-float`. On a Duo the clock is at the **right** (84 px), not the top, so never pad only the top.
 - Flowers fill the space beside the words and stop there. The sun and moon stay below the words, so text is never on a pale moon.
 - Measure with a `ResizeObserver` or a media query's `change`. The window's `resize` comes too early when a Duo unfolds.
+- Pop-ups stay above the on-screen keyboard, with the field you're typing in and the buttons in view, also after a turn (`useKeyboardRoom`). With a phone on its side there's room for one field, so the whole sheet scrolls.
+- iPhones and iPads draw date and time boxes their own way: too wide, and blank when empty. The fix and the "Pick a date" hint are in `globals.css`; check new ones on a real simulator, since a computer's browser never shows it.
+- A picture that ends partway down the page thins its flowers out before it ends (`climb`'s `foot`), and the page's own flowers go all the way down, behind the home bar.
 
 ## Rules
 
