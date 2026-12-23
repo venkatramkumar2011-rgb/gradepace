@@ -6,6 +6,7 @@ import { dateKey } from "@/lib/calendar";
 import { suggestSteps } from "@/lib/school";
 import { newId, useStore } from "@/lib/store";
 import type { Assignment, AssignmentStep, Course } from "@/lib/types";
+import { offerUndo } from "./UndoNote";
 import { Button, Field, Input, Modal, cx, inputClass } from "./ui";
 
 /** Where a piece of work is: still to do, handed in and waiting, or graded. */
@@ -88,7 +89,7 @@ export function AssignmentFormModal({
               variant="danger"
               className="mr-auto"
               onClick={() => {
-                deleteAssignment(course.id, assignment.id);
+                offerUndo(`Deleted ${assignment.title}`, deleteAssignment(course.id, assignment.id));
                 onClose();
               }}
             >

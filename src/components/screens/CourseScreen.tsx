@@ -12,7 +12,8 @@ import { FitTitle } from "../scene/HomeScene";
 import { StudyPanel } from "../StudyTimer";
 import { ClassInfoSection } from "../ClassInfo";
 import { AnimatedNumber, Button, Collapse, IconButton, Menu, cx, formatPct } from "../ui";
-import { courseHues, dateKey } from "@/lib/calendar";
+import { dateKey } from "@/lib/calendar";
+import { cardsFor } from "@/lib/classCards";
 import { gradeHistory } from "@/lib/gradeHistory";
 import { percentToGpa, type TargetRequirements } from "@/lib/gradeEngine";
 import type { ScreenProps } from "./types";
@@ -56,8 +57,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
     requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
 
-  const hues = courseHues(courses);
-  const cards = courses.map((c) => ({ id: c.id, name: c.name, hue: hues.get(c.id)!, req: requirements.get(c.id)! }));
+  const cards = cardsFor(courses, requirements);
   const shown = showAll ? items : items.slice(0, 3);
   const graded = course.assignments.filter((a) => a.status === "completed").length;
 
@@ -117,9 +117,10 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
           {fromCanvas ? (
             <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
           ) : (
-            <button type="button" onClick={logNext} className="sun-button press flex h-[60px] min-w-0 flex-1 items-center gap-3 rounded-full px-6 text-left text-[18px] font-bold tracking-[-0.02em] sm:flex-none sm:pr-8">
+            <button type="button" onClick={logNext} className="sun-button press flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-[30px] py-2.5 pl-6 pr-4 text-left text-[18px] font-bold tracking-[-0.02em] sm:flex-none sm:pr-8">
               {logTitle ? <PenLine className="size-[18px] shrink-0" /> : <Plus className="size-[18px] shrink-0" />}
-              <span className="truncate">{logTitle ? `Log ${logTitle}` : "Add an assignment"}</span>
+              {/* A very long title is left to the list right below. */}
+              <span className={cx("whole min-w-0 leading-[1.18]", logTitle && logTitle.length > 20 && logTitle.length <= 42 && "text-[16px]")}>{!logTitle ? "Add an assignment" : logTitle.length > 42 ? "Log your next grade" : `Log ${logTitle}`}</span>
             </button>
           )}
           <IconButton label="What do I need on the final?" className="ml-auto !size-12 shrink-0 bg-card" onClick={() => p.openModal({ kind: "finals", courseId: course.id })}>

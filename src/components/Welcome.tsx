@@ -192,8 +192,8 @@ export function Welcome({
       )}
 
       <footer className={cx("mx-auto flex w-full max-w-6xl gap-4 px-page pb-8 text-sm text-ink-faint")}>
-        <Link href="/privacy" className="hover:text-ink">Privacy</Link>
-        <Link href="/terms" className="hover:text-ink">Terms</Link>
+        <Link href="/privacy" className="tap hover:text-ink">Privacy</Link>
+        <Link href="/terms" className="tap hover:text-ink">Terms</Link>
       </footer>
     </div>
   );

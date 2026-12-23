@@ -71,8 +71,8 @@ function Step({ title, detail, done, doneText = "On", onClick, disabled }: {
 
 function AppSwitch({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
   return (
-    <label className="flex h-[52px] cursor-pointer items-center justify-between gap-3 text-[17px] font-medium">
-      <span className="min-w-0 truncate">{label}</span>
+    <label className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 text-[17px] font-medium">
+      <span className="whole min-w-0 py-2 leading-snug">{label}</span>
       <input type="checkbox" role="switch" checked={on} onChange={onToggle} />
     </label>
   );

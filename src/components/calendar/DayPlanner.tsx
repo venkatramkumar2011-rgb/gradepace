@@ -91,7 +91,7 @@ export function DayPlanner({ day, date, items, courses, today, now, bedtime, dra
       <section aria-label="The day, hour by hour" data-drop-date={day}>
         <Heading title={isToday ? "Your day" : "The day"} />
         {allDay.map((i) => (
-          <button key={i.id} type="button" onClick={() => onOpen(i)} className="cal-tint mt-3 block h-11 w-full truncate rounded-2xl px-4 text-left text-[15px] font-semibold"
+          <button key={i.id} type="button" onClick={() => onOpen(i)} className="cal-tint whole mt-3 block min-h-11 w-full rounded-2xl px-4 py-2.5 text-left text-[15px] leading-snug font-semibold"
             style={{ "--h": i.hue, background: "var(--cal-bg)", color: "var(--cal-ink)" } as CSSProperties}>
             {i.title}, all day
           </button>
@@ -195,8 +195,8 @@ function SlotBody({ slot: s, nowMin, day, drag, onOpen, onFree }: {
       <div className="focus-card flex items-center gap-3 rounded-[18px] px-4" style={{ minHeight: height(s) }}>
         <RaysIcon className="size-6 shrink-0 text-accent" />
         <span className="min-w-0">
-          <span className="block truncate text-[17px] font-semibold leading-snug">Focus time</span>
-          <span className="block truncate text-[14px] opacity-80">{left ?? `Until ${short(s.end)}, apps blocked`}</span>
+          <span className="block text-[17px] font-semibold leading-snug">Focus time</span>
+          <span className="whole block text-[14px] leading-snug opacity-80">{left ?? `Until ${short(s.end)}, apps blocked`}</span>
         </span>
       </div>
     );
@@ -210,8 +210,8 @@ function SlotBody({ slot: s, nowMin, day, drag, onOpen, onFree }: {
       className="cal-tint press flex w-full touch-manipulation select-none flex-col justify-center rounded-[18px] px-4 py-2 text-left [-webkit-touch-callout:none]"
       style={{ "--h": it.hue, minHeight: height(s), background: "var(--cal-bg)", color: "var(--cal-ink)" } as CSSProperties}
     >
-      <span className="block w-full truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]">{titleOf(it)}</span>
-      <span className="block w-full truncate text-[14px] opacity-80">{left ?? detailOf(it)}</span>
+      <span className="whole block w-full text-[17px] font-semibold leading-snug tracking-[-0.01em]">{titleOf(it)}</span>
+      <span className="whole block w-full text-[14px] leading-snug opacity-80">{left ?? detailOf(it)}</span>
     </button>
   );
 }
@@ -232,8 +232,8 @@ function School({ classes, start, end, nowMin, onOpen }: { classes: ClassItem[];
     <div className="surface !rounded-[18px]">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]">{cur ? cur.title : "School"}</span>
-          <span className="block truncate text-[14px] text-ink-soft">
+          <span className="whole block text-[17px] font-semibold leading-snug tracking-[-0.01em]">{cur ? cur.title : "School"}</span>
+          <span className="whole block text-[14px] leading-snug text-ink-soft">
             {cur ? `Until ${short(cur.end)}${next ? `, then ${next.title}` : ""}`
               : next && nowMin !== undefined ? `${next.title} at ${short(next.start)}${next.room ? `, ${roomText(next.room)}` : ""}`
               : `Until ${short(end)}, ${classes.length} ${classes.length === 1 ? "class" : "classes"}`}
@@ -254,8 +254,8 @@ function School({ classes, start, end, nowMin, onOpen }: { classes: ClassItem[];
               <button type="button" onClick={() => onOpen(c)} className="flex w-full items-center gap-3 py-2.5 text-left">
                 <span aria-hidden className="cal-tint size-3 shrink-0 rounded-full" style={{ "--h": c.hue, background: "var(--cal-dot)" } as CSSProperties} />
                 <span className="min-w-0 flex-1">
-                  <span className={cx("block truncate text-[16px] leading-snug", c === cur ? "font-semibold" : "font-medium")}>{c.title}</span>
-                  <span className="block truncate text-[14px] leading-snug text-ink-soft">{short(c.start)}{c.room ? `, ${roomText(c.room)}` : ""}</span>
+                  <span className={cx("whole block text-[16px] leading-snug", c === cur ? "font-semibold" : "font-medium")}>{c.title}</span>
+                  <span className="whole block text-[14px] leading-snug text-ink-soft">{short(c.start)}{c.room ? `, ${roomText(c.room)}` : ""}</span>
                 </span>
               </button>
             </li>
@@ -286,8 +286,8 @@ export function FreeTimeSheet({ start, end, todos, onPick, onOther, onClose }: {
               <button type="button" onClick={() => onPick(t, minutes)} className="press flex w-full items-center gap-3.5 py-3 text-left">
                 <span aria-hidden className="cal-tint size-3 shrink-0 rounded-full" style={{ "--h": t.hue, background: "var(--cal-dot)" } as CSSProperties} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]">{t.test ? `Study for ${t.title}` : t.title}</span>
-                  <span className="block truncate text-[14px] text-ink-soft">{t.of ?? t.course}</span>
+                  <span className="whole block text-[17px] font-semibold leading-snug tracking-[-0.01em]">{t.test ? `Study for ${t.title}` : t.title}</span>
+                  <span className="whole block text-[14px] leading-snug text-ink-soft">{t.of ?? t.course}</span>
                 </span>
                 <span className="shrink-0 text-[15px] font-semibold text-ink-soft">{minutes} min</span>
               </button>

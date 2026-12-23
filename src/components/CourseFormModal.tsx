@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { newId, useStore } from "@/lib/store";
 import type { Course } from "@/lib/types";
+import { confirmFirst } from "./Confirm";
 import { AnimatedNumber, Button, Field, IconButton, Input, Modal, cx } from "./ui";
 
 export interface CategoryRow {
@@ -163,11 +164,10 @@ export function CourseFormModal({ course, onClose }: { course: Course | null; on
             <Button
               variant="danger"
               className="mr-auto"
-              onClick={() => {
-                if (window.confirm(`Delete ${course.name} and all its assignments?`)) {
-                  deleteCourse(course.id);
-                  onClose();
-                }
+              onClick={async () => {
+                if (!(await confirmFirst({ title: `Delete ${course.name}?`, text: "Its assignments and grades go with it. You can't undo this.", yes: "Delete", danger: true }))) return;
+                deleteCourse(course.id);
+                onClose();
               }}
             >
               <Trash2 className="size-4" />
@@ -185,7 +185,7 @@ export function CourseFormModal({ course, onClose }: { course: Course | null; on
         <Field label="Course name">
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Organic Chemistry" autoFocus />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 max-[370px]:grid-cols-1">
           <Field label="Target grade %">
             <Input value={target} onChange={(e) => setTarget(e.target.value)} type="number" min={1} max={110} step="any" />
           </Field>

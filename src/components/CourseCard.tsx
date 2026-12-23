@@ -1,23 +1,18 @@
 "use client";
 
-import { Check, Pencil } from "lucide-react";
+import { Pencil, X } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import {
   assignmentPercent, describeDue, percentToGpa, projectFinalGrade, type TargetRequirements,
   type UpcomingWeight,
 } from "@/lib/gradeEngine";
+import { parseScore } from "@/lib/score";
 import { useStore } from "@/lib/store";
 import type { Assignment, Course } from "@/lib/types";
 import { AnimatedNumber, Button, IconButton, Input, cx, formatPct } from "./ui";
 
-/** Accepts "45" (points) or "90%" (percent of points possible). */
-export function parseScoreInput(raw: string, possible: number): number | null {
-  const s = raw.trim();
-  if (!s) return null;
-  const pct = /^(\d+(?:\.\d+)?)\s*%$/.exec(s);
-  const n = pct ? (Number(pct[1]) / 100) * possible : Number(s);
-  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
-}
+// Points or percent: whichever they used last, until the app closes.
+let typesPercent = false;
 
 /** Graded work for one course, with category scores and dropped scores struck through. */
 export function GradedList({
@@ -51,7 +46,7 @@ export function GradedList({
           {graded.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
               <div className="min-w-0">
-                <span className={cx("block truncate", dropped.has(a.id) && "text-ink-faint line-through")}>
+                <span className={cx("whole block leading-snug", dropped.has(a.id) && "text-ink-faint line-through")}>
                   {a.title}
                 </span>
                 <span className="text-xs text-ink-faint">
@@ -98,13 +93,16 @@ export function UpcomingRow({
   const { assignment: a } = item;
   const [logging, setLogging] = useState(autoLog);
   const [value, setValue] = useState("");
-  const parsed = parseScoreInput(value, a.pointsPossible);
+  // A phone's number keyboard has no % or /, so the unit is a switch.
+  const [percent, setPercent] = useState(typesPercent);
+  const parsed = parseScore(value, a.pointsPossible, percent);
+  const worth = parsed ? Math.round((parsed.earned / (parsed.possible ?? a.pointsPossible)) * 1000) / 10 : null;
   const soon = item.daysUntil !== null && item.daysUntil <= 7;
   const overdue = item.daysUntil !== null && item.daysUntil < 0;
 
   const submit = () => {
     if (parsed === null) return;
-    logGrade(courseId, a.id, parsed);
+    logGrade(courseId, a.id, parsed.earned, parsed.possible);
     setValue("");
     setLogging(false);
   };
@@ -112,7 +110,7 @@ export function UpcomingRow({
   return (
     <li className="py-3.5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="truncate text-[17px] font-semibold tracking-[-0.01em]">{a.title}</span>
+        <span className="whole min-w-0 text-[17px] font-semibold leading-snug tracking-[-0.01em]">{a.title}</span>
         <span className="poster shrink-0 text-[26px] leading-none" title="Share of your final grade">{Number(item.weight.toFixed(1))}%</span>
       </div>
       {/* How much it moves your grade: the longer the bar, the more it's worth. */}
@@ -136,18 +134,26 @@ export function UpcomingRow({
             value={value}
             onChange={(e) => setValue(e.target.value)}
             inputMode="decimal"
-            placeholder="pts or %"
+            placeholder={percent ? "90" : "Points"}
             aria-label={`Score for ${a.title}`}
-            className="h-8 flex-1 text-right sm:w-24 sm:flex-none"
+            className="h-10 flex-1 text-right sm:w-24 sm:flex-none"
           />
-          <span className="tabular shrink-0 whitespace-nowrap text-sm text-ink-faint">/ {a.pointsPossible}</span>
-          <Button size="sm" variant="primary" type="submit" disabled={parsed === null}>
-            <Check className="size-3.5" />
-            Save
+          <span role="radiogroup" aria-label="Typed as" className="seg relative grid h-10 shrink-0 grid-cols-2 rounded-full p-1" style={{ "--i": percent ? 1 : 0, "--n": 2 } as CSSProperties}>
+            <span aria-hidden className="seg-pill" />
+            {[false, true].map((p) => (
+              <button key={String(p)} type="button" role="radio" aria-checked={percent === p} aria-label={p ? "Percent" : `Points out of ${a.pointsPossible}`}
+                onClick={() => setPercent((typesPercent = p))}
+                className={cx("tabular relative z-10 h-8 min-w-11 whitespace-nowrap rounded-full px-2 text-[14px] font-semibold transition-colors duration-200", percent === p ? "text-ink" : "text-ink-soft")}>
+                {p ? "%" : `/ ${a.pointsPossible}`}
+              </button>
+            ))}
+          </span>
+          <Button size="sm" variant="primary" type="submit" className="!h-10 min-w-[76px] !rounded-full" disabled={parsed === null}>
+            {worth === null ? "Save" : `Save ${worth}%`}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setLogging(false)}>
-            Cancel
-          </Button>
+          <IconButton label="Cancel" className="!size-10" onClick={() => setLogging(false)}>
+            <X className="size-4" />
+          </IconButton>
         </form>
       ) : onEdit && (
         <div className="-mr-2 flex shrink-0 items-center">
@@ -241,7 +247,7 @@ function WhatIfSlider({
   return (
     <label className="block py-2.5">
       <span className="flex items-baseline justify-between gap-3 text-sm">
-        <span className={cx("min-w-0 truncate", strong ? "font-semibold" : "font-medium")}>{label}</span>
+        <span className={cx("whole min-w-0", strong ? "font-semibold" : "font-medium")}>{label}</span>
         <AnimatedNumber value={value} decimals={value % 1 ? 1 : 0} suffix="%" className="shrink-0 font-semibold" />
       </span>
       <span className="block text-xs text-ink-faint">{hint}</span>

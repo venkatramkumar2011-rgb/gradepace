@@ -1,8 +1,11 @@
 /**
  * The brush behind GradePace's art: small WebGL programs that paint the sky, sun
- * rays, sea, shoreline and flowers into ordinary 2D canvases. One hidden WebGL
- * canvas is shared by every scene, so a screen never holds more than one context.
- * No WebGL: flatArtist() draws the same scenes with plain shapes.
+ * rays, sea, shoreline and flowers.
+ *
+ * artist() paints things that hold still into ordinary 2D canvases, through one hidden
+ * canvas. pane() is for what never stops moving: it paints straight onto the screen,
+ * because copying from one canvas to another makes a phone wait for its graphics chip
+ * on every single frame. No WebGL: both draw the same scenes with plain shapes.
  */
 import { flatArtist } from "./flat";
 
@@ -17,18 +20,22 @@ const VERTEX = `attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;v.y=1.-v.y
  * uPart 0: sky, sun and rays. 1: sea and shore (clear above the horizon).
  * 2: sky with one countable ray per minute around the sun (Focus).
  * 3: sand with sunbeams falling across it, for behind the rest of a page.
+ * 4 and 5: part 0 in two layers, the air and then the sun with its rays, so the sun can rise.
  * The shoreline's height at each x comes from uCoast, so a grade line can be the coast.
  * drop: ripples from taps and fingers (x, y, age in seconds, strength). uSlosh: how far the
  * water has run up the beach (px), and its lean from left to right. uFade: where sand thins to nothing.
+ * uGrain: print grain over the finished picture, the same as grain() lays over a 2D canvas.
  */
-const SCENE = `precision highp float;varying vec2 v;
+const HEAD = `precision highp float;varying vec2 v;
 uniform vec2 uSize,uOff,uBox,uSun,uCoastR;
 uniform vec2 uSlosh,uFade;uniform vec4 drop[8];
-uniform float T,uHz,uSunR,uRayN,uRayA,uRayL,uRot,uLit,uPart,uMoon,uGlow,uRing0,uRing1,uShine,uFaint;
+uniform float T,uHz,uSunR,uRayN,uRayA,uRayL,uRot,uLit,uPart,uMoon,uGlow,uRing0,uRing1,uShine,uFaint,uGrain;
 uniform vec3 sk0,sk1,sk2,ray,sn0,sn1,lit0,lit1,se0,se1,se2,sand,foam;
 uniform sampler2D uTex,uCoast;uniform vec3 ring[4];${NOISE}
-float coast(float x){vec4 t=texture2D(uCoast,vec2(clamp(x/uSize.x,.001,.999),.5));return uCoastR.x+uCoastR.y*(t.r*65280.+t.g*255.)/65535.;}
-float rays(vec2 d,float g){float r=length(d),a=atan(d.y,d.x),k=(a/6.2831853+.5)*uRayN+uRot,id=floor(k),fr=abs(fract(k)-.5)*2.,rnd=h21(vec2(mod(id,uRayN)+.5,3.7));
+
+vec3 inked(vec3 c,float k){float n=h21(floor(gl_FragCoord.xy)*.731+5.3);return mix(c,mix(2.*c*n,1.-2.*(1.-c)*(1.-n),step(.5,c)),k);}`;
+
+const SKY = `float rays(vec2 d,float g){float r=length(d),a=atan(d.y,d.x),k=(a/6.2831853+.5)*uRayN+uRot,id=floor(k),fr=abs(fract(k)-.5)*2.,rnd=h21(vec2(mod(id,uRayN)+.5,3.7));
  float soft=mix(.05,.42,smoothstep(40.,620.,r)),w=.50+.24*(rnd-.5),we=smoothstep(w+soft,w-soft,fr+(g-.5)*.17);
  float ln=mix(.55,1.05,rnd)*uRayL,fall=smoothstep(ln,uSunR*.5,r+(g-.5)*120.);
  return we*fall*(.74+.52*ns(vec2(a*46.,1.3)));}
@@ -48,6 +55,14 @@ vec3 sky(vec2 p,float g){float t=clamp(p.y/uHz+(g-.5)*.2,0.,1.);vec3 c=mix(sk0,s
   c+=(1.-di)*star(p)*vec3(.62,.66,.95)*smoothstep(uHz*.8,uHz*.2,p.y);}
  return mix(c,sc,di);}
 vec3 beams(vec2 p,float g){vec3 c=mix(sand,ray,clamp(rays((p-uSun)*.42,g)*uRayA,0.,1.));return uMoon>.5?c+star(p+31.)*vec3(.34,.36,.6):c;}
+vec3 air(vec2 p,float g){float t=clamp(p.y/uHz+(g-.5)*.2,0.,1.);vec3 c=mix(sk0,sk1,smoothstep(0.,.6,t));c=mix(c,sk2,smoothstep(.5,1.,t));
+ return uMoon>.5?c+star(p)*vec3(.62,.66,.95)*smoothstep(uHz*.8,uHz*.2,p.y):c;}
+vec4 light(vec2 p,float g){vec2 d=p-uSun;float r=length(d),k=clamp(rays(d,g)*uRayA,0.,1.);vec4 c=vec4(ray,1.)*k;
+ k=clamp(exp(-max(0.,r-uSunR)/uGlow)*.55*(.75+.5*g),0.,1.);c=vec4(sn1,1.)*k+c*(1.-k);
+ vec3 sc=mix(sn0,sn1,smoothstep(-1.05,1.05,d.y/uSunR+(g-.5)*.75));if(uMoon>.5)sc=mix(sc,sn1,smoothstep(.45,.62,fb(d*.022+4.)+(g-.5)*.12)*.5);
+ k=smoothstep(uSunR+.7,uSunR-.7,r);return vec4(sc,1.)*k+c*(1.-k);}`;
+
+const SEA = `float coast(float x){vec4 t=texture2D(uCoast,vec2(clamp(x/uSize.x,.001,.999),.5));return uCoastR.x+uCoastR.y*(t.r*65280.+t.g*255.)/65535.;}
 vec4 sea(vec2 p,float g){float ys=coast(p.x),sl=(coast(p.x+5.)-coast(p.x-5.))*.1,cs=1./sqrt(1.+sl*sl);
  ys+=2.6*sin(p.x*.035+1.2+T*.7)+1.6*sin(p.x*.09-T*.95)+3.2*sin(T*.52)+uSlosh.x+uSlosh.y*(p.x/uSize.x-.5);
  float D=max(24.,ys-uHz),d=clamp((p.y-uHz)/D,0.,1.),z=1./(d*1.3+.085);
@@ -70,10 +85,16 @@ vec4 sea(vec2 p,float g){float ys=coast(p.x),sl=(coast(p.x+5.)-coast(p.x-5.))*.1
  float e2=e-13.-4.*sin(p.x*.031+2.);sd=mix(sd,foam,smoothstep(2.,.4,abs(e2+(lace-.5)*6.))*.65);
  c=mix(c,sd,smoothstep(-.8,.8,e));
  c=mix(c,foam,smoothstep(2.6,1.5,abs(e+1.2)));
- float wl=uHz+1.2*sin(p.x*.09+T*1.2)+.9*sin(p.x*.23-T*.7);return vec4(c,smoothstep(wl-.7,wl+.7,p.y)*(1.-smoothstep(uFade.x,uFade.y,p.y)));}
-void main(){vec2 p=uOff+v*uBox;float g=h21(floor(gl_FragCoord.xy*.85)+17.);
- if(uPart>.5&&uPart<1.5){vec4 s=sea(p,g);gl_FragColor=vec4(s.rgb*s.a,s.a);return;}
- gl_FragColor=vec4(uPart>2.5?beams(p,g):sky(p,g),1.);}`;
+ float wl=uHz+1.2*sin(p.x*.09+T*1.2)+.9*sin(p.x*.23-T*.7);return vec4(c,smoothstep(wl-.7,wl+.7,p.y)*(1.-smoothstep(uFade.x,uFade.y,p.y)));}`;
+
+const START = `
+void main(){vec2 p=uOff+v*uBox;float g=h21(floor(gl_FragCoord.xy*.85)+17.);`;
+const SKY_MAIN = `${START}
+ if(uPart>4.5){vec4 c=light(p,g);gl_FragColor=vec4(inked(c.rgb/max(c.a,.001),uGrain)*c.a,c.a);return;}
+ gl_FragColor=vec4(inked(uPart>3.5?air(p,g):uPart>2.5?beams(p,g):sky(p,g),uGrain),1.);}`;
+const SEA_MAIN = `${START}
+ vec4 s=sea(p,g);gl_FragColor=vec4(inked(s.rgb,uGrain*(1.-smoothstep(uFade.x-12.,uFade.y,p.y)))*s.a,s.a);}`;
+const SOURCES = { sky: HEAD + SKY + SKY_MAIN, sea: HEAD + SEA + SEA_MAIN };
 
 /** One flower (or a leaf): petals fanned around a heart, opening with O from 0 to 1. */
 const FLOWER = `precision highp float;varying vec2 v;uniform float N,Ln,Wd,A,B,Ruf,O,Smax,Sd,Vn,Lay,Fore,Notch,Cen,Sep,Rt,Px,Dim;uniform vec3 k0,k1,k2,kc;uniform vec2 Lt;${NOISE}
@@ -104,47 +125,45 @@ type Value = number | ArrayLike<number>;
 export type Uniforms = Record<string, Value>;
 interface Program { p: WebGLProgram; u: Record<string, { at: WebGLUniformLocation; type: number }> }
 
+/** 0 to 5, as in the shader above. 1 is the sea. */
+export type Part = 0 | 1 | 2 | 3 | 4 | 5;
+
 export interface Artist {
   /** Paints one part of a scene into `ctx`, only the rows from y0 to y1 (CSS px). */
-  scene(ctx: CanvasRenderingContext2D, size: Size, part: 0 | 1 | 2 | 3, u: Uniforms, tex?: SceneTextures, rows?: [number, number]): void;
+  scene(ctx: CanvasRenderingContext2D, size: Size, part: Part, u: Uniforms, coast?: ArrayLike<number>, rows?: [number, number]): void;
   /** Paints a flower whose heart sits at (x, y) with petals r long. */
   flower(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, scale: number, u: Uniforms): void;
-  textures(): SceneTextures;
 }
 
 /** Width and height in CSS px, and how many canvas pixels each gets. */
 export interface Size { w: number; h: number; scale: number }
 
-export interface SceneTextures {
-  /** What the sea reflects: a canvas the size of the scene. */
-  mirror(c: HTMLCanvasElement | null): void;
+/** A canvas on the screen that a sea (or Focus's sky) is painted straight onto, as often as every frame. */
+export interface Pane {
+  draw(u: Uniforms): void;
+  /** What the sea reflects: a canvas the shape of the scene. */
+  mirror(c: HTMLCanvasElement): void;
   /** The shoreline: its y (CSS px) at even steps from the left edge to the right. */
   coast(ys: ArrayLike<number>): void;
-  readonly range: [number, number];
-  bind(): void;
+  /** Takes it off the page and keeps it for the next scene. */
   free(): void;
 }
 
 const STILL = new Float32Array(12);
 const STILL_DROPS = new Float32Array(32);
+const usual = (w: number, h: number, rows: [number, number]): Uniforms => ({
+  uSize: [w, h], uOff: [0, rows[0]], uBox: [w, rows[1] - rows[0]], uTex: 0, uCoast: 1, uCoastR: [h, 0],
+  T: 0, uRot: 0.2, uRayN: 24, uRayL: 1000, uLit: 1, uShine: 1, uRing0: 0, uRing1: 1, uFaint: 1, uGrain: 0,
+  uSlosh: [0, 0], uFade: [1e5, 1e6], ring: STILL, drop: STILL_DROPS,
+});
 
-let shared: Artist | undefined;
-
-/** The shared painter, made on first use (browser only). Without WebGL it paints flat shapes instead. */
-export function artist(): Artist {
-  shared ??= make() ?? flatArtist();
-  return shared;
-}
-
-function make(): Artist | null {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 1024;
-  const got = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
-  if (!got) return null;
-  const gl = got;
-  const highp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-  if (!highp || highp.precision < 23) return null;
-  canvas.addEventListener("webglcontextlost", () => { shared = undefined; });
+/** What every WebGL canvas here needs: programs made on first use, and the two textures a sea reads. */
+function toolkit(gl: WebGLRenderingContext) {
+  const made = new Map<string, Program | null>();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   const compile = (source: string): Program | null => {
     const p = gl.createProgram();
@@ -169,15 +188,6 @@ function make(): Artist | null {
     }
     return { p, u };
   };
-  const sceneP = compile(SCENE);
-  const flowerP = compile(FLOWER);
-  if (!sceneP || !flowerP) return null;
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-
   const texture = (filter: number) => {
     const t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -188,108 +198,236 @@ function make(): Artist | null {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     return t;
   };
+  gl.activeTexture(gl.TEXTURE1);
+  texture(gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0);
+  texture(gl.LINEAR);
+
+  return {
+    program(source: string): Program | null {
+      if (!made.has(source)) made.set(source, compile(source));
+      return made.get(source)!;
+    },
+    /** Fills the viewport with a program. */
+    run({ p, u: slots }: Program, u: Uniforms) {
+      gl.useProgram(p);
+      for (const name in u) {
+        const slot = slots[name];
+        const x = u[name];
+        if (!slot) continue;
+        if (typeof x === "number") {
+          if (slot.type === gl.SAMPLER_2D) gl.uniform1i(slot.at, x);
+          else gl.uniform1f(slot.at, x);
+        } else if (slot.type === gl.FLOAT_VEC2) gl.uniform2fv(slot.at, x as Float32List);
+        else if (slot.type === gl.FLOAT_VEC4) gl.uniform4fv(slot.at, x as Float32List);
+        else gl.uniform3fv(slot.at, x as Float32List);
+      }
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+    mirror(c: HTMLCanvasElement | null) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    },
+    /** Packs a shoreline into a texture, and returns its lowest value and how far it goes from there. */
+    coast(ys: ArrayLike<number>): [number, number] {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = 0; i < ys.length; i++) {
+        lo = Math.min(lo, ys[i]);
+        hi = Math.max(hi, ys[i]);
+      }
+      const range = Math.max(0.001, hi - lo);
+      const n = 1024;
+      const data = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        const at = (i / (n - 1)) * (ys.length - 1);
+        const j = Math.min(ys.length - 2, Math.floor(at));
+        const y = ys.length < 2 ? ys[0] : ys[j] + (ys[j + 1] - ys[j]) * (at - j);
+        const q = Math.round(((y - lo) / range) * 65535);
+        data[i * 4] = q >> 8;
+        data[i * 4 + 1] = q & 255;
+        data[i * 4 + 3] = 255;
+      }
+      gl.activeTexture(gl.TEXTURE1);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.activeTexture(gl.TEXTURE0);
+      return [lo, range];
+    },
+  };
+}
+
+/** A WebGL canvas, or null where the shaders can't run. */
+function open(): { canvas: HTMLCanvasElement; gl: WebGLRenderingContext } | null {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+  if (!gl) return null;
+  const highp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  return highp && highp.precision >= 23 ? { canvas, gl } : null;
+}
+
+let shared: Artist | undefined;
+
+/** The shared painter, made on first use (browser only). Without WebGL it paints flat shapes instead. */
+export function artist(): Artist {
+  shared ??= make() ?? flatArtist();
+  return shared;
+}
+
+function make(): Artist | null {
+  const got = open();
+  if (!got) return null;
+  const { canvas, gl } = got;
+  canvas.width = canvas.height = 1024;
+  canvas.addEventListener("webglcontextlost", () => { shared = undefined; });
+  const tools = toolkit(gl);
+  if (!tools.program(SOURCES.sky) || !tools.program(FLOWER)) return null;
 
   /** Draws a program at w x h pixels into the canvas's top-left corner. */
-  const run = ({ p, u: slots }: Program, w: number, h: number, u: Uniforms) => {
+  const run = (source: string, w: number, h: number, u: Uniforms) => {
     if (canvas.width < w || canvas.height < h) {
       canvas.width = Math.max(canvas.width, w);
       canvas.height = Math.max(canvas.height, h);
     }
-    gl.useProgram(p);
     gl.viewport(0, canvas.height - h, w, h);
     gl.enable(gl.SCISSOR_TEST);
     // A little past the edge, so nothing old bleeds in when the picture is scaled.
     gl.scissor(0, Math.max(0, canvas.height - h - 6), w + 6, h + 6);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    for (const name in u) {
-      const slot = slots[name];
-      const x = u[name];
-      if (!slot) continue;
-      if (typeof x === "number") {
-        if (slot.type === gl.SAMPLER_2D) gl.uniform1i(slot.at, x);
-        else gl.uniform1f(slot.at, x);
-      } else if (slot.type === gl.FLOAT_VEC2) gl.uniform2fv(slot.at, x as Float32List);
-      else if (slot.type === gl.FLOAT_VEC4) gl.uniform4fv(slot.at, x as Float32List);
-      else gl.uniform3fv(slot.at, x as Float32List);
-    }
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const program = tools.program(source);
+    if (program) tools.run(program, u);
   };
 
   return {
-    scene(ctx, { w, h, scale }, part, u, tex, rows = [0, h]) {
+    scene(ctx, { w, h, scale }, part, u, coast, rows = [0, h]) {
       const y0 = Math.max(0, Math.floor(rows[0] * scale) / scale);
       const y1 = Math.min(h, Math.ceil(rows[1] * scale) / scale);
       if (y1 <= y0) return;
       const pw = Math.round(w * scale);
       const ph = Math.round((y1 - y0) * scale);
-      tex?.bind();
-      run(sceneP, pw, ph, {
-        uSize: [w, h], uOff: [0, y0], uBox: [w, y1 - y0], uPart: part, uTex: 0, uCoast: 1,
-        uCoastR: tex?.range ?? [h, 0], T: 0, uRot: 0.2, uRayN: 24, uRayL: 1000, uLit: 1, uShine: 1,
-        uRing0: 0, uRing1: 1, uFaint: 1, uSlosh: [0, 0], uFade: [1e5, 1e6], ring: STILL, drop: STILL_DROPS,
-        lit0: u.sn0, lit1: u.sn1, ...u,
-      });
+      const uCoastR = coast ? tools.coast(coast) : [h, 0];
+      run(part === 1 ? SOURCES.sea : SOURCES.sky, pw, ph, { ...usual(w, h, [y0, y1]), uPart: part, uCoastR, lit0: u.sn0, lit1: u.sn1, ...u });
       ctx.drawImage(canvas, 0, 0, pw, ph, 0, y0, w, y1 - y0);
     },
     flower(ctx, x, y, r, scale, u) {
       const R = r * 1.32;
       const px = Math.min(1400, Math.ceil(R * 2 * scale));
       if (px < 2) return;
-      run(flowerP, px, px, {
+      run(FLOWER, px, px, {
         Notch: 0, Sep: 1, O: 1, Sd: 1, Rt: 0, Dim: 0, kc: [1, 0.81, 0.18], Lt: [-0.5, 0.8], Px: (1.32 / px) * 2, ...u,
       });
       ctx.drawImage(canvas, 0, 0, px, px, x - R, y - R, R * 2, R * 2);
     },
-    textures() {
-      const mirror = texture(gl.LINEAR);
-      const line = texture(gl.NEAREST);
-      const range: [number, number] = [0, 1];
-      return {
-        range,
-        mirror(c) {
-          gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, mirror);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-          if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-          else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-        },
-        coast(ys) {
-          let lo = Infinity;
-          let hi = -Infinity;
-          for (let i = 0; i < ys.length; i++) {
-            lo = Math.min(lo, ys[i]);
-            hi = Math.max(hi, ys[i]);
-          }
-          range[0] = lo;
-          range[1] = Math.max(0.001, hi - lo);
-          const n = 1024;
-          const data = new Uint8Array(n * 4);
-          for (let i = 0; i < n; i++) {
-            const at = (i / (n - 1)) * (ys.length - 1);
-            const j = Math.min(ys.length - 2, Math.floor(at));
-            const y = ys.length < 2 ? ys[0] : ys[j] + (ys[j + 1] - ys[j]) * (at - j);
-            const q = Math.round(((y - lo) / range[1]) * 65535);
-            data[i * 4] = q >> 8;
-            data[i * 4 + 1] = q & 255;
-            data[i * 4 + 3] = 255;
-          }
-          gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, line);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
-        },
-        bind() {
-          gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, line);
-          gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, mirror);
-        },
-        free() {
-          gl.deleteTexture(mirror);
-          gl.deleteTexture(line);
-        },
-      };
+  };
+}
+
+interface Glass { canvas: HTMLCanvasElement; gl: WebGLRenderingContext; tools: ReturnType<typeof toolkit>; lost: boolean }
+
+/** Canvases no scene is using right now. Making one (and its shaders) is slow, so they go round and round. */
+const idle: Glass[] = [];
+const SPARE = 3;
+
+function take(): Glass | null {
+  for (let g = idle.pop(); g; g = idle.pop()) if (!g.lost && !g.gl.isContextLost()) return g;
+  const got = open();
+  if (!got) return null;
+  const glass: Glass = { ...got, tools: toolkit(got.gl), lost: false };
+  // Phones take these back when the app has been away for a while. The next frame swaps in a new one.
+  got.canvas.addEventListener("webglcontextlost", () => { glass.lost = true; });
+  return glass;
+}
+
+/** Makes the canvases and shaders a screen is about to need, while nothing else is going on. */
+export function warmPanes(n: number) {
+  const made: Glass[] = [];
+  while (made.length + idle.length < n) {
+    const g = take();
+    if (!g?.tools.program(SOURCES.sea) || !g.tools.program(SOURCES.sky)) return;
+    made.push(g);
+  }
+  idle.push(...made);
+}
+
+/**
+ * Puts a canvas at the back of `slot` that fills its width and shows rows y0 to y1 of a
+ * scene. Everything is painted from the same uniforms artist().scene() takes.
+ */
+export function pane(slot: HTMLElement, part: Part, { w, h, scale }: Size, rows: [number, number] = [0, h], flip = false): Pane {
+  const source = part === 1 ? SOURCES.sea : SOURCES.sky;
+  const [pw, ph] = [Math.round(w * scale), Math.round((rows[1] - rows[0]) * scale)];
+  let ys: ArrayLike<number> | null = null;
+  let seen: HTMLCanvasElement | null = null;
+  let range: [number, number] = [h, 0];
+  const base = usual(w, h, rows);
+
+  const hang = (canvas: HTMLCanvasElement, old?: HTMLCanvasElement) => {
+    canvas.width = Math.max(1, pw);
+    canvas.height = Math.max(1, ph);
+    canvas.style.cssText = `position:absolute;left:0;top:0;width:100%;height:${rows[1] - rows[0]}px;${flip ? "transform:scaleY(-1)" : ""}`;
+    if (old?.parentNode) old.replaceWith(canvas);
+    else slot.prepend(canvas);
+  };
+
+  let glass = take();
+  if (!glass?.tools.program(source)) {
+    // Plain shapes, on a plain canvas.
+    const flat = flatArtist();
+    const canvas = document.createElement("canvas");
+    hang(canvas);
+    const g = canvas.getContext("2d")!;
+    return {
+      draw(u) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        g.setTransform(scale, 0, 0, scale, 0, -rows[0] * scale);
+        flat.scene(g, { w, h, scale }, part, u, ys ?? undefined, rows);
+      },
+      mirror() {},
+      coast(line) { ys = line; },
+      free() { canvas.remove(); },
+    };
+  }
+  const ready = (g: Glass) => {
+    range = ys ? g.tools.coast(ys) : [h, 0];
+    g.tools.mirror(seen);
+    g.gl.clearColor(0, 0, 0, 0);
+  };
+  hang(glass.canvas);
+  ready(glass);
+  return {
+    draw(u) {
+      if (glass?.lost) {
+        const next = take();
+        if (!next) return;
+        hang(next.canvas, glass.canvas);
+        ready(next);
+        glass = next;
+      }
+      if (!glass) return;
+      const { gl, tools } = glass;
+      const program = tools.program(source);
+      if (!program) return;
+      gl.viewport(0, 0, pw, ph);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      tools.run(program, { ...base, uPart: part, uCoastR: range, lit0: u.sn0, lit1: u.sn1, uGrain: 0.1, ...u });
+    },
+    mirror(c) {
+      seen = c;
+      glass?.tools.mirror(c);
+    },
+    coast(line) {
+      ys = line;
+      if (glass) range = glass.tools.coast(line);
+    },
+    free() {
+      if (!glass) return;
+      glass.canvas.remove();
+      if (!glass.lost && idle.length < SPARE) idle.push(glass);
+      else glass.gl.getExtension("WEBGL_lose_context")?.loseContext();
+      glass = null;
     },
   };
 }

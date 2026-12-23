@@ -2,6 +2,8 @@ import type { CSSProperties, FC } from "react";
 
 export interface FlexCarouselItem {
   src: string;
+  /** GradePace: a picture that is already painted, used instead of loading `src`. */
+  image?: HTMLCanvasElement;
   alt?: string;
   title?: string;
   subtitle?: string;
@@ -37,12 +39,17 @@ export interface FlexCarouselProps {
   captureWheel?: boolean;
   onChange?: (index: number, item: FlexCarouselItem) => void;
   onSelect?: (index: number, item: FlexCarouselItem) => void;
+  /** GradePace: the phone took its WebGL away. */
+  onLost?: () => void;
   /** Which card sits in the middle; changing it glides there. */
   index?: number;
   ariaLabel?: string;
   className?: string;
   style?: CSSProperties;
 }
+
+/** GradePace: makes the slow parts (context, shaders, textures) ahead of time, as steps to run one by one. */
+export function warmFlexCarousel(images: HTMLCanvasElement[]): (() => void)[];
 
 declare const FlexCarousel: FC<FlexCarouselProps>;
 export default FlexCarousel;

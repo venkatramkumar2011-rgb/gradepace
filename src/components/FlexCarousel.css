@@ -16,6 +16,10 @@
   cursor: zoom-in;
 }
 
+.flex-carousel[data-hover='side'] {
+  cursor: pointer;
+}
+
 .flex-carousel[data-hover='close'] {
   cursor: zoom-out;
 }

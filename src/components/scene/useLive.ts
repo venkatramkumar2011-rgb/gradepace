@@ -10,6 +10,8 @@ export interface Env extends Weather {
   dark: boolean;
   /** The person wants less motion: one finished picture, nothing that reacts. */
   still: boolean;
+  /** The opening is about to play. When false, everything should be finished from the start. */
+  opening: boolean;
   host: HTMLElement;
 }
 
@@ -19,17 +21,31 @@ export interface Live {
   draw(intro: number, time: number): void;
   /** Seconds the opening takes. */
   intro?: number;
-  /** Frames a second once the opening is over. 0 stops there. */
+  /** Frames a second once the opening is over. 0 stops there. Best a number 60 divides by: anything else is uneven, and looks like stutter. */
   fps?: number;
   /** True while something is moving fast (a ripple, a slosh): every frame gets painted. */
   busy?(): boolean;
-  /** Play the opening every time this comes on screen, not just once a visit. */
-  replay?: boolean;
   free?(): void;
 }
 
+/** How often calm water is painted. Every second frame: slow swell looks the same as at 60, for half the battery. */
+export const CALM = 30;
+
 export const lessMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.hasAttribute("data-reduce-motion");
+
+/**
+ * Something is covering the screen, like a sheet. The water behind it holds still, so the
+ * phone has everything to spare for the sheet. Returns how to take it away again.
+ */
+let covers = 0;
+export function coverScreen(): () => void {
+  covers++;
+  return () => {
+    covers--;
+    if (covers === 0) window.dispatchEvent(new Event("gradepace:uncovered"));
+  };
+}
 
 /** Pictures already opened during this visit show finished the next time. */
 const opened = new Set<string>();
@@ -38,8 +54,10 @@ const opened = new Set<string>();
  * Runs a scene inside `host`: builds it at the right size, plays its opening once,
  * then keeps the water moving slowly while it can be seen. It rebuilds when the
  * width or theme changes, and holds perfectly still for people who want less motion.
+ * `replay`: play the opening every time this comes on screen, not just once a visit.
+ * `margin`: how far off the screen it may be and still keep moving.
  */
-export function useLive(host: RefObject<HTMLElement | null>, id: string, key: string, build: (env: Env) => Live | null) {
+export function useLive(host: RefObject<HTMLElement | null>, id: string, key: string, build: (env: Env) => Live | null, { replay = false, margin = "80px" } = {}) {
   const latest = useRef(build);
   useLayoutEffect(() => {
     latest.current = build;
@@ -50,6 +68,7 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
     const root = document.documentElement;
     let live: Live | null = null;
     let raf = 0;
+    /** When the opening started: the first frame after everything is built, so a slow build doesn't eat the start of it. */
     let from = 0;
     let last = 0;
     let seen = true;
@@ -59,10 +78,11 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
 
     const frame = (now: number) => {
       raf = 0;
-      if (!live || !seen || document.hidden) return;
+      if (!live || !seen || document.hidden || (covers > 0 && done)) return;
       const long = live.intro ?? 0;
+      from ||= now;
       const t = done || long === 0 ? 1 : Math.min(1, (now - from) / 1000 / long);
-      const gap = live.busy?.() ? 0 : 1000 / (live.fps || 24);
+      const gap = live.busy?.() ? 0 : 1000 / (live.fps || CALM);
       if (t < 1 || !done || now - last >= gap - 4) {
         live.draw(t, now / 1000);
         last = now;
@@ -82,14 +102,14 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
       live?.free?.();
       const still = lessMotion();
       const sky = currentSky();
+      if (still || (opened.has(memo) && !replay)) done = true;
       live = latest.current({
         w: width, scale: Math.min(2, Math.max(1, window.devicePixelRatio || 1), 2600 / width),
-        dark: sky.time === "night", sky, paper: rgb(getComputedStyle(root).getPropertyValue("--paper").trim()), still, host: el,
+        dark: sky.time === "night", sky, paper: rgb(getComputedStyle(root).getPropertyValue("--paper").trim()), still, opening: !done, host: el,
       });
       if (!live) return;
-      if (still || (opened.has(memo) && !live.replay)) done = true;
-      from = performance.now();
-      live.draw(done ? 1 : 0, from / 1000);
+      from = 0;
+      live.draw(done ? 1 : 0, performance.now() / 1000);
       if (still) live.fps = 0;
       if (!done || live.fps) go();
     };
@@ -104,22 +124,24 @@ export function useLive(host: RefObject<HTMLElement | null>, id: string, key: st
     const view = new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       if (seen) go();
-    }, { rootMargin: "80px" });
+    }, { rootMargin: margin });
     view.observe(el);
     const wake = () => {
       if (!document.hidden) go();
     };
     document.addEventListener("visibilitychange", wake);
+    window.addEventListener("gradepace:uncovered", go);
     return () => {
       cancelAnimationFrame(raf);
       size.disconnect();
       theme.disconnect();
       view.disconnect();
       document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("gradepace:uncovered", go);
       live?.free?.();
       live = null;
     };
-  }, [host, id, key]);
+  }, [host, id, key, replay, margin]);
 }
 
 /** Sizes a canvas for a scene and hands back a context measured in CSS px. */

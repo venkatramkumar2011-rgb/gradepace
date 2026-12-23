@@ -6,6 +6,7 @@ import { useAccount } from "@/lib/account";
 import { callCanvas, loadCanvasSettings, saveCanvasSettings } from "@/lib/canvasSettings";
 import { useStore } from "@/lib/store";
 import type { CanvasCourseData, CanvasCourseSummary } from "@/lib/types";
+import { confirmFirst } from "./Confirm";
 import { Button, Field, Input, Modal, cx } from "./ui";
 
 export function CanvasImportModal({ onClose }: { onClose: () => void }) {
@@ -91,7 +92,7 @@ function CanvasConnect({ onClose, account }: { onClose: () => void; account: boo
   }, [account]);
 
   const disconnect = async () => {
-    if (!window.confirm("Disconnect Canvas? Your courses stay, but they stop updating and grade alerts turn off.")) return;
+    if (!(await confirmFirst({ title: "Disconnect Canvas?", text: "Your classes stay, but they stop updating and grade alerts turn off.", yes: "Disconnect", danger: true }))) return;
     setBusy(true);
     try {
       await callCanvas({ action: "disconnect" });
@@ -248,8 +249,8 @@ function CanvasConnect({ onClose, account }: { onClose: () => void; account: boo
                     className="size-4 accent-[var(--color-accent)]"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{c.name}</span>
-                    <span className="block truncate text-xs text-ink-soft">
+                    <span className="whole block text-sm font-medium">{c.name}</span>
+                    <span className="whole block text-xs text-ink-soft">
                       {[c.code, c.term].filter(Boolean).join(" · ") || "Canvas course"}
                     </span>
                   </span>

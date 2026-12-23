@@ -8,6 +8,7 @@ import {
   pomodoroPhase, pomodoroTotalMin, raysFor, remainingMs, sessionFocusMinutes, streakDays,
   type FocusSession, type FocusState,
 } from "@/lib/focus";
+import { lockScroll } from "@/lib/lockScroll";
 import { addDays, courseHues, dateKey, parseKey } from "@/lib/calendar";
 import { todosBetween } from "@/lib/dayPlan";
 import { play } from "@/lib/sounds";
@@ -234,8 +235,8 @@ export function FocusScreen(p: ScreenProps) {
 
         <div className="focus-controls pt-[clamp(48px,9svh,84px)] short:pt-3">
           <button type="button" onClick={() => setSheet("class")} disabled={p.courses.length === 0}
-            className="press group mx-auto flex h-11 max-w-full items-center gap-1.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">
-            <span className="truncate">{unit} {course ? <>of <span key={course.id} className="swap-in inline-block">{course.name}</span></> : "of focus"}</span>
+            className="press group mx-auto flex min-h-11 max-w-full items-center gap-1.5 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+            <span className="whole text-balance">{unit} {course ? <>of <span key={course.id} className="swap-in">{course.name}</span></> : "of focus"}</span>
             {p.courses.length > 0 && <ChevronDown aria-hidden className="size-4 shrink-0 opacity-80 transition-transform duration-200 group-hover:translate-y-0.5" />}
           </button>
 
@@ -355,9 +356,9 @@ function usePlace(el: HTMLElement | null, inside: HTMLElement | null, watch: HTM
 /** One setting on one line: what it is, what it's set to. Tapping opens it. */
 function Row({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="press group flex h-14 w-full items-center gap-3 text-left text-[17px]">
+    <button type="button" onClick={onClick} className="press group flex min-h-14 w-full items-center gap-3 text-left text-[17px]">
       <span className="shrink-0 font-semibold tracking-[-0.01em]">{label}</span>
-      <span key={value} className="swap-in min-w-0 flex-1 truncate text-right text-ink-soft">{value}</span>
+      <span key={value} className="swap-in whole min-w-0 flex-1 py-2 text-right leading-snug text-ink-soft">{value}</span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-faint transition-transform duration-200 group-hover:translate-x-0.5" />
     </button>
   );
@@ -398,8 +399,8 @@ function StudyingSheet({ courses, value, onPick, onClose }: {
             <span aria-hidden className={cx("size-3 shrink-0 rounded-full", c.id ? "cal-tint" : "bg-track")}
               style={c.id ? ({ "--h": hues.get(c.id), background: "var(--cal-dot)" } as CSSProperties) : undefined} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]">{c.name}</span>
-              <span className="block truncate text-[14px] text-ink-soft">{c.line}</span>
+              <span className="whole block text-[17px] font-semibold leading-snug tracking-[-0.01em]">{c.name}</span>
+              <span className="whole block text-[14px] leading-snug text-ink-soft">{c.line}</span>
             </span>
             {value === c.id && <Check className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />}
           </button>
@@ -460,10 +461,9 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
   const horizon = Math.round(win.h - foot - Math.min(118, win.h * 0.12));
 
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockScroll();
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
     };
   }, []);
 
@@ -480,12 +480,12 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
       )}
       <div ref={setPanel} className="on-sea absolute bottom-0 left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] mx-auto flex max-w-md flex-col items-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-ink">
         {!done && <span role="timer" className="sr-only">{Math.floor(total_ / 60)} minutes {total_ % 60} seconds left</span>}
-        <p className="poster max-w-full truncate text-[36px] leading-[1.02]">
+        <p className="poster whole max-w-full text-balance text-[36px] leading-[1.02]">
           {done ? (session.completed ? (together.length ? `You and ${together.join(" and ")} did it` : "You did it") : "Session ended")
             : phase?.phase === "break" ? "Break time"
             : courseName ?? "Focus"}
         </p>
-        <p className="mt-1 text-[15px]">
+        <p className="mt-1 text-[15px] font-medium">
           {done ? `${minutes} ${minutes === 1 ? "minute" : "minutes"} of ${courseName ?? "focus"}. ${session.completed ? "Every ray is lit." : "What you did still counts."}`
             : phase?.phase === "break" ? `Stretch, drink water, no scrolling. ${phase.round} of ${session.pomodoro!.rounds} done.`
             : phase ? `Round ${phase.round} of ${session.pomodoro!.rounds}, every ray is ${span.each}`

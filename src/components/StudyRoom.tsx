@@ -201,7 +201,7 @@ export function FriendSun({ name, focus, now, small, you }: {
         <circle className="disc" cx="40" cy="40" r="21" />
         <text x="40" y="49.5" textAnchor="middle" className="poster" fontSize="27">{(name.trim()[0] ?? "?").toUpperCase()}</text>
       </svg>
-      <span className="mt-1 w-full truncate text-[14px] font-semibold leading-tight">{you ? "You" : name}</span>
+      <span className="whole mt-1 line-clamp-2 w-full text-[14px] font-semibold leading-tight">{you ? "You" : name}</span>
       <span className="w-full truncate text-[13px] leading-tight text-ink-soft">{rest ? `Break, ${left} min` : on ? `${left} min left` : "Here"}</span>
     </div>
   );

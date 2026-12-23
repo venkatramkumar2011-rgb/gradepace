@@ -13,7 +13,8 @@ import { checkMinimum, cumulativeGpa, currentClasses, gpaOf } from "@/lib/school
 import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { useShort } from "@/lib/useShort";
-import { besideMoon, FitTitle, homeSize, HomeScene, NameTitle } from "../scene/HomeScene";
+import { besideMoon, FitTitle, homeSize, HomeScene, NameTitle, useArcade } from "../scene/HomeScene";
+import { useSize } from "../scene/useLive";
 import { DemoBanner } from "../Onboarding";
 import { TodoRow } from "../Todo";
 import { AnimatedNumber, Modal, cx } from "../ui";
@@ -33,7 +34,8 @@ export function HomeScreen(p: ScreenProps) {
   const [column, setColumn] = useState<HTMLElement | null>(null);
   const [asking, setAsking] = useState(false);
   const short = useShort();
-  const size = homeSize(short);
+  const arcade = useArcade(courses.map((c) => c.name), useSize(column).w);
+  const size = homeSize(short, arcade.floors.length);
   // On a low screen hello and your name share one line.
   const oneLine = short !== null && short < 560;
   const room = short === null ? 1 : size.roof / 212;
@@ -52,6 +54,7 @@ export function HomeScreen(p: ScreenProps) {
           const now_ = requirements.get(c.id)!.currentGrade;
           return { id: c.id, name: c.name, gap: now_ === null ? null : now_ - c.targetGrade };
         })}
+        arcade={arcade}
         history={history}
         average={avg}
         today={today}

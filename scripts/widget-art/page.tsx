@@ -47,18 +47,15 @@ export default function WidgetArt() {
     for (const mode of ["light", "dark"] as const) {
       const dark = mode === "dark";
       const pal = dark ? PALETTES.night : PALETTES.cobalt;
-      const tex = a.textures();
-      tex.coast(Array.from({ length: 33 }, (_, i) => ARCH.base - 4 + 2.4 * Math.sin((i / 32) * 5 + 0.6)));
-      tex.mirror(null);
+      const coast = Array.from({ length: 33 }, (_, i) => ARCH.base - 4 + 2.4 * Math.sin((i / 32) * 5 + 0.6));
       for (const lit of [0, 1]) {
         const { c, g } = make();
         a.scene(g, size, 2, { ...pal, uSun: [SUN.x, SUN.y], uSunR: SUN.r, uHz: HORIZON, uRayN: RAYS, uLit: lit, uRing0: SUN.r + 5, uRing1: 130 });
-        a.scene(g, size, 1, { ...pal, uSun: [SUN.x, HORIZON], uSunR: SUN.r, uHz: HORIZON, T: 7 }, tex, [HORIZON - 2, H]);
+        a.scene(g, size, 1, { ...pal, uSun: [SUN.x, HORIZON], uSunR: SUN.r, uHz: HORIZON, T: 7 }, coast, [HORIZON - 2, H]);
         a.flower(g, SUN.x, HORIZON + 14, 13, SCALE, { ...FLOWERS.lotus, O: 1, Sd: 4, Lt: [-0.5, 0.8], Dim: dark ? 0.2 : 0 });
         grain(g, 0.09, 0, 0, W, H);
         save(c, `${lit ? "Lit" : "Sky"}-${mode}.jpg`, "image/jpeg");
       }
-      tex.free();
       GROWTH.forEach((t, i) => {
         const { c, g } = make();
         const vines = new Bower(W, H, SCALE);

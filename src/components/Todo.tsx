@@ -88,10 +88,10 @@ export function TodoRow({ todo: t, today, when, onOpen, action }: {
       )}
       <button type="button" onClick={onOpen} className="group flex min-w-0 flex-1 items-center gap-3 py-0.5 text-left">
         <span className="min-w-0 flex-1">
-          <span className={cx("strike block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]", t.done && "is-done")}>
+          <span className={cx("strike whole block text-[17px] font-semibold leading-snug tracking-[-0.01em]", t.done && "is-done")}>
             <span>{ahead ? `Study for ${t.title}` : t.title}</span>
           </span>
-          <span className="block truncate text-[14px] text-ink-soft">{t.of ? `${t.of}` : t.course}</span>
+          <span className="whole block text-[14px] leading-snug text-ink-soft">{t.of ? `${t.of}` : t.course}</span>
         </span>
         {when && <span className={cx("shrink-0 text-[14px] font-semibold", when === "Today" && !t.done ? "text-bloom" : "text-ink-soft")}>{when}</span>}
         {!when && !action && <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-faint/70" />}

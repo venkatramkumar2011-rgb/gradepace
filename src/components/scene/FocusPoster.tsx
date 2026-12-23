@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cx } from "../ui";
-import { Bower, clamp, climb, easeOut, FLOWERS, grain, mix, smooth, spring, sprites } from "./flora";
-import { artist } from "./gl";
+import { Bower, clamp, climb, easeOut, FLOWERS, mix, smooth, spring, sprites } from "./flora";
+import { artist, pane, type Uniforms } from "./gl";
 import { posterFor } from "./palettes";
-import { brush, lessMotion, useLive } from "./useLive";
+import { brush, CALM, lessMotion, useLive } from "./useLive";
 import { stirWater } from "./water";
 
 /** Tanker's measurements, as shares of its font size. */
@@ -72,8 +72,8 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
   className?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const back = useRef<HTMLCanvasElement>(null);
-  const sea = useRef<HTMLCanvasElement>(null);
+  const back = useRef<HTMLDivElement>(null);
+  const sea = useRef<HTMLDivElement>(null);
   const flower = useRef<HTMLCanvasElement>(null);
   const vines = useRef<HTMLCanvasElement>(null);
   const type = useLettering();
@@ -96,14 +96,13 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
   useLive(host, id, JSON.stringify([w, h, mid, span, pad, Math.round(top), Math.round(horizon), Math.round(shore), n, Math.round(size), step]), ({ scale, dark, sky, paper, still, host: el }) => {
     const [cb, cs, cf, cv] = [back.current, sea.current, flower.current, vines.current];
     if (!cb || !cs || !cf || !cv || !type || w < 80 || h < 160 || horizon < 60) return null;
-    const a = artist();
     const pal = posterFor({ sky, paper });
-    const s = sprites(a, dark);
-    const tex = a.textures();
-    tex.coast(Array.from({ length: 33 }, (_, i) => shore + 7 * Math.sin((i / 32) * w * 0.012 + 0.7)));
-    const g0 = brush(cb, w, pad + horizon + 8, scale);
+    const s = sprites(artist(), dark);
     const seaTop = horizon - 6;
-    const g1 = brush(cs, w, h - seaTop, scale);
+    // The sky changes as often as the sea while rays light up or fan round, so both go straight to the screen.
+    const air = pane(cb, 2, { w, h: pad + horizon + 8, scale });
+    const water = pane(cs, 1, { w, h, scale }, [seaTop, h]);
+    water.coast(Array.from({ length: 33 }, (_, i) => shore + 7 * Math.sin((i / 32) * w * 0.012 + 0.7)));
     const g3 = brush(cv, w, h, scale);
     const mirror = document.createElement("canvas");
     const gm = brush(mirror, w, h, 0.5);
@@ -134,13 +133,30 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
     });
     vine.ready();
 
-    const paintSky = (shown: number, count: number, up: number) => {
-      a.scene(g0, { w, h: pad + horizon + 8, scale }, 2, {
+    const paintSky = (shown: number, count: number, up: number) =>
+      air.draw({
         ...pal, uSun: [sun.x, pad + sunY(up)], uSunR: sun.r, uHz: pad + horizon, uRayN: count, uLit: shown,
         uRing0: sun.r + 9, uRing1: Math.hypot(Math.max(mid, w - mid), horizon) * 1.05, uFaint: 2,
       });
-      grain(g0, 0.1, 0, 0, w, pad + horizon + 8);
+
+    // The flower opens in small steps, each painted once at full size, so growing it only moves pictures around.
+    const STEPS = 14;
+    const R = headR(1);
+    const open: (HTMLCanvasElement | undefined)[] = [];
+    const bake = (r: number, u: Uniforms) => {
+      const g = brush(document.createElement("canvas"), r * 2.8, r * 2.8, scale);
+      artist().flower(g, r * 1.4, r * 1.4, r, scale, u);
+      return g.canvas;
     };
+    const head = (o: number) => {
+      const i = Math.round(clamp(o) * STEPS);
+      return (open[i] ??= bake(R, { ...FLOWERS.anemone, O: Math.max(0.12, i / STEPS), Sd: 3, Lt: [-0.5, 0.8], Dim: dark ? 0.1 : 0 }));
+    };
+    const leaves = [
+      { img: bake(across * 0.26, { ...FLOWERS.leaf, Wd: 0.17, Rt: -1.02, Sd: 2, Dim: dark ? 0.18 : 0 }), r: across * 0.26, x: -2, y: -across * 0.03, least: 0.35 },
+      { img: bake(across * 0.23, { ...FLOWERS.leaf, Wd: 0.17, Rt: 0.95, Sd: 5, Dim: dark ? 0.18 : 0 }), r: across * 0.23, x: 1, y: -across * 0.05, least: 0.3 },
+    ];
+    const stamp = (img: HTMLCanvasElement, x: number, y: number, r: number) => g2.drawImage(img, x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8);
     const paintFlower = (g: number) => {
       g2.clearRect(0, 0, box.w, box.h);
       g2.save();
@@ -148,8 +164,7 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
       const [hx, hy, r] = [base.x, headUp(g), headR(g)];
       const thick = across * 0.02;
       const side = smooth(0, 0.6, g);
-      const leaf = (x: number, y: number, len: number, turn: number, dark_: boolean) =>
-        a.flower(g2, x, y, len, scale, { ...FLOWERS.leaf, Wd: 0.17, Rt: turn, Sd: dark_ ? 2 : 5, Dim: dark ? 0.18 : 0 });
+      const leaf = (l: (typeof leaves)[number]) => stamp(l.img, base.x + l.x, base.y + l.y, l.r * mix(l.least, 1, side));
       const line = (width: number, color: string | CanvasGradient, dx: number) => {
         g2.strokeStyle = color;
         g2.lineWidth = width;
@@ -159,14 +174,14 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
         g2.quadraticCurveTo(base.x - across * 0.03 + dx, mix(base.y, hy, 0.5), hx + dx * 0.7, hy);
         g2.stroke();
       };
-      leaf(base.x - 2, base.y - across * 0.03, across * 0.26 * mix(0.35, 1, side), -1.02, true);
+      leaf(leaves[0]);
       const green = g2.createLinearGradient(0, base.y, 0, hy);
       green.addColorStop(0, dark ? "#0b4650" : "#0c5a48");
       green.addColorStop(1, dark ? "#1a6d63" : "#1f8a5e");
       line(thick, green, 0);
       line(thick * 0.28, dark ? "rgb(150 220 210 / 0.35)" : "rgb(160 230 160 / 0.55)", -thick * 0.2);
-      leaf(base.x + 1, base.y - across * 0.05, across * 0.23 * mix(0.3, 1, side), 0.95, false);
-      a.flower(g2, hx, hy, r, scale, { ...FLOWERS.anemone, O: mix(0.12, 1, smooth(0.02, 0.95, g)), Sd: 3, Lt: [-0.5, 0.8], Dim: dark ? 0.1 : 0 });
+      leaf(leaves[1]);
+      stamp(head(mix(0.12, 1, smooth(0.02, 0.95, g))), hx, hy, r);
       g2.restore();
     };
     const reflect = (words: string[]) => {
@@ -176,18 +191,18 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
       gm.textAlign = "center";
       words.forEach((line, i) => gm.fillText(line, mid, first + cap + i * (cap + size * LINE_GAP)));
       gm.drawImage(cf, box.x, box.y, box.w, box.h);
-      tex.mirror(mirror);
+      water.mirror(mirror);
     };
 
-    const water = stirWater(el, still, { top: horizon, bottom: Math.min(shore + 8, h) });
+    const stir = stirWater(el, still, { top: horizon, bottom: Math.min(shore + 8, h) });
     // What's on screen eases toward what's true, so changing the minutes fans the rays round.
     const now = { lit: live.current.lit, bloom: live.current.bloom, grow: live.current.grow, up: live.current.sunUp, rays: live.current.rays };
     const last = { sky: "", grow: -1, vine: -1, words: "", at: -10, time: 0, mirrored: -10 };
     let easing = false;
     return {
       intro: 1.7,
-      fps: 24,
-      busy: () => easing || water.busy(),
+      fps: CALM,
+      busy: () => easing || stir.busy(),
       draw(t, time) {
         const want = live.current;
         const dt = Math.min(0.1, last.time ? time - last.time : 0);
@@ -221,8 +236,7 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
         }
         const v = Math.max(0.12, now.bloom) * easeOut(t);
         if (Math.abs(v - last.vine) > 0.0015) {
-          g3.clearRect(0, 0, w, h);
-          vine.draw(g3, v);
+          vine.grow(g3, v);
           last.vine = v;
         }
         const words = want.text.join("|");
@@ -231,28 +245,24 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
           last.words = words;
           last.mirrored = time;
         }
-        g1.clearRect(0, 0, w, h - seaTop);
-        g1.save();
-        g1.translate(0, -seaTop);
-        a.scene(g1, { w, h, scale }, 1, {
+        water.draw({
           ...pal, uSun: [sun.x, horizon], uSunR: sun.r * 0.8, uHz: horizon, T: time % 600, ring, uShine: 0.8,
-          uFade: shore < h ? [Math.min(shore + 24, h - 12), h - 2] : [1e5, 1e6], ...water.uniforms(time),
-        }, tex, [seaTop, h]);
-        g1.restore();
-        grain(g1, 0.09, 0, 8, w, Math.min(shore + 14, h) - seaTop - 8);
-        const { lift, lean } = water.float(base.x, base.y);
+          uFade: shore < h ? [Math.min(shore + 24, h - 12), h - 2] : [1e5, 1e6], ...stir.uniforms(time),
+        });
+        const { lift, lean } = stir.float(base.x, base.y);
         cf.style.transform = `translateY(${(lift * 0.5).toFixed(2)}px) rotate(${(Math.sin(time * 0.75) * 0.011 + lean * 0.35).toFixed(4)}rad)`;
       },
       free() {
+        stir.free();
+        air.free();
         water.free();
-        tex.free();
       },
     };
   });
 
   return (
     <div ref={host} aria-hidden className={cx("scene", className)} style={{ width: w, height: h }} data-scene="focus">
-      <canvas ref={back} className="absolute left-0" style={{ top: -pad, width: w, height: pad + horizon + 8 }} />
+      <div ref={back} className="absolute left-0" style={{ top: -pad, width: w, height: pad + horizon + 8 }} />
       {type && (
         <div className="poster absolute top-0 text-ink" style={{ left: mid - w / 2, width: w, fontSize: size, lineHeight: 1 }}>
           {text.map((line, i) => (
@@ -264,7 +274,7 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
           ))}
         </div>
       )}
-      <canvas ref={sea} className="absolute left-0" style={{ top: horizon - 6, width: w, height: h - horizon + 6 }} />
+      <div ref={sea} className="absolute left-0" style={{ top: horizon - 6, width: w, height: h - horizon + 6 }} />
       <canvas ref={flower} className="absolute" />
       <canvas ref={vines} className="absolute left-0 top-0" style={{ width: w, height: h }} />
     </div>

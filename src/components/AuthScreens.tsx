@@ -148,17 +148,17 @@ function AuthPanel({ view, setView }: { view: View; setView: (v: View) => void }
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         {view === "signin" ? (
-          <button type="button" className="font-medium text-accent-ink hover:underline" onClick={() => setView("forgot")}>
+          <button type="button" className="tap font-medium text-accent-ink hover:underline" onClick={() => setView("forgot")}>
             Forgot password?
           </button>
         ) : view === "forgot" ? (
-          <button type="button" className="font-medium text-accent-ink hover:underline" onClick={() => setView("signin")}>
+          <button type="button" className="tap font-medium text-accent-ink hover:underline" onClick={() => setView("signin")}>
             Back to sign in
           </button>
         ) : (
           <span />
         )}
-        <button type="button" className="text-ink-soft hover:text-ink hover:underline" onClick={continueAsGuest}>
+        <button type="button" className="tap text-ink-soft hover:text-ink hover:underline" onClick={continueAsGuest}>
           Try it without an account
         </button>
       </div>

@@ -1,11 +1,12 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cardAlt, cardSignature, type ClassCardData } from "@/lib/classCards";
 import { prefs } from "@/lib/prefs";
-import FlexCarousel from "./FlexCarousel";
-import { drawClassCards } from "./scene/cards";
+import FlexCarousel, { warmFlexCarousel } from "./FlexCarousel";
+import { CARD, paintCards, readyCards } from "./scene/cards";
+import { lessMotion } from "./scene/useLive";
 import { useDark } from "./SkyTheme";
 import { IconButton } from "./ui";
 
@@ -16,7 +17,7 @@ const CARD_HEIGHT = 0.66;
 const DEPTH = 1;
 const POP = 1 - DEPTH * 0.16 + DEPTH * 0.34;
 const REACH = 0.42;
-const CARD_ASPECT = 240 / 312;
+const CARD_ASPECT = CARD.w / CARD.h;
 
 type Glass = {
   cardHeight: number; gap: number; radius: number; depth: number; fade: number;
@@ -24,7 +25,7 @@ type Glass = {
 };
 
 const WIDE_GLASS: Glass = {
-  cardHeight: CARD_HEIGHT, gap: 20, radius: 26, depth: DEPTH, fade: 0.5,
+  cardHeight: CARD_HEIGHT, gap: 20, radius: 26, depth: DEPTH, fade: 0,
   lensWidth: 1.6, lensHeight: 1.6, bend: 0.62, reach: REACH, dispersion: 1,
 };
 
@@ -34,19 +35,24 @@ const WIDE_GLASS: Glass = {
  * upright so the middle card stays flat enough to read.
  */
 const PHONE_GLASS: Omit<Glass, "cardHeight"> = {
-  gap: 12, radius: 18, depth: 0, fade: 0,
+  gap: 11, radius: 17, depth: 0, fade: 0,
   lensWidth: 0.84, lensHeight: 1.22, bend: 0.38, reach: 0.37, dispersion: 0.6,
 };
-const PHONE_CARD_WIDTH = 0.36;
-/** Too narrow for the big middle card with a whole card on each side. */
-const isPhone = (width: number) => width < 700;
+/** A phone shows three whole cards, this far from the edges of the screen. */
+const PHONE_EDGE = 7;
+/**
+ * Too narrow for the big middle card with a whole card on each side. A strip that's wide for
+ * its height isn't one, however small: its row would run on to a card that's cut off flat.
+ */
+const isPhone = (width: number, height: number) => width < Math.min(700, height * 1.4);
 
 /** Fits the cards and the glass lens to the strip's real size. */
 function fitGlass(width: number, height: number): Glass {
-  // A short strip can't spare the space above and below the cards.
-  const share = height < 340 ? 0.76 : CARD_HEIGHT;
-  if (isPhone(width) && height >= 340) {
-    return { ...PHONE_GLASS, cardHeight: Math.min(0.62, (width * PHONE_CARD_WIDTH) / CARD_ASPECT / height) };
+  // A short strip can't spare the space above and below the cards. A narrow one makes them smaller, so both neighbors still show whole.
+  const roomy = (width / 2 - WIDE_GLASS.gap - 14) / (1 + (1 - DEPTH * 0.16) / 2);
+  const share = Math.min(height < 340 ? 0.76 : CARD_HEIGHT, roomy / CARD_ASPECT / height);
+  if (isPhone(width, height) && height >= 340) {
+    return { ...PHONE_GLASS, cardHeight: Math.min(0.62, (width - 2 * (PHONE_GLASS.gap + PHONE_EDGE)) / 3 / CARD_ASPECT / height) };
   }
   // The middle card sits just inside the lens's sharp zone, so the bend and
   // rainbow edges start right past it.
@@ -56,28 +62,33 @@ function fitGlass(width: number, height: number): Glass {
   return { ...WIDE_GLASS, cardHeight: share, lensWidth: lens, lensHeight: lens };
 }
 
-/** The last set of card pictures, kept so coming back to this screen doesn't redraw them. */
-let drawn: { signature: string; urls: Promise<string[]> } | null = null;
-
-function cardPictures(signature: string, cards: ClassCardData[], dark: boolean): Promise<string[]> {
-  if (drawn?.signature === signature) return drawn.urls;
-  const old = drawn?.urls;
-  drawn = { signature, urls: drawClassCards(cards, { dark, hidden: Boolean(prefs().hideGrades) }) };
-  // The old pictures stay up until the new ones are on screen.
-  void drawn.urls.then(() => old?.then((u) => window.setTimeout(() => u.forEach((x) => URL.revokeObjectURL(x)), 4000)));
-  return drawn.urls;
+/** Whether this browser can do the glass at all. Finding out is slow, so it's asked once. */
+let canGlass: boolean | null = null;
+function glassWorks(): boolean {
+  if (canGlass === null) {
+    try {
+      const gl = document.createElement("canvas").getContext("webgl2");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      canGlass = Boolean(gl);
+    } catch {
+      canGlass = false;
+    }
+  }
+  return canGlass;
 }
 
-/** The glass needs WebGL2; people who asked for less motion get the plain strip. */
-function pickMode(count: number): Mode {
-  if (count < 2) return "plain";
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "plain";
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return gl ? "glass" : "plain";
-  } catch {
-    return "plain";
+/** One card needs no carousel, and people who asked for less motion get the plain strip. */
+const pickMode = (count: number): Mode => (count < 2 || lessMotion() || !glassWorks() ? "plain" : "glass");
+
+/** Paints the cards and gets their glass ready ahead of time, a small step at a time, so opening Courses doesn't have to. */
+export async function warmCards(cards: ClassCardData[], dark: boolean) {
+  const list = await paintCards(cards, { dark, hidden: Boolean(prefs().hideGrades) });
+  const breath = () => new Promise((next) => setTimeout(next, 60));
+  await breath();
+  if (pickMode(cards.length) !== "glass") return;
+  for (const step of warmFlexCarousel(list)) {
+    await breath();
+    step();
   }
 }
 
@@ -95,17 +106,25 @@ export function ClassCarousel({
   action?: ReactNode;
 }) {
   const index = Math.max(0, cards.findIndex((c) => c.id === selectedId));
-  const [mode, setMode] = useState<Mode | null>(null);
-  const [srcs, setSrcs] = useState<string[] | null>(null);
   const dark = useDark();
+  const look = { dark, hidden: Boolean(prefs().hideGrades) };
   const signature = `${cardSignature(cards)}|${dark}`;
+  const [mode, setMode] = useState<Mode>(() => pickMode(cards.length));
+  const [pics, setPics] = useState(() => ({ signature, list: readyCards(cards, look) }));
+  /** Goes up when the phone took the glass away while the app was in the background: build it again. */
+  const [round, setRound] = useState(0);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser check can only run after mount
-  useEffect(() => setMode(pickMode(cards.length)), [cards.length]);
+  useEffect(() => {
+    const pick = () => setMode(pickMode(cards.length));
+    pick();
+    const mo = new MutationObserver(pick);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-reduce-motion"] });
+    return () => mo.disconnect();
+  }, [cards.length]);
 
   useEffect(() => {
     let live = true;
-    cardPictures(signature, cards, dark).then((u) => { if (live) setSrcs(u); });
+    paintCards(cards, look).then((list) => { if (live) setPics((p) => (p.signature === signature && p.list ? p : { signature, list })); }, () => undefined);
     return () => {
       live = false;
     };
@@ -129,22 +148,24 @@ export function ClassCarousel({
   }, []);
 
   const step = (d: number) => onSelect(cards[(index + d + cards.length) % cards.length].id);
-  const ready = mode && srcs && srcs.length === cards.length;
+  const ready = pics.list?.length === cards.length ? pics.list : null;
 
   return (
     <div>
-      <div ref={stripRef} className="class-strip relative -mx-4 h-[360px] max-w-3xl sm:mx-[calc((100%-min(768px,100%+80px))/2)] sm:h-[460px] short:mx-auto short:h-(--strip) short:max-w-[calc(var(--strip)*1.75)]">
+      <div ref={stripRef} className="class-strip relative mx-[max(-1rem,calc((100%-460px)/2))] h-[360px] max-w-3xl sm:mx-[calc((100%-min(768px,100%+80px))/2)] sm:h-[460px] short:mx-auto short:h-(--strip) short:max-w-[calc(var(--strip)*1.75)]">
         {/* Under the middle card: a soft shadow that settles in each time a class lands. */}
         {ready && mode === "glass" && (
           <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0">
-            <div className="absolute bottom-[19%] left-1/2 h-[6%] w-[min(36%,220px)] -translate-x-1/2 rounded-[50%] bg-[#2a0a3a]/40 blur-xl sm:bottom-[9%]" />
+            <div className="absolute bottom-[17%] left-1/2 h-[10%] w-[min(42%,280px)] -translate-x-1/2 sm:bottom-[6%]" />
           </div>
         )}
         {!ready ? (
-          <div className="absolute inset-y-[11%] left-1/2 aspect-[240/312] -translate-x-1/2 animate-pulse rounded-[26px] bg-card/60" />
+          <div className="absolute inset-y-[11%] left-1/2 aspect-[240/360] -translate-x-1/2 animate-pulse rounded-[26px] bg-card/60" />
         ) : mode === "glass" ? (
           <FlexCarousel
-            items={cards.map((c, i) => ({ src: srcs[i], alt: cardAlt(c), title: c.name }))}
+            key={round}
+            onLost={() => setRound((n) => n + 1)}
+            items={cards.map((c, i) => ({ src: `${pics.signature}#${i}`, image: ready[i], alt: cardAlt(c), title: c.name }))}
             index={index}
             onChange={(i) => { if (cards[i] && cards[i].id !== selectedId) onSelect(cards[i].id); }}
             preset="liquid"
@@ -159,7 +180,7 @@ export function ClassCarousel({
             ariaLabel="Your classes. Use the arrow keys to switch."
           />
         ) : (
-          <PlainStrip srcs={srcs} cards={cards} index={index} onSelect={onSelect} />
+          <PlainStrip pics={ready} cards={cards} index={index} onSelect={onSelect} />
         )}
       </div>
 
@@ -185,9 +206,9 @@ export function ClassCarousel({
 
 /** No glass: a plain sideways scroll that snaps to each card. */
 function PlainStrip({
-  srcs, cards, index, onSelect,
+  pics, cards, index, onSelect,
 }: {
-  srcs: string[];
+  pics: HTMLCanvasElement[];
   cards: ClassCardData[];
   index: number;
   onSelect: (id: string) => void;
@@ -220,18 +241,27 @@ function PlainStrip({
     <div
       ref={ref}
       onScroll={onScroll}
-      className="flex h-full snap-x snap-mandatory gap-4 overflow-x-auto px-[calc(50%-133px)] py-[2%] [scrollbar-width:none] sm:px-[calc(50%-170px)]"
+      className="flex h-full snap-x snap-mandatory items-center gap-4 overflow-x-auto px-[calc(50%-var(--card-h)/3)] [--card-h:224px] [scrollbar-width:none] sm:[--card-h:322px] short:[--card-h:calc(var(--strip)*0.74)]"
     >
       {cards.map((c, i) => (
-        // eslint-disable-next-line @next/next/no-img-element -- generated object URLs, not optimisable
-        <img
-          key={c.id}
-          src={srcs[i]}
-          alt={cardAlt(c)}
-          className="h-full w-auto shrink-0 snap-center rounded-[26px]"
-          draggable={false}
-        />
+        <CardPicture key={c.id} picture={pics[i]} label={cardAlt(c)} current={i === index} onPick={() => onSelect(c.id)} />
       ))}
     </div>
+  );
+}
+
+function CardPicture({ picture, label, current, onPick }: { picture: HTMLCanvasElement; label: string; current: boolean; onPick: () => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    c.width = picture.width;
+    c.height = picture.height;
+    c.getContext("2d")?.drawImage(picture, 0, 0);
+  }, [picture]);
+  return (
+    <button type="button" aria-label={label} aria-current={current || undefined} onClick={onPick} className="h-(--card-h) shrink-0 snap-center overflow-hidden rounded-[20px] sm:rounded-[26px]">
+      <canvas ref={ref} aria-hidden className="block h-full w-auto" />
+    </button>
   );
 }

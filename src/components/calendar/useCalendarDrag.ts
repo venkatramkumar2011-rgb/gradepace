@@ -85,8 +85,7 @@ export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => v
     ghost.style.color = "var(--cal-ink)";
     ghost.style.borderLeft = "3px solid var(--cal-bar)";
     ghost.textContent = s.label;
-    ghost.style.left = `${s.x}px`;
-    ghost.style.top = `${s.y}px`;
+    ghost.style.translate = `${s.x}px ${s.y}px`;
     document.body.appendChild(ghost);
     s.ghost = ghost;
   }, []);
@@ -101,8 +100,7 @@ export function useCalendarDrag(onDrop: (item: CalItem, target: DropTarget) => v
         if (e.pointerType === "mouse") activate();
         else return finish(false); // moved before the hold: it's a scroll
       }
-      s.ghost!.style.left = `${e.clientX}px`;
-      s.ghost!.style.top = `${e.clientY}px`;
+      s.ghost!.style.translate = `${e.clientX}px ${e.clientY}px`;
       const { el } = targetAt(e.clientX, e.clientY);
       if (el !== s.over) {
         s.over?.classList.remove("cal-drop");

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStore } from "@/lib/store";
 import { formatElapsed, formatHours, sessionsThisWeek, studiedMinutesThisWeek } from "@/lib/study";
 import type { Course } from "@/lib/types";
+import { offerUndo } from "./UndoNote";
 import { Button, Collapse, IconButton, cx, inputClass } from "./ui";
 
 /** Current time, ticking once a second while `active`. */
@@ -188,7 +189,7 @@ export function SessionList({ courseId }: { courseId: string }) {
           <span className="text-ink-soft">{dayTime.format(new Date(x.startedAt))}</span>
           <span className="flex items-center gap-1">
             <span className="tabular font-medium">{x.minutes} min</span>
-            <IconButton label="Delete this session" onClick={() => store.deleteSession(x.id)}>
+            <IconButton label="Delete this session" onClick={() => offerUndo("Deleted that session", store.deleteSession(x.id))}>
               <Trash2 className="size-3.5" />
             </IconButton>
           </span>

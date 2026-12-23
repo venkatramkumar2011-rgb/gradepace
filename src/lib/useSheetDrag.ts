@@ -3,6 +3,17 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 /**
+ * How far down a sheet has to slide to be off the screen. Not its own height: with the
+ * keyboard up it's squeezed into the top half, and that would leave it standing halfway.
+ */
+export function offScreen(el: HTMLElement): string {
+  const moved = getComputedStyle(el).transform;
+  const already = moved === "none" ? 0 : new DOMMatrix(moved).m42;
+  const floor = Math.max(document.documentElement.clientHeight, window.innerHeight);
+  return `translateY(${Math.ceil(floor - el.getBoundingClientRect().top + already) + 24}px)`;
+}
+
+/**
  * Drag-to-dismiss for bottom sheets, the way iOS sheets feel:
  * - the sheet follows the finger 1:1 downward, with rubber-band friction upward;
  * - a quick flick closes it even if it only moved a little (velocity check);
@@ -34,21 +45,23 @@ export function useSheetDrag({
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       || document.documentElement.hasAttribute("data-reduce-motion");
     const phone = window.matchMedia("(max-width: 639px)").matches;
-    if (!el || reduce) {
+    const gone = () => {
+      // Already away, so Modal doesn't play it again.
+      el?.setAttribute("data-left", "");
       onCloseRef.current();
-      return;
-    }
+    };
+    if (!el || reduce) return gone();
     const current = getComputedStyle(el).transform;
     const from = current === "none" ? "translateY(0)" : current;
-    const to = phone ? "translateY(105%)" : "translateY(12px) scale(0.97)";
+    const to = phone ? offScreen(el) : "translateY(12px) scale(0.97)";
     const sheetAnim = el.animate(
       [{ transform: from, opacity: 1 }, { transform: to, opacity: phone ? 1 : 0 }],
-      { duration: phone ? 280 : 160, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" },
+      { duration: phone ? 300 : 160, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" },
     );
     bg?.animate([{ opacity: getComputedStyle(bg).opacity }, { opacity: 0 }], {
-      duration: phone ? 280 : 160, easing: "ease-out", fill: "forwards",
+      duration: phone ? 300 : 160, easing: "ease-out", fill: "forwards",
     });
-    sheetAnim.onfinish = () => onCloseRef.current();
+    sheetAnim.onfinish = gone;
   };
 
   const closeRef = useRef(close);

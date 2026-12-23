@@ -6,14 +6,16 @@ import NumberFlow, { NumberFlowGroup } from "@number-flow/react";
 
 import { CircleCheck, CircleX, TriangleAlert, X } from "lucide-react";
 import {
-  useEffect, useRef, useState,
+  useEffect, useLayoutEffect, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import type { CourseStatus } from "@/lib/gradeEngine";
 import { RAIL } from "@/lib/screen";
+import { lockScroll } from "@/lib/lockScroll";
 import { useKeyboardRoom } from "@/lib/useKeyboardRoom";
-import { useSheetDrag } from "@/lib/useSheetDrag";
+import { coverScreen, lessMotion } from "./scene/useLive";
+import { offScreen, useSheetDrag } from "@/lib/useSheetDrag";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => {
   const out = parts.filter(Boolean).join(" ");
@@ -33,10 +35,7 @@ export function formatPct(value: number | null, decimals = prefs().gradeDecimals
 const ROLL = { duration: 720, easing: "cubic-bezier(0.32, 0.72, 0, 1)" } as const;
 const FADE = { duration: 380, easing: "ease-out" } as const;
 
-/** Any number that can change: digits roll up when it grows and down when it shrinks. */
-export function AnimatedNumber({
-  value, decimals = prefs().gradeDecimals ?? 1, suffix = "", prefix = "", className, trend, digits,
-}: {
+interface NumberProps {
   value: number | null;
   decimals?: number;
   suffix?: string;
@@ -46,16 +45,43 @@ export function AnimatedNumber({
   trend?: 1 | -1;
   /** Max value per digit position (e.g. seconds' tens digit is 0–5). */
   digits?: Record<number, { max?: number }>;
-}) {
+}
+
+/**
+ * Any number that can change: digits roll up when it grows and down when it shrinks.
+ * It's plain text until the first change. Rolling digits are a stack of ten for every place,
+ * and a screenful of them is slow to make in Safari when nothing is even rolling.
+ */
+export function AnimatedNumber({ decimals = prefs().gradeDecimals ?? 1, ...n }: NumberProps) {
+  const { value, prefix = "", suffix = "", className } = n;
+  const [first, setFirst] = useState(value);
+  const [rolls, setRolls] = useState(false);
+  if (first === null && value !== null) setFirst(value);
+  else if (value !== null && value !== first && !rolls) setRolls(true);
   if (value === null) return <span className={cx("tabular", className)}>—</span>;
+  const text = `${prefix}${value.toFixed(decimals)}${suffix}`;
+  if (!rolls || first === null) return <span className={cx("num-still tabular", className)}>{text}</span>;
   // The rolling digits are drawn in a shadow tree screen readers skip, so the plain
   // value rides along as hidden text.
   return (
     <>
-      <span className="sr-only">{`${prefix}${value.toFixed(decimals)}${suffix}`}</span>
-      <NumberFlow
+      <span className="sr-only">{text}</span>
+      <RollingNumber {...n} value={value} from={first} decimals={decimals} />
+    </>
+  );
+}
+
+function RollingNumber({ value, from, decimals, prefix, suffix, trend, digits, className }: NumberProps & { value: number; from: number; decimals: number }) {
+  // Starts at the old number, so its first change rolls too.
+  const [shown, setShown] = useState(from);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(value));
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return (
+    <NumberFlow
       aria-hidden
-      value={value}
+      value={shown}
       prefix={prefix || undefined}
       suffix={suffix || undefined}
       trend={trend}
@@ -67,7 +93,6 @@ export function AnimatedNumber({
       willChange
       className={cx("num-flow tabular", className)}
     />
-    </>
   );
 }
 
@@ -181,6 +206,40 @@ export function Field({
   );
 }
 
+/** The open sheets, last one on top. Only that one answers to Escape and Tab. */
+const sheets: HTMLElement[] = [];
+
+/** A copy of a sheet that slides away after the real one is gone, so Save and Cancel leave like the X does. */
+function slideAway(from: HTMLElement) {
+  const phone = window.matchMedia("(max-width: 639px)").matches;
+  const room = from.cloneNode(true) as HTMLElement;
+  room.inert = true;
+  room.setAttribute("aria-hidden", "true");
+  room.style.pointerEvents = "none";
+  // Its opening, and its fields', has already been seen.
+  room.classList.add("sheet-leaving");
+  const [scrim, sheet] = room.children as unknown as HTMLElement[];
+  sheet.removeAttribute("role");
+  const at = from.querySelector(".sheet-body")?.scrollTop ?? 0;
+  document.body.append(room);
+  const body = room.querySelector(".sheet-body");
+  if (body) body.scrollTop = at;
+  // The scenes behind stay paused until it's gone.
+  const uncover = coverScreen();
+  const timing = { duration: phone ? 300 : 160, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" } as const;
+  const leave = () => {
+    scrim.animate([{ opacity: 1 }, { opacity: 0 }], timing);
+    sheet.animate([{ transform: "none", opacity: 1 }, { transform: phone ? offScreen(sheet) : "translateY(12px) scale(0.97)", opacity: phone ? 1 : 0 }], timing).onfinish = () => {
+      room.remove();
+      uncover();
+    };
+  };
+  // Safari starts the clock before it has painted the copy, and would skip most of the slide.
+  requestAnimationFrame(() => requestAnimationFrame(leave));
+}
+
+const FOCUSABLE = "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex='0']";
+
 export function Modal({
   title, subtitle, onClose, children, footer, wide, poster,
 }: {
@@ -200,14 +259,44 @@ export function Modal({
   const close = useSheetDrag({ sheet, scrim, body, onClose, enabled: true });
   useKeyboardRoom(room);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+  // The keyboard goes with the sheet: in when it opens, round inside it, and back where it was after.
+  const [back] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+  useLayoutEffect(() => {
+    const el = room.current!;
+    const box = sheet.current!;
+    sheets.push(el);
+    if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
+    const born = performance.now();
     return () => {
+      sheets.splice(sheets.indexOf(el), 1);
+      if (back?.isConnected) back.focus({ preventScroll: true });
+      // (In development React opens everything twice, the first time for no time at all.)
+      if (!box.hasAttribute("data-left") && performance.now() - born > 60 && !lessMotion()) slideAway(el);
+    };
+  }, [back]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (sheets[sheets.length - 1] !== room.current) return;
+      if (e.key === "Escape") close();
+      if (e.key !== "Tab") return;
+      const all = [...room.current!.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent && !x.closest("[inert]"));
+      const [first, last] = [all[0], all[all.length - 1]];
+      const at = document.activeElement;
+      if (!first) return;
+      const out = !room.current!.contains(at) || at === sheet.current;
+      if (e.shiftKey ? out || at === first : at === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const unlock = lockScroll();
+    const uncover = coverScreen();
+    return () => {
+      uncover();
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      unlock();
     };
   }, [close]);
 
@@ -218,16 +307,17 @@ export function Modal({
       <div
         ref={scrim}
         aria-hidden
-        className="scrim-in fixed inset-0 bg-scrim backdrop-blur-[2px]"
+        className="scrim-in fixed inset-0 bg-scrim"
         onMouseDown={close}
       />
       <div
         ref={sheet}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cx(
-          "sheet-in sheet-surface relative flex w-full flex-col rounded-t-[28px] sm:rounded-[28px]",
+          "sheet-in sheet-surface relative flex w-full flex-col outline-none rounded-t-[28px] sm:rounded-[28px]",
           wide ? "sm:max-w-3xl" : "sm:max-w-lg",
         )}
       >
@@ -235,8 +325,8 @@ export function Modal({
           <div aria-hidden className="mx-auto mt-2.5 h-[5px] w-10 rounded-full bg-ink/20 sm:hidden" />
           <div className={cx("relative px-5", poster ? "pb-4 pt-5 text-center" : "flex items-start justify-between gap-4 pb-3 pt-3 sm:pt-5")}>
             <div className={cx("min-w-0", poster && "px-9")}>
-              <h2 className={poster ? "poster text-balance text-[34px] leading-[0.95] text-ink" : "text-lg font-semibold tracking-[-0.01em] text-ink"}>{title}</h2>
-              {subtitle && <p className={cx("text-ink-soft", poster ? "mt-2 text-balance text-[15px] leading-snug" : "mt-0.5 text-sm")}>{subtitle}</p>}
+              <h2 className={poster ? "poster whole text-balance text-[34px] leading-[0.95] text-ink" : "whole text-lg font-semibold tracking-[-0.01em] text-ink"}>{title}</h2>
+              {subtitle && <p className={cx("whole text-ink-soft", poster ? "mt-2 text-balance text-[15px] leading-snug" : "mt-0.5 text-sm")}>{subtitle}</p>}
             </div>
             <div className={cx("shrink-0", poster && "absolute right-3 top-3")}>
               <IconButton label="Close" onClick={close} data-no-drag>

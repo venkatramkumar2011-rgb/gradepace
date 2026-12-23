@@ -81,7 +81,7 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
               onClick={() => onSelect(d)}
               onKeyDown={(e) => e.target === e.currentTarget && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(d))}
               className={cx(
-                "relative flex min-h-[92px] min-w-0 cursor-pointer flex-col gap-[3px] border-t-2 border-line px-[2px] pb-1.5 pt-1.5 text-left outline-none transition-colors sm:min-h-[124px] sm:px-1.5",
+                "relative flex min-h-[74px] min-w-0 cursor-pointer flex-col gap-[3px] border-t-2 border-line px-[2px] pb-1.5 pt-1.5 text-left outline-none transition-colors sm:min-h-[124px] sm:px-1.5",
                 isSel ? "cal-sel" : "hover:bg-card/60",
                 !inMonth && "opacity-45",
                 "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
@@ -93,7 +93,15 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
                 </span>
                 {hasTest(items) && <FlowerIcon className="absolute right-0 top-0 size-3.5 text-bloom sm:right-1 sm:top-1.5 sm:size-4" />}
               </span>
-              {items.slice(0, 3).map((it, i) => (
+              {/* A phone has no room for names here: a dot for each thing, and the names are in the list below. */}
+              {items.length > 0 && (
+                <span aria-hidden className="mx-auto flex max-w-[34px] flex-wrap justify-center gap-[4px] sm:hidden">
+                  {items.slice(0, 6).map((it) => (
+                    <span key={`${it.kind}-${it.id}`} className={cx("cal-tint size-[7px] rounded-full", isDone(it) && "opacity-35")} style={{ ...tint(it.hue), background: "var(--cal-dot)" }} />
+                  ))}
+                </span>
+              )}
+              {items.slice(0, 3).map((it) => (
                 <button
                   key={`${it.kind}-${it.id}`}
                   type="button"
@@ -101,33 +109,28 @@ export function MonthView({ anchor, selected, today, byDay, drag, onSelect, onOp
                   {...handleFor(drag, it)}
                   aria-label={`${label(it)}, ${parseKey(it.date).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}, ${itemDetail(it)}`}
                   onClick={(e) => {
-                    if (drag.justDragged()) return e.stopPropagation();
-                    // On a phone the names are too small to aim for: a tap picks the day, and its list opens below.
-                    if (window.matchMedia("(max-width: 639px)").matches) return;
                     e.stopPropagation();
-                    onOpen(it);
+                    if (!drag.justDragged()) onOpen(it);
                   }}
                   className={cx(
-                    "cal-tint block w-full min-w-0 overflow-hidden whitespace-nowrap rounded-[5px] px-[3px] py-[2.5px] text-left text-[10px] font-semibold leading-[1.15] tracking-[-0.02em] sm:rounded-md sm:px-1.5 sm:py-[3px] sm:text-[12px] sm:tracking-normal",
+                    "cal-tint w-full min-w-0 shrink-0 rounded-md px-1.5 py-[3px] text-left text-[12px] font-semibold leading-[1.18] max-sm:hidden",
                     draggable,
                     isDone(it) && "line-through opacity-60",
-                    i === 2 && items.length > 3 && "max-sm:hidden",
                   )}
                   style={{ ...tint(it.hue), background: "var(--cal-bg)", color: "var(--cal-ink)" }}
                   title={`${it.title}: ${itemDetail(it)}`}
                 >
                   {isTimed(it) && it.kind === "event" && (
-                    <span className="mr-1 hidden opacity-75 sm:inline">{formatTime(toTime(it.start)).replace(/:00|\s/g, "").toLowerCase()}</span>
+                    <span className="mr-1 hidden opacity-75 lg:inline">{formatTime(toTime(it.start)).replace(/:00|\s/g, "").toLowerCase()}</span>
                   )}
-                  {it.kind === "study" && <BookOpen className="mr-1 hidden size-3 align-[-2px] sm:inline" />}
-                  {it.title}
+                  <span className="line-clamp-2 [overflow-wrap:anywhere] lg:inline">
+                    {it.kind === "study" && <BookOpen className="mr-1 inline size-3 align-[-2px]" />}
+                    {it.title}
+                  </span>
                 </button>
               ))}
               {items.length > 3 && (
-                <span className="px-[3px] text-[10px] font-semibold text-ink-soft sm:px-1.5 sm:text-[12px]">
-                  <span className="sm:hidden">+{items.length - 2}</span>
-                  <span className="hidden sm:inline">+{items.length - 3} more</span>
-                </span>
+                <span className="px-1.5 text-[12px] font-semibold text-ink-soft max-sm:hidden">+{items.length - 3} more</span>
               )}
             </div>
           );
@@ -160,8 +163,8 @@ function ItemRow({ item: it, today, drag, onOpen }: { item: CalItem; today: stri
         className={cx("flex min-w-0 flex-1 items-center gap-3.5 py-0.5 text-left", draggable)}
       >
         <span className="min-w-0 flex-1">
-          <span className={cx("strike block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]", done && "is-done")}><span>{label(it)}</span></span>
-          <span className="block truncate text-[14px] text-ink-soft">{rowDetail(it)}</span>
+          <span className={cx("strike whole block text-[17px] font-semibold leading-snug tracking-[-0.01em]", done && "is-done")}><span>{label(it)}</span></span>
+          <span className="whole block text-[14px] leading-snug text-ink-soft">{rowDetail(it)}</span>
         </span>
         {it.kind === "due" && it.weight !== null && !done ? (
           <span className="poster shrink-0 text-[24px] leading-none" title="Share of your final grade">{it.weight < 1 ? it.weight.toFixed(1) : Math.round(it.weight * 10) / 10}%</span>
@@ -182,8 +185,8 @@ function SchoolRow({ classes, onOpen }: { classes: Extract<CalItem, { kind: "cla
         {classes.slice(0, 4).map((c) => <span key={c.id} className="cal-tint size-2 rounded-full" style={{ ...tint(c.hue), background: "var(--cal-dot)" }} />)}
       </span>
       <span className="min-w-0 flex-1 py-0.5">
-        <span className="block truncate text-[17px] font-semibold leading-snug tracking-[-0.01em]">School</span>
-        <span className="block truncate text-[14px] text-ink-soft">{classes.length} classes, until {formatTime(toTime(end))}</span>
+        <span className="block text-[17px] font-semibold leading-snug tracking-[-0.01em]">School</span>
+        <span className="block text-[14px] leading-snug text-ink-soft">{classes.length} classes, until {formatTime(toTime(end))}</span>
       </span>
       <span className="shrink-0 text-[15px] font-semibold text-ink-soft">{formatTime(toTime(classes[0].start))}</span>
     </button>
@@ -217,7 +220,7 @@ export function Agenda({ date, items, today, drag, onOpen, onAdd, onOpenDay, hea
   return (
     <section aria-label={`What's on ${day}`} data-drop-date={date}>
       <div className="flex items-end justify-between gap-3">
-        <h2 className="poster min-w-0 truncate text-[34px] leading-none">
+        <h2 className="poster min-w-0 text-[34px] leading-none">
           {date === today ? "Today" : parseKey(date).toLocaleDateString(undefined, { weekday: "long" })}
           <span className="ml-2 font-sans text-[15px] font-medium text-ink-soft">
             {parseKey(date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}

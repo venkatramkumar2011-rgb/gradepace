@@ -10,6 +10,7 @@ import {
 import type { StudyAllocation } from "@/lib/gradeEngine";
 import { useStore } from "@/lib/store";
 import type { CalendarEvent, StudyBlock } from "@/lib/types";
+import { offerUndo } from "../UndoNote";
 import { AnimatedNumber, Button, Field, Input, Modal, TimeTap, cx, inputClass } from "../ui";
 
 const SWATCH_NAMES: Record<number, string> = {
@@ -118,11 +119,11 @@ export function EventModal({ event, date, start, onClose }: {
           {event && (
             <div className="mr-auto flex gap-2">
               {event.repeat && (
-                <Button variant="danger" onClick={() => (store.deleteEvent(event.id, date), onClose())}>
+                <Button variant="danger" onClick={() => (offerUndo(`Deleted ${event.title} that day`, store.deleteEvent(event.id, date)), onClose())}>
                   Delete this day
                 </Button>
               )}
-              <Button variant="danger" onClick={() => (store.deleteEvent(event.id), onClose())}>
+              <Button variant="danger" onClick={() => (offerUndo(`Deleted ${event.title}`, store.deleteEvent(event.id)), onClose())}>
                 <Trash2 className="size-4" />
                 {event.repeat ? "All" : "Delete"}
               </Button>
@@ -234,7 +235,7 @@ export function StudyModal({ block, date, start, onClose }: {
       footer={
         <>
           {block && (
-            <Button variant="danger" className="mr-auto" onClick={() => (store.deleteStudyBlock(block.id), onClose())}>
+            <Button variant="danger" className="mr-auto" onClick={() => (offerUndo(`Deleted study time for ${name}`, store.deleteStudyBlock(block.id)), onClose())}>
               <Trash2 className="size-4" />
               Delete
             </Button>
@@ -334,7 +335,7 @@ export function PlanModal({ budget, setBudget, allocations, minutesLeft, replaci
       <ul className="mt-4 space-y-2.5">
         {allocations.map((a) => (
           <li key={a.courseId} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3rem] items-center gap-3 text-[15px]">
-            <span className="truncate font-medium">{a.courseName}</span>
+            <span className="whole font-medium leading-snug">{a.courseName}</span>
             <span className="h-2.5 overflow-hidden rounded-full bg-track">
               <span className="cal-tint block h-full rounded-full transition-[width] duration-500 [transition-timing-function:var(--ease-out)]"
                 style={{ "--h": hues.get(a.courseId) ?? EVENT_HUE, width: `${(a.hours / most) * 100}%`, background: "var(--cal-dot)" } as CSSProperties} />
@@ -380,7 +381,7 @@ export function ColorsModal({ onClose }: { onClose: () => void }) {
       <ul className="space-y-5">
         {courses.map((c, i) => (
           <li key={c.id}>
-            <p className="mb-2 truncate text-[15px] font-semibold">{c.name}</p>
+            <p className="whole mb-2 text-[15px] font-semibold">{c.name}</p>
             <Swatches value={c.hue} auto={defaultHue(i)} onChange={(h) => store.updateCourse(c.id, { hue: h })} />
           </li>
         ))}
@@ -557,7 +558,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
           <ul className="max-h-64 space-y-1 overflow-auto rounded-xl border border-line p-2">
             {found.slice(0, 60).map((e, i) => (
               <li key={i} className="flex justify-between gap-3 px-1.5 py-1 text-sm">
-                <span className="truncate font-medium">{e.title}</span>
+                <span className="whole min-w-0 font-medium">{e.title}</span>
                 <span className="shrink-0 tabular text-ink-soft">
                   {parseKey(e.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                   {e.start ? ` · ${formatTime(e.start)}` : ""}{e.repeat ? ` · ${e.repeat}` : ""}

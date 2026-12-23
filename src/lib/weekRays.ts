@@ -60,7 +60,7 @@ export function weekHeadline(rays: DayRay[], today: string): { big: string; rest
     }
     const first = rays.find((r) => r.due.length > 0);
     return first
-      ? { big: `${dueIn(rays)} due`, rest: `that week, starting with ${first.due[0]} on ${weekday(first.date)}.` }
+      ? { big: `${dueIn(rays)} due`, rest: `First up, ${first.due[0]} on ${weekday(first.date)}.` }
       : { big: "Wide open", rest: "Nothing's due that week so far." };
   }
   const now = rays[at];

@@ -40,5 +40,5 @@ test("the headline covers what's due, empty weeks, and other weeks", () => {
   assert.equal(weekHeadline(rays(), "2027-01-05").big, "All done");
   assert.equal(weekHeadline(rays(due("2026-12-23", "Essay")), "2027-01-05").big, "1 late");
   assert.equal(weekHeadline(rays(), "2026-12-01").big, "Wide open");
-  assert.equal(weekHeadline(rays(due("2026-12-23", "Essay")), "2026-12-01").rest, "that week, starting with Essay on Wednesday.");
+  assert.equal(weekHeadline(rays(due("2026-12-23", "Essay")), "2026-12-01").rest, "First up, Essay on Wednesday.");
 });

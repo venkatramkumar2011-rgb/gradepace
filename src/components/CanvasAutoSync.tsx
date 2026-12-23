@@ -6,6 +6,7 @@ import type { CanvasSyncChanges } from "@/lib/canvas";
 import {
   CanvasCallError, callCanvas, canvasStatus, loadCanvasSettings, type CanvasSettings,
 } from "@/lib/canvasSettings";
+import { checkOnline } from "@/lib/online";
 import { loadPushLocal, refreshPush } from "@/lib/pushClient";
 import { useAccount } from "@/lib/account";
 import { useStore } from "@/lib/store";
@@ -172,11 +173,11 @@ export function useCanvasSync(): CanvasSync {
   const maybeRun = useCallback(
     (minAge: number) => {
       const { enabled, oldestSync, problem } = latest.current;
-      if (!enabled || problem?.auth || document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (!enabled || problem?.auth || document.visibilityState !== "visible") return;
       const now = Date.now();
       if (now - lastAttempt.current < RETRY_AFTER_MS) return;
       const age = oldestSync ? now - new Date(oldestSync).getTime() : Infinity;
-      if (age >= minAge) void run(false);
+      if (age >= minAge) void checkOnline().then((up) => { if (up) void run(false); });
     },
     [run],
   );

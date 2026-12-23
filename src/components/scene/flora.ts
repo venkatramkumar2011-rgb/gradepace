@@ -81,25 +81,29 @@ export class Bower {
   private done = 0;
   private layer: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
+  /** The rows the blooms that were still opening covered last time (grow). */
+  private moving: [number, number] | null = null;
 
   /**
    * `bleed`: how far past the left edge (and the right) blooms may go; `w` includes both.
    * `open`: how long one bloom takes to open, as a share of the whole growth.
+   * `top`: where this mass starts, when it's one of several down the same picture.
    */
-  constructor(private w: number, private h: number, scale: number, private bleed = 0, private readonly open = 0.2) {
+  constructor(private w: number, private h: number, private scale: number, private bleed = 0, private readonly open = 0.2, private readonly top = 0) {
     this.layer = document.createElement("canvas");
     this.layer.width = Math.max(1, Math.round(w * scale));
     this.layer.height = Math.max(1, Math.round(h * scale));
     this.ctx = this.layer.getContext("2d")!;
     this.ctx.scale(scale, scale);
-    this.ctx.translate(bleed, 0);
+    this.ctx.translate(bleed, -top);
   }
 
   /**
    * Scatters `n` blooms over a box. `at` says when each spot blooms (0 to 1), or
-   * null for nowhere.
+   * null for nowhere. `within`: keep only the ones that show between these two heights.
+   * `lead`: how far ahead of the flowers leaves open, as a share of the whole growth.
    */
-  scatter(s: Sprites, n: number, seed: number, box: [number, number, number, number], at: (x: number, y: number, rnd: () => number) => number | null, { size = 1 } = {}) {
+  scatter(s: Sprites, n: number, seed: number, box: [number, number, number, number], at: (x: number, y: number, rnd: () => number) => number | null, { size = 1, within = null as [number, number] | null, lead = 0.03 } = {}) {
     const rnd = seeded(seed);
     let made = 0;
     for (let i = 0; i < n * 5 && made < n; i++) {
@@ -113,9 +117,10 @@ export class Bower {
       // Light falls in soft patches across the mass, so it reads as clumps rather than confetti.
       const lit = 0.5 + 0.5 * Math.sin(x * 0.075 + seed) * Math.cos(y * 0.06 - seed * 0.7) + (tone - 0.5) * 0.55;
       const shade = lit > 0.92 ? 3 : lit > 0.62 ? 2 : lit > 0.2 ? 1 : 0;
+      if (within && (y < within[0] - 32 * size || y > within[1] + 32 * size)) continue;
       this.list.push({
         // Leaves come first, so green tips lead the way up.
-        x, y, turn, born: clamp(leaf ? born - 0.03 : born),
+        x, y, turn, born: clamp(leaf ? born - lead : born),
         r: (leaf ? 15 + big * 7 : 10.5 + big * 6.5) * size,
         img: leaf ? s.leaves[Math.floor(tone * 3.99)] : s.blooms[shade * 3 + Math.floor(big * 2.99)],
       });
@@ -125,6 +130,11 @@ export class Bower {
   /** Call once after the last scatter. */
   ready() {
     this.list.sort((a, b) => a.born - b.born);
+  }
+
+  /** Everything is open and painted. */
+  get full() {
+    return this.done === this.list.length;
   }
 
   private stamp(g: CanvasRenderingContext2D, b: Bloom, k: number) {
@@ -137,27 +147,78 @@ export class Bower {
     g.restore();
   }
 
-  /** Draws the mass at growth t (0 to 1; 1 is full). */
-  draw(g: CanvasRenderingContext2D, t: number) {
-    const start = (b: Bloom) => b.born * (1 - this.open);
-    if (this.done > 0 && start(this.list[this.done - 1]) + this.open > t + 1e-6) {
-      // Growth went backwards: start the finished layer over.
+  private start(b: Bloom) {
+    return b.born * (1 - this.open);
+  }
+
+  /** Paints every bloom that's now fully open into the finished layer. True if growth went backwards and it had to start over. */
+  private settle(t: number, each?: (b: Bloom) => void): boolean {
+    const back = this.done > 0 && this.start(this.list[this.done - 1]) + this.open > t + 1e-6;
+    if (back) {
       this.done = 0;
-      this.ctx.clearRect(-this.bleed, 0, this.w, this.h);
+      this.ctx.clearRect(-this.bleed, this.top, this.w, this.h);
     }
-    while (this.done < this.list.length && start(this.list[this.done]) + this.open <= t + 1e-6) this.stamp(this.ctx, this.list[this.done++], 1);
-    g.drawImage(this.layer, -this.bleed, 0, this.w, this.h);
+    while (this.done < this.list.length && this.start(this.list[this.done]) + this.open <= t + 1e-6) {
+      const b = this.list[this.done++];
+      this.stamp(this.ctx, b, 1);
+      each?.(b);
+    }
+    return back;
+  }
+
+  /** Draws the mass at growth t (0 to 1; 1 is full) over whatever is there. */
+  draw(g: CanvasRenderingContext2D, t: number) {
+    this.settle(t);
+    g.drawImage(this.layer, -this.bleed, this.top, this.w, this.h);
     for (let i = this.done; i < this.list.length; i++) {
-      const k = (t - start(this.list[i])) / this.open;
+      const k = (t - this.start(this.list[i])) / this.open;
       if (k <= 0) break;
       this.stamp(g, this.list[i], spring(k));
     }
   }
+
+  /**
+   * Moves a canvas that shows nothing but this mass on to growth t. Only the rows with
+   * blooms still opening are painted again: repainting a whole tall canvas every frame
+   * is what makes a phone stutter.
+   */
+  grow(g: CanvasRenderingContext2D, t: number) {
+    let [y0, y1] = this.moving ?? [Infinity, -Infinity];
+    const cover = (b: Bloom) => {
+      const R = b.r * 1.42;
+      y0 = Math.min(y0, b.y - R);
+      y1 = Math.max(y1, b.y + R);
+    };
+    if (this.settle(t, cover)) [y0, y1] = [this.top, this.top + this.h];
+    const [was0, was1] = [y0, y1];
+    [y0, y1] = [Infinity, -Infinity];
+    const now: [Bloom, number][] = [];
+    for (let i = this.done; i < this.list.length; i++) {
+      const k = (t - this.start(this.list[i])) / this.open;
+      if (k <= 0) break;
+      cover(this.list[i]);
+      now.push([this.list[i], spring(k)]);
+    }
+    this.moving = now.length ? [y0, y1] : null;
+    const s = this.scale;
+    const a = Math.max(0, Math.floor((Math.min(was0, y0) - this.top) * s));
+    const z = Math.min(this.layer.height, Math.ceil((Math.max(was1, y1) - this.top) * s));
+    if (!(z > a)) return;
+    const [y, h] = [this.top + a / s, (z - a) / s];
+    g.save();
+    g.beginPath();
+    g.rect(-this.bleed, y, this.w, h);
+    g.clip();
+    g.clearRect(-this.bleed, y, this.w, h);
+    g.drawImage(this.layer, 0, a, this.layer.width, z - a, -this.bleed, y, this.w, h);
+    for (const [b, k] of now) this.stamp(g, b, k);
+    g.restore();
+  }
 }
 
 let noise: HTMLCanvasElement | null = null;
-/** Print grain over what's already painted. */
-export function grain(g: CanvasRenderingContext2D, amount: number, x: number, y: number, w: number, h: number) {
+/** Print grain over what's already painted. `shape`: keep it inside that outline, for a picture with see-through parts. */
+export function grain(g: CanvasRenderingContext2D, amount: number, x: number, y: number, w: number, h: number, shape?: Path2D) {
   if (!noise) {
     noise = document.createElement("canvas");
     noise.width = noise.height = 256;
@@ -172,6 +233,7 @@ export function grain(g: CanvasRenderingContext2D, amount: number, x: number, y:
     n.putImageData(d, 0, 0);
   }
   g.save();
+  if (shape) g.clip(shape);
   g.globalAlpha = amount;
   g.globalCompositeOperation = "overlay";
   const m = g.getTransform();

@@ -12,6 +12,7 @@ import { myName } from "@/lib/name";
 import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { openWelcome } from "@/lib/welcome";
+import { confirmFirst } from "./Confirm";
 import { CanvasNews, useCanvasSync } from "./CanvasAutoSync";
 import { SkyPicker } from "./SkyPicker";
 import { Button, Collapse, Field, Input, Modal, cx } from "./ui";
@@ -109,8 +110,8 @@ export function AccountMenu({ onBackup, onSettings, onCanvas, onAlerts }: {
               <Row icon={Settings} label="Settings" onClick={then(onSettings)} />
               <Row icon={ArrowLeftRight} label="Backup file" onClick={then(onBackup)} />
               {!signedIn && (
-                <Row icon={RotateCcw} label="Bring back the sample classes" onClick={then(() => {
-                  if (window.confirm("Replace all your classes with the sample ones? Make a backup first if you want to keep yours.")) resetDemo();
+                <Row icon={RotateCcw} label="Bring back the sample classes" onClick={then(async () => {
+                  if (await confirmFirst({ title: "Bring back the samples?", text: "They take the place of all your classes. Make a backup file first if you want to keep yours.", yes: "Replace", no: "Keep mine", danger: true })) resetDemo();
                 })} />
               )}
               <Row icon={Sun} label="About GradePace" onClick={then(openWelcome)} />

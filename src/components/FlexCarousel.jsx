@@ -114,8 +114,8 @@ void main() {
   vec2 local = vLocal / uSize + 0.5;
   float cardAspect = uSize.x / uSize.y;
   float imageAspect = uImage.x / max(uImage.y, 1.0);
+  // GradePace: shown whole. The original zoomed in 8%, which pushed the words to the edge.
   vec2 scale = imageAspect > cardAspect ? vec2(cardAspect / imageAspect, 1.0) : vec2(1.0, imageAspect / cardAspect);
-  scale /= 1.08;
   vec2 uv = vec2(local.x, 1.0 - local.y);
   uv = (uv - 0.5) * scale + 0.5;
   uv.x += uShift * (1.0 - scale.x) * 0.5;
@@ -222,6 +222,151 @@ const Digits = ({ value }) => (
   </span>
 );
 
+/**
+ * GradePace: everything that is slow to make (the WebGL context, both shaders, the card
+ * textures) is a "bench" that is kept when the carousel leaves the screen and used again
+ * the next time, and can be made ahead of time with warmFlexCarousel. Only one is kept.
+ */
+let spareBench = null;
+
+function makeBench() {
+  const renderer = new Renderer({
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false
+  });
+  const gl = renderer.gl;
+  if (!renderer.isWebgl2) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return null;
+  }
+  gl.clearColor(0, 0, 0, 0);
+  const canvas = gl.canvas;
+  canvas.style.display = 'block';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.setAttribute('aria-hidden', 'true');
+  const cardProgram = new Program(gl, {
+    vertex: cardVertex,
+    fragment: cardFragment,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      tMap: { value: new Texture(gl) },
+      uRect: { value: [0, 0, 1, 1] },
+      uResolution: { value: [1, 1] },
+      uSize: { value: [1, 1] },
+      uImage: { value: [1, 1] },
+      uRadius: { value: 16 },
+      uAlpha: { value: 1 },
+      uReady: { value: 0 },
+      uShift: { value: 0 },
+      uDpr: { value: 1 },
+      uPlaceholder: { value: [0.5, 0.5, 0.5] }
+    }
+  });
+  cardProgram.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const cardMesh = new Mesh(gl, { geometry: new Plane(gl), program: cardProgram });
+
+  const target = new RenderTarget(gl, {
+    width: 2,
+    height: 2,
+    depth: false,
+    minFilter: gl.LINEAR_MIPMAP_LINEAR,
+    magFilter: gl.LINEAR
+  });
+
+  const lensUniforms = {
+    tScene: { value: target.texture },
+    uResolution: { value: [1, 1] },
+    uDpr: { value: 1 },
+    uCenter: { value: [0, 0] },
+    uHalf: { value: [1, 1] },
+    uAngle: { value: 0 },
+    uExponent: { value: 2 },
+    uInner: { value: 60 },
+    uOuter: { value: 80 },
+    uFlow: { value: 0 },
+    uCurl: { value: 0 },
+    uDispersion: { value: 0 },
+    uStrength: { value: 0 },
+    uSceneAlpha: { value: 0 }
+  };
+  const lensMesh = new Mesh(gl, {
+    geometry: new Triangle(gl),
+    program: new Program(gl, {
+      vertex: lensVertex,
+      fragment: lensFragment,
+      uniforms: lensUniforms,
+      depthTest: false,
+      depthWrite: false
+    })
+  });
+  const anisotropy = renderer.getExtension('EXT_texture_filter_anisotropic') ? 8 : 0;
+  const bench = { renderer, gl, cardProgram, cardMesh, target, lensUniforms, lensMesh, anisotropy, pictures: new Map(), lost: false };
+  canvas.addEventListener('webglcontextlost', () => {
+    bench.lost = true;
+    if (spareBench === bench) spareBench = null;
+  });
+  return bench;
+}
+
+function takeBench() {
+  const bench = spareBench;
+  spareBench = null;
+  return bench && !bench.lost && !bench.gl.isContextLost() ? bench : makeBench();
+}
+
+function putBench(bench) {
+  if (bench.lost || spareBench) bench.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  else spareBench = bench;
+}
+
+/** The texture for a card that is already painted. Uploaded once, however often its screen is opened. */
+function pictureOn(bench, image) {
+  const { gl, anisotropy, pictures } = bench;
+  let texture = pictures.get(image);
+  if (!texture) {
+    texture = new Texture(gl, { generateMipmaps: true, minFilter: gl.LINEAR_MIPMAP_LINEAR, magFilter: gl.LINEAR, anisotropy });
+    texture.image = image;
+    texture.update();
+    pictures.set(image, texture);
+  }
+  return texture;
+}
+
+/** Lets go of the pictures of cards that aren't shown any more. */
+function keepPictures(bench, images) {
+  for (const [image, texture] of bench.pictures) {
+    if (images.includes(image)) continue;
+    bench.gl.deleteTexture(texture.texture);
+    bench.pictures.delete(image);
+  }
+}
+
+/** Gets a bench ready while nothing else is going on. Returns the steps, so they can be spread over several moments. */
+export function warmFlexCarousel(images) {
+  const onSpare = work => () => {
+    if (spareBench && !spareBench.lost) work(spareBench);
+  };
+  return [
+    () => {
+      spareBench ??= makeBench();
+    },
+    // Drawing once is what makes the browser finish the shaders.
+    onSpare(({ renderer, gl, cardMesh, lensMesh, target }) => {
+      if (gl.canvas.isConnected) return;
+      renderer.render({ scene: cardMesh, target });
+      renderer.render({ scene: lensMesh });
+      gl.flush();
+    }),
+    ...images.map(image => onSpare(bench => pictureOn(bench, image)))
+  ];
+}
+
 const FlexCarousel = ({
   items = DEFAULT_ITEMS,
   preset = 'liquid',
@@ -250,6 +395,7 @@ const FlexCarousel = ({
   captureWheel = true,
   onChange,
   onSelect,
+  onLost,
   index = 0,
   ariaLabel = 'Image carousel',
   className = '',
@@ -259,7 +405,7 @@ const FlexCarousel = ({
   const settingsRef = useRef(null);
   const itemsRef = useRef(items);
   const engineRef = useRef(null);
-  const callbacksRef = useRef({ onChange, onSelect });
+  const callbacksRef = useRef({ onChange, onSelect, onLost });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -272,7 +418,7 @@ const FlexCarousel = ({
 
   useEffect(() => {
     itemsRef.current = list;
-    callbacksRef.current = { onChange, onSelect };
+    callbacksRef.current = { onChange, onSelect, onLost };
     settingsRef.current = {
       intro,
       cardHeight,
@@ -308,86 +454,19 @@ const FlexCarousel = ({
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const renderer = new Renderer({
-      dpr: Math.min(window.devicePixelRatio || 1, 2),
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-      depth: false
-    });
-    const gl = renderer.gl;
-    if (!renderer.isWebgl2) {
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return undefined;
-    }
-    gl.clearColor(0, 0, 0, 0);
+    // GradePace: the engine (context, shaders, card textures) outlives the screen. See takeBench.
+    const bench = takeBench();
+    if (!bench) return undefined;
+    const { renderer, gl, cardProgram, cardMesh, target, lensUniforms, lensMesh, anisotropy } = bench;
     const canvas = gl.canvas;
-    canvas.style.display = 'block';
-    canvas.style.width = '100%';
-    canvas.style.height = '100%';
-    canvas.setAttribute('aria-hidden', 'true');
     container.prepend(canvas);
-
-    const cardProgram = new Program(gl, {
-      vertex: cardVertex,
-      fragment: cardFragment,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: {
-        tMap: { value: new Texture(gl) },
-        uRect: { value: [0, 0, 1, 1] },
-        uResolution: { value: [1, 1] },
-        uSize: { value: [1, 1] },
-        uImage: { value: [1, 1] },
-        uRadius: { value: 16 },
-        uAlpha: { value: 1 },
-        uReady: { value: 0 },
-        uShift: { value: 0 },
-        uDpr: { value: 1 },
-        uPlaceholder: { value: [0.5, 0.5, 0.5] }
-      }
-    });
-    cardProgram.setBlendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const cardMesh = new Mesh(gl, { geometry: new Plane(gl), program: cardProgram });
-
-    const target = new RenderTarget(gl, {
-      width: 2,
-      height: 2,
-      depth: false,
-      minFilter: gl.LINEAR_MIPMAP_LINEAR,
-      magFilter: gl.LINEAR
-    });
-
-    const lensUniforms = {
-      tScene: { value: target.texture },
-      uResolution: { value: [1, 1] },
-      uDpr: { value: 1 },
-      uCenter: { value: [0, 0] },
-      uHalf: { value: [1, 1] },
-      uAngle: { value: 0 },
-      uExponent: { value: 2 },
-      uInner: { value: 60 },
-      uOuter: { value: 80 },
-      uFlow: { value: 0 },
-      uCurl: { value: 0 },
-      uDispersion: { value: 0 },
-      uStrength: { value: 0 },
-      uSceneAlpha: { value: 0 }
+    // GradePace: phones take WebGL away from an app in the background. The parent builds a new one.
+    const onContextLost = () => {
+      if (alive) callbacksRef.current.onLost?.();
     };
-    const lensMesh = new Mesh(gl, {
-      geometry: new Triangle(gl),
-      program: new Program(gl, {
-        vertex: lensVertex,
-        fragment: lensFragment,
-        uniforms: lensUniforms,
-        depthTest: false,
-        depthWrite: false
-      })
-    });
+    canvas.addEventListener('webglcontextlost', onContextLost);
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const anisotropy = renderer.getExtension('EXT_texture_filter_anisotropic') ? 8 : 0;
 
     let slots = [];
     let width = 1;
@@ -429,22 +508,16 @@ const FlexCarousel = ({
       samples: []
     };
     const introState = { kind: 'none', t: 0, running: false, done: false, readyAt: 0 };
-    const focus = { index: -1, pending: -1, t: 0, v: 0, target: 0 };
+    const focus = { index: -1, t: 0, v: 0, target: 0 };
     let instances = [];
     let pendingStart = index;
     let pendingGoto = null;
 
     const loadSlot = (item, index) => {
-      const texture = new Texture(gl, {
-        generateMipmaps: true,
-        minFilter: gl.LINEAR_MIPMAP_LINEAR,
-        magFilter: gl.LINEAR,
-        anisotropy
-      });
       const slot = {
         item,
         index,
-        texture,
+        texture: null,
         aspect: 0.8,
         loaded: false,
         failed: false,
@@ -453,6 +526,22 @@ const FlexCarousel = ({
         image: [1, 1],
         dispose: () => {}
       };
+      // GradePace: our cards are canvases, already painted. They go straight up, with nothing to load or fade in.
+      if (item.image) {
+        slot.texture = pictureOn(bench, item.image);
+        slot.image = [item.image.width || 1, item.image.height || 1];
+        slot.aspect = slot.image[0] / slot.image[1];
+        slot.loaded = true;
+        slot.ready = 1;
+        return slot;
+      }
+      const texture = new Texture(gl, {
+        generateMipmaps: true,
+        minFilter: gl.LINEAR_MIPMAP_LINEAR,
+        magFilter: gl.LINEAR,
+        anisotropy
+      });
+      slot.texture = texture;
       const image = new Image();
       image.crossOrigin = 'anonymous';
       image.decoding = 'async';
@@ -502,6 +591,7 @@ const FlexCarousel = ({
 
     const setItems = next => {
       slots.forEach(slot => slot.dispose());
+      keepPictures(bench, next.map(item => item.image));
       slots = next.map(loadSlot);
       activeIndex = -1;
       layout = null;
@@ -509,7 +599,6 @@ const FlexCarousel = ({
       focus.target = 0;
       focus.t = 0;
       focus.v = 0;
-      focus.pending = -1;
       setFocusOpen(false);
       introState.readyAt = performance.now();
       dirty = true;
@@ -583,7 +672,6 @@ const FlexCarousel = ({
 
     const openFocus = index => {
       focus.index = index;
-      focus.pending = -1;
       focus.target = 1;
       setFocusOpen(true);
       dirty = true;
@@ -591,7 +679,6 @@ const FlexCarousel = ({
     };
 
     const closeFocus = () => {
-      focus.pending = -1;
       if (focus.target === 0) return false;
       focus.target = 0;
       setFocusOpen(false);
@@ -669,8 +756,8 @@ const FlexCarousel = ({
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      // Phones have 3x screens and small cards: full sharpness there costs the same as 2x on a computer.
-      const sharpest = width < 640 ? 3 : 2;
+      // Phones have 3x screens and small cards, so they get more than 2x. Past 2.5 only costs time.
+      const sharpest = width < 640 ? 2.5 : 2;
       renderer.dpr = Math.min(window.devicePixelRatio || 1, sharpest, Math.sqrt(PIXEL_BUDGET / (width * height)));
       renderer.setSize(width, height);
       target.setSize(Math.max(2, Math.round(width * renderer.dpr)), Math.max(2, Math.round(height * renderer.dpr)));
@@ -776,11 +863,6 @@ const FlexCarousel = ({
         activeIndex = current;
         setActive(current);
         callbacksRef.current.onChange?.(current, itemsRef.current[current]);
-      }
-
-      if (focus.pending >= 0 && mode === 'spring' && Math.abs(goal - pos) < 1.5 && Math.abs(vel) < 30) {
-        if (current === focus.pending) openFocus(current);
-        else focus.pending = -1;
       }
 
       if (
@@ -905,6 +987,8 @@ const FlexCarousel = ({
               const near = 1 - far * far * (3 - 2 * far);
               scale *= 1 - s.depth * 0.16 + s.depth * 0.34 * near;
               alpha *= 1 - s.depth * s.fade * far;
+              // GradePace: only the two neighbors show. Slivers of the ones past them looked cut off.
+              alpha *= 1 - clamp01((Math.abs(rel) / (w + s.gap) - 1.1) / 0.55);
               lift = s.depth * 14 * near * (1 - energy * 0.6);
             }
             if (focusAmount > 0) {
@@ -978,7 +1062,7 @@ const FlexCarousel = ({
           inst => pointer.x >= inst.x0 && pointer.x <= inst.x1 && pointer.y >= inst.y0 && pointer.y <= inst.y1
         );
         if (focus.target > 0) nextHover = 'close';
-        else if (hit) nextHover = 'open';
+        else if (hit) nextHover = hit.index === activeIndex ? 'open' : 'side';
       }
       if (nextHover !== hover) {
         hover = nextHover;
@@ -1099,7 +1183,8 @@ const FlexCarousel = ({
         const rel = (hit.x0 + hit.x1) / 2 - width / 2;
         goal = snapPoint(m, pos + rel);
         mode = 'spring';
-        if (s.focusOnClick) focus.pending = hit.index;
+        // A side card only comes to the middle. Enlarging it too would hide its neighbors,
+        // and the next tap would be spent on closing it.
         start();
       }
     };
@@ -1241,8 +1326,9 @@ const FlexCarousel = ({
       document.removeEventListener('visibilitychange', onVisibility);
       slots.forEach(slot => slot.dispose());
       slots = [];
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      putBench(bench);
     };
     // Built once; `index` is only the starting card here, later changes go through goToIndex.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

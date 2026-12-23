@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { Route } from "@/lib/route";
+import { useHeading } from "@/lib/useRoute";
 import { ArchIcon, FlowerIcon, RaysIcon, SunriseIcon } from "./symbols";
 import { cx } from "./ui";
 
@@ -14,15 +15,16 @@ const ITEMS = [
 
 /**
  * A floating glass dock on phones, a slim rail on wide screens. One sun-yellow pill
- * flows from the old tab to the new one; during a screen change the bar stays live
- * above the sliding screens (see "Fluid glide" in globals.css).
+ * flows from the old tab to the new one (see "Fluid glide" in globals.css).
  */
 export function NavBar({ route, navigate, lastCourseId }: {
   route: Route;
   navigate: (r: Route) => void;
   lastCourseId: string | null;
 }) {
-  const index = Math.max(0, ITEMS.findIndex((i) => i.screen === route.screen));
+  // The pill leaves the moment you tap, before the new screen is ready.
+  const heading = useHeading() ?? route.screen;
+  const index = Math.max(0, ITEMS.findIndex((i) => i.screen === heading));
   const go = (screen: (typeof ITEMS)[number]["screen"]) =>
     navigate(screen === "course" ? { screen, courseId: lastCourseId } : { screen });
 

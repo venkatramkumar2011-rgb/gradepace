@@ -9,6 +9,7 @@ import {
 } from "@/lib/school";
 import { newId, useStore } from "@/lib/store";
 import type { CourseLevel, PastTerm } from "@/lib/types";
+import { offerUndo } from "./UndoNote";
 import { AnimatedNumber, Button, Field, IconButton, Modal, cx, inputClass } from "./ui";
 
 /** Weighted and unweighted GPA, levels per class, past terms, a what-if, and a GPA minimum to protect. */
@@ -105,7 +106,7 @@ function Classes() {
           return (
             <li key={c.id} className="flex items-center gap-3 py-2.5">
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{c.name}</span>
+                <span className="whole block font-medium leading-snug">{c.name}</span>
                 <span className="text-xs text-ink-faint">
                   {pct === undefined ? "No grade yet" : `${pct.toFixed(1)}% · ${percentToGpa(pct).letter} · ${percentToGpa(pct).points.toFixed(1)} points`}
                 </span>
@@ -117,7 +118,7 @@ function Classes() {
       </ul>
 
       <details className="rounded-2xl bg-line-soft/50 px-4 py-3">
-        <summary className="cursor-pointer text-sm font-medium">Your school&apos;s rules</summary>
+        <summary className="-my-3 cursor-pointer py-3 text-sm font-medium">Your school&apos;s rules</summary>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Field label="Honors adds" hint="Most schools: 0.5">
             <input type="number" step={0.1} min={0} max={2} className={inputClass}
@@ -176,7 +177,7 @@ function WhatIf({ terms }: { terms: PastTerm[] }) {
             <li key={c.id}>
               <label className="block">
                 <span className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="truncate font-medium">{c.name}</span>
+                  <span className="whole min-w-0 font-medium leading-snug">{c.name}</span>
                   <span className="shrink-0 tabular-nums text-ink-soft">
                     <AnimatedNumber value={v} decimals={0} suffix="%" /> {percentToGpa(v).letter}
                   </span>
@@ -247,7 +248,7 @@ function Terms({ terms }: { terms: PastTerm[] }) {
                 </span>
               </span>
               <Button variant="ghost" size="sm" onClick={() => setAdding(t)}>Edit</Button>
-              <IconButton label={`Delete ${t.name}`} onClick={() => store.deleteTerm(t.id)}><Trash2 className="size-4" /></IconButton>
+              <IconButton label={`Delete ${t.name}`} onClick={() => offerUndo(`Deleted ${t.name}`, store.deleteTerm(t.id))}><Trash2 className="size-4" /></IconButton>
             </li>
           );
         })}

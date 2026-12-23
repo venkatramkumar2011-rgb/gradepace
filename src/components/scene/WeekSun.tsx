@@ -4,11 +4,11 @@ import { useRef } from "react";
 import { parseKey } from "@/lib/calendar";
 import type { DayRay } from "@/lib/weekRays";
 import { cx } from "../ui";
-import { clamp, FLOWERS, grain, mix, easeOut, spring } from "./flora";
-import { artist } from "./gl";
+import { clamp, FLOWERS, grain, mix, spring } from "./flora";
+import { artist, pane } from "./gl";
 import { paletteFor } from "./palettes";
-import { lotuses, UP } from "./SkyBand";
-import { brush, useBox, useLive, type Box } from "./useLive";
+import { lotuses, raiseSky, UP } from "./sky";
+import { brush, CALM, useBox, useLive, type Box } from "./useLive";
 import { stirWater } from "./water";
 
 const D = Math.PI / 180;
@@ -27,13 +27,13 @@ function sunFor(box: Box, beside: number) {
   }
   const wide = box.width >= BIG;
   const r = wide ? 104 : Math.min(70, box.w * 0.175);
-  // Every ray shares one scale, so a longer ray always means a busier day.
-  const max = wide ? 226 : Math.min((Math.min(box.w, box.width + 40) / 2 - 22) / Math.cos(12 * D) - 24, Math.min(216, box.w / 2 + 26) - 78);
+  // Every ray shares one scale, so a longer ray always means a busier day. The longest leaves room for a tulip and the date.
+  const max = wide ? 226 : Math.min((Math.min(box.w, box.width + 40) / 2 - 22) / Math.cos(12 * D) - 24, sunHeight(box.width) - 82);
   return { wide, cx: box.left + box.width / 2, r, r0: r + 9, min: r + 26, max };
 }
 
 /** How tall the sun and its labels stand, given the text column's width. */
-export const sunHeight = (column: number) => (column >= BIG ? 326 : Math.min(216, column / 2 + 26));
+export const sunHeight = (column: number) => (column >= BIG ? 326 : Math.min(222, column * 0.36 + 84));
 
 /**
  * The week as a sun: one ray a day, longer when the day is busier. Days gone by
@@ -51,16 +51,17 @@ export function WeekSun({ rays, today, selected, horizon, column, beside = 0, on
 }) {
   const host = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLCanvasElement>(null);
-  const front = useRef<HTMLCanvasElement>(null);
+  const front = useRef<HTMLDivElement>(null);
+  const beams = useRef<HTMLCanvasElement>(null);
   const box = useBox(host, column);
   const top = Math.max(120, ...rays.map((r) => r.load));
   const s = box && sunFor(box, beside);
   const len = (r: DayRay) => (s ? mix(s.min, s.max, Math.pow(clamp(r.load / top), 0.8)) : 0);
   const sea = { shore: 58, h: 112 };
 
-  useLive(host, "week", JSON.stringify([rays, today, horizon, box, beside]), ({ w, scale, dark, sky, paper, still, host: el }) => {
-    const [cb, cf] = [back.current, front.current];
-    if (!cb || !cf || !s || horizon < 1) return null;
+  useLive(host, "week", JSON.stringify([rays, today, horizon, box, beside]), ({ w, scale, dark, sky, paper, still, opening, host: el }) => {
+    const [cb, cr, slot] = [back.current, beams.current, front.current];
+    if (!cb || !cr || !slot || !s || horizon < 1) return null;
     const a = artist();
     const pal = paletteFor("noon", { sky, paper });
     // Past, today and what's coming. At night the sun is a moon, so its rays turn pink and violet.
@@ -68,88 +69,101 @@ export function WeekSun({ rays, today, selected, horizon, column, beside = 0, on
       ? [["#5b54c4", "#8f86f0"], ["#ff4f9e", "#ffb3d6"], ["#a65fe0", "#f0a6e8"]]
       : [["#ff2f86", "#ff9ec4"], ["#e8240f", "#ff8a1f"], ["#ff7a1f", "#ffd04a"]];
     const hz = UP + horizon;
-    const g0 = brush(cb, w, hz + 6, scale);
-    const g1 = brush(cf, w, sea.h + 6, scale);
-    const k = brush(document.createElement("canvas"), w, hz + 6, scale);
+    const stop = raiseSky(cb, { w, h: hz + 6, scale }, { ...pal, uSun: [s.cx, hz], uSunR: s.r, uHz: hz, uRayN: 28, uRot: 0.3 }, opening ? { by: s.r + 20, seconds: 1.1 } : null);
+    // The days' rays have a canvas to themselves, only as tall as the longest of them can be.
+    const high = Math.min(hz, Math.ceil(s.max + (s.wide ? 80 : 60)));
+    const k = brush(cr, w, high + 6, scale);
     const mirror = document.createElement("canvas");
-    const gm = brush(mirror, w, horizon + sea.h, 1);
-    const tex = a.textures();
-    tex.coast(Array.from({ length: 65 }, (_, i) => horizon + sea.shore + 7 * Math.sin((i / 64) * w * 0.012 + 0.8)));
+    const gm = brush(mirror, w, horizon + sea.h, 0.5);
+    const water = pane(slot, 1, { w, h: horizon + sea.h, scale }, [horizon - 3, horizon + sea.h]);
+    water.coast(Array.from({ length: 65 }, (_, i) => horizon + sea.shore + 7 * Math.sin((i / 64) * w * 0.012 + 0.8)));
 
+    // Test days: the tulip's opening is painted once, as a few steps, and stamped from then on.
+    const size = s.wide ? 34 : 25;
+    const STEPS = 7;
+    const buds = !rays.some((r) => r.test) ? [] : Array.from({ length: STEPS }, (_, i) => {
+      if (!opening && i < STEPS - 1) return null;
+      const c = brush(document.createElement("canvas"), size * 2.8, size * 2.8, scale);
+      a.flower(c, size * 1.4, size * 1.4, size, scale, { ...FLOWERS.tulip, O: 0.82 * ((i + 1) / STEPS), Sd: 3, Dim: dark ? 0.16 : 0 });
+      return c.canvas;
+    });
+
+    let mirrored = -1;
     const paint = (t: number) => {
-      const rise = easeOut(t * 1.6);
-      const cy = mix(horizon + s.r + 20, horizon, rise);
-      a.scene(g0, { w, h: hz + 6, scale }, 0, { ...pal, uSun: [s.cx, UP + cy], uSunR: s.r, uHz: hz, uRayN: 28, uRot: t * 0.3 });
-      k.clearRect(0, 0, w, hz + 6);
+      k.clearRect(0, 0, w, high + 6);
       rays.forEach((day, i) => {
         const e = spring((t - 0.3 - i * 0.05) / 0.42);
         if (t - 0.3 - i * 0.05 <= 0.02) return;
         const [an, h, r1] = [angle(i), HALF * D, Math.max(s.r0 + 6, mix(s.r0, len(day), e))];
         const colors = day.date < today ? past : day.date === today ? now : ahead;
-        const paintRay = k.createRadialGradient(s.cx, hz, s.r0, s.cx, hz, r1);
+        const paintRay = k.createRadialGradient(s.cx, high, s.r0, s.cx, high, r1);
         colors.forEach((c, j) => paintRay.addColorStop(j, c));
-        const at = (r: number, b: number) => [s.cx + Math.cos(b) * r, hz - Math.sin(b) * r] as const;
+        const at = (r: number, b: number) => [s.cx + Math.cos(b) * r, high - Math.sin(b) * r] as const;
+        const shape = new Path2D();
+        shape.moveTo(...at(s.r0, an - h));
+        shape.lineTo(...at(r1 - 8, an - h));
+        shape.quadraticCurveTo(...at(r1 + 3, an - h * 0.98), ...at(r1 + 3, an - h * 0.6));
+        shape.lineTo(...at(r1 + 5, an));
+        shape.lineTo(...at(r1 + 3, an + h * 0.6));
+        shape.quadraticCurveTo(...at(r1 + 3, an + h * 0.98), ...at(r1 - 8, an + h));
+        shape.lineTo(...at(s.r0, an + h));
+        shape.closePath();
         k.fillStyle = paintRay;
         k.globalAlpha = day.load > 0 || day.date === today ? 1 : 0.55;
-        k.beginPath();
-        k.moveTo(...at(s.r0, an - h));
-        k.lineTo(...at(r1 - 8, an - h));
-        k.quadraticCurveTo(...at(r1 + 3, an - h * 0.98), ...at(r1 + 3, an - h * 0.6));
-        k.lineTo(...at(r1 + 5, an));
-        k.lineTo(...at(r1 + 3, an + h * 0.6));
-        k.quadraticCurveTo(...at(r1 + 3, an + h * 0.98), ...at(r1 - 8, an + h));
-        k.lineTo(...at(s.r0, an + h));
-        k.closePath();
-        k.fill();
+        k.fill(shape);
         k.globalAlpha = 1;
+        grain(k, 0.1, 0, 0, w, high + 6, shape);
         if (day.test) {
           const open = clamp((t - 0.55 - i * 0.03) / 0.35);
-          const [fx, fy] = at(r1 - 2, an);
-          const size = s.wide ? 34 : 25;
-          if (open > 0) a.flower(k, fx, fy, size * mix(0.5, 1, spring(open)), scale, { ...FLOWERS.tulip, O: 0.82 * open, Sd: 2 + i, Rt: Math.PI / 2 - an, Dim: dark ? 0.16 : 0 });
+          const bud = buds[Math.min(STEPS - 1, Math.floor(open * STEPS))];
+          if (open > 0 && bud) {
+            const R = size * 1.4 * mix(0.5, 1, spring(open));
+            k.save();
+            k.translate(...at(r1 - 2, an));
+            k.rotate(Math.PI / 2 - an);
+            k.drawImage(bud, -R, -R, R * 2, R * 2);
+            k.restore();
+          }
         }
       });
-      g0.drawImage(k.canvas, 0, 0, w, hz + 6);
-      grain(g0, 0.1, 0, 0, w, hz + 6);
+      // The sea shows them too. A few times a second is plenty while they grow.
+      if (t < 1 && t - mirrored < 0.08) return;
+      mirrored = t;
       gm.clearRect(0, 0, w, horizon + sea.h);
-      gm.drawImage(k.canvas, 0, -UP, w, hz + 6);
-      tex.mirror(mirror);
+      gm.drawImage(cr, 0, horizon - high, w, high + 6);
+      water.mirror(mirror);
     };
-    const water = lotuses(a, ([[-0.4, 40, 34], [0.37, 48, 26]] as const).map(([x, y, r]) => ({ x: (beside ? w / 2 : s.cx) + x * Math.min(w, 900), y: horizon + y, r: r * (s.wide ? 1.25 : 1) })), scale, dark);
+    const lilies = lotuses(a, slot, ([[-0.4, 40, 34], [0.37, 48, 26]] as const).map(([x, y, r]) => ({ x: (beside ? w / 2 : s.cx) + x * Math.min(w, 900), y: y + 3, r: r * (s.wide ? 1.25 : 1) })), scale, dark, { off: horizon - 3 });
 
     const stir = stirWater(el, still, { top: horizon, bottom: horizon + sea.shore + 8 });
     let settled = -1;
     return {
       intro: 1.7,
-      fps: 24,
+      fps: CALM,
       busy: stir.busy,
       draw(t, time) {
         if (settled < 1) {
           paint(t);
           settled = t;
         }
-        g1.clearRect(0, 0, w, sea.h + 6);
-        g1.save();
-        g1.translate(0, 3 - horizon);
-        a.scene(g1, { w, h: horizon + sea.h, scale }, 1, { ...pal, uSun: [s.cx, horizon], uSunR: s.r, uHz: horizon, T: time % 600, uFade: [horizon + sea.shore + 24, horizon + sea.h], ring: water.ring, ...stir.uniforms(time) }, tex, [horizon - 3, horizon + sea.h]);
-        g1.restore();
-        grain(g1, 0.1, 0, 6, w, sea.shore + 20);
-        g1.save();
-        g1.translate(0, 3 - horizon);
-        water.draw(g1, time, stir);
-        g1.restore();
+        water.draw({ ...pal, uSun: [s.cx, horizon], uSunR: s.r, uHz: horizon, T: time % 600, uFade: [horizon + sea.shore + 24, horizon + sea.h], ring: lilies.ring, ...stir.uniforms(time) });
+        lilies.move(time, stir);
       },
       free() {
+        stop();
         stir.free();
-        tex.free();
+        water.free();
+        lilies.free();
       },
     };
   });
+  const rayTop = s ? horizon - Math.min(UP + horizon, Math.ceil(s.max + (s.wide ? 80 : 60))) : 0;
 
   return (
     <div ref={host} className="scene absolute inset-x-0 z-0" style={{ height: horizon + sea.h }} data-scene="week">
-      <canvas ref={back} aria-hidden className="absolute left-0 w-full" style={{ top: -UP, height: UP + horizon + 6 }} />
-      <canvas ref={front} aria-hidden className="absolute left-0 w-full" style={{ top: horizon - 3, height: sea.h + 6 }} />
+      <div aria-hidden className="absolute inset-x-0 overflow-hidden" style={{ top: -UP, height: UP + horizon + 6 }}><canvas ref={back} className="size-full" /></div>
+      <canvas ref={beams} aria-hidden className="absolute left-0 w-full" style={{ top: rayTop, height: horizon - rayTop + 6 }} />
+      <div ref={front} aria-hidden className="absolute inset-x-0" style={{ top: horizon - 3, height: sea.h + 3 }} />
       {s && (
         <ul className="absolute inset-0">
           {rays.map((day, i) => {

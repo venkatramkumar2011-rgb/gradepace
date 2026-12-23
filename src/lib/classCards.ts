@@ -1,6 +1,8 @@
 /** What a class's card says. The picture itself is painted in components/scene/cards.ts. */
+import { courseHues } from "./calendar.ts";
 import type { CourseStatus, TargetRequirements } from "./gradeEngine.ts";
-import { prefs } from "./prefs.ts";
+import { letterAndPoints, prefs } from "./prefs.ts";
+import type { Course } from "./types.ts";
 
 export interface ClassCardData {
   id: string;
@@ -9,15 +11,23 @@ export interface ClassCardData {
   req: TargetRequirements;
 }
 
-/* Class colors: courseHues() in calendar.ts. */
+/** One card for every class, in order, in the color it has everywhere else. */
+export function cardsFor(courses: Course[], requirements: Map<string, TargetRequirements>): ClassCardData[] {
+  const hues = courseHues(courses);
+  return courses.flatMap((c) => {
+    const req = requirements.get(c.id);
+    return req ? [{ id: c.id, name: c.name, hue: hues.get(c.id)!, req }] : [];
+  });
+}
 
 const STATUS: Record<CourseStatus, string> = { ON_TRACK: "On track", STRETCH: "Tight", IMPOSSIBLE: "Out of reach" };
 
-// With "hide grades" on, the cards (pictures, so they can't blur on tap) show dots instead.
+// With "hide grades" on, the cards (pictures, so they can't blur) show dots instead.
 const pct = (v: number | null) => (v === null ? "—" : prefs().hideGrades ? "••%" : `${v.toFixed(prefs().gradeDecimals ?? 1)}%`);
 
-/** The grade on a card's sun: "88.1", dots when grades are hidden, "new" before anything is graded. */
-export const shownGrade = (v: number | null) => (v === null ? "new" : prefs().hideGrades ? "••" : v.toFixed(prefs().gradeDecimals ?? 1));
+/** The grade on a card: "88.1%", or its letter if that's how you like them, or dots when grades are hidden. */
+export const shownGrade = (v: number | null) =>
+  v !== null && prefs().gradeDisplay === "letter" && !prefs().hideGrades ? letterAndPoints(v).letter : v === null ? "No grades yet" : pct(v);
 
 /** How far the flowers have climbed for a grade: all the way round at your goal, 0 before anything is graded. */
 export const goalBloom = (grade: number | null, target: number) =>
@@ -36,11 +46,10 @@ export function cardFocus(req: TargetRequirements): { value: string; label: stri
 /** A sentence for screen readers, matching what the picture shows. */
 export function cardAlt(c: ClassCardData): string {
   const f = cardFocus(c.req);
-  return `${c.name}: ${STATUS[c.req.status]}. Now ${pct(c.req.currentGrade)}, target ${pct(c.req.targetGrade)}. ${f.value} ${f.label}.`;
+  return `${c.name}: ${STATUS[c.req.status]}. Now ${c.req.currentGrade === null ? "no grades yet" : shownGrade(c.req.currentGrade)}, target ${pct(c.req.targetGrade)}. ${f.value} ${f.label}.`;
 }
 
 /** Changes whenever anything drawn on a card changes. */
 export function cardSignature(cards: ClassCardData[]): string {
-  return cards.map((c) => [c.id, c.name, c.hue, c.req.currentGrade, c.req.targetGrade].join("~")).join("|")
-    + `|${prefs().hideGrades ? 1 : 0}${prefs().gradeDecimals ?? 1}`;
+  return cards.map((c) => [c.id, c.name, c.hue, shownGrade(c.req.currentGrade), prefs().hideGrades ? "" : goalBloom(c.req.currentGrade, c.req.targetGrade).toFixed(2)].join("~")).join("|");
 }

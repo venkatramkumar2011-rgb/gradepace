@@ -29,8 +29,8 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         </p>
       </article>
       <nav className="mt-4 flex gap-4 text-sm text-ink-faint">
-        <Link href="/privacy" className="hover:text-ink">Privacy</Link>
-        <Link href="/terms" className="hover:text-ink">Terms</Link>
+        <Link href="/privacy" className="tap hover:text-ink">Privacy</Link>
+        <Link href="/terms" className="tap hover:text-ink">Terms</Link>
       </nav>
     </div>
   );

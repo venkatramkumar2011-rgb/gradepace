@@ -19,6 +19,7 @@ import { MoveLocalCourses } from "./MoveLocalCourses";
 import { PageScenery } from "./scene/PageScenery";
 import { SkyBand } from "./scene/SkyBand";
 import { useSize } from "./scene/useLive";
+import { Warmup } from "./scene/Warmup";
 import { AssignmentFormModal } from "./AssignmentFormModal";
 import { BackupModal } from "./BackupModal";
 import { AppPreferences } from "./AppPreferences";
@@ -28,6 +29,7 @@ import { OfflineBadge } from "./OfflineBadge";
 import { ScheduledFocusNudge } from "./ScheduledFocus";
 import { QuickStartClass } from "./Onboarding";
 import { CanvasImportModal } from "./CanvasImportModal";
+import { ConfirmHost } from "./Confirm";
 import { CourseFormModal } from "./CourseFormModal";
 import { ImportSyllabusModal } from "./ImportSyllabusModal";
 import { NotificationsModal } from "./NotificationsModal";
@@ -36,6 +38,7 @@ import { ScanGradesModal } from "./ScanGradesModal";
 import { SettingsModal } from "./SettingsModal";
 import { NavBar } from "./NavBar";
 import { TimerDock } from "./StudyTimer";
+import { UndoHost } from "./UndoNote";
 import { CourseScreen } from "./screens/CourseScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import type { ModalState, ScreenProps } from "./screens/types";
@@ -157,9 +160,10 @@ export function Dashboard() {
       {hydrated && <PageScenery key={`${route.screen}|${state.courses.length === 0}`} />}
       <div className="mx-auto w-full max-w-6xl px-page rail:pl-8 lg:pl-10">
         <header className="relative z-40 flex h-(--header) items-center justify-between gap-4">
-          <p className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
+          <p className="whitespace-nowrap text-[17px] font-semibold tracking-[-0.01em] text-ink">
             {hydrated && now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
           </p>
+          {hydrated && <OfflineBadge />}
           <AccountMenu onBackup={() => setModal({ kind: "backup" })} onSettings={() => setModal({ kind: "settings" })}
             onCanvas={() => setModal({ kind: "canvas" })} onAlerts={() => setModal({ kind: "alerts" })} />
         </header>
@@ -169,7 +173,7 @@ export function Dashboard() {
         <SkyClock />
         {/* Starts over when a display setting changes, like hiding grades. */}
         {hydrated && <HomeWidgetSync key={gradingKey} courses={state.courses} requirements={derived.requirements} now={now} />}
-        {hydrated && <OfflineBadge />}
+        {hydrated && state.courses.length > 0 && <Warmup courses={state.courses} requirements={derived.requirements} />}
         {hydrated && route.screen !== "focus" && settingsOf(state).focusNudge !== false && <ScheduledFocusNudge onFocus={() => navigate({ screen: "focus" })} />}
         <main key={`${route.screen === "course" ? "course" : route.screen}|${displayKey(settingsOf(state))}`} className="screen">
           {screen}
@@ -197,6 +201,8 @@ export function Dashboard() {
       {modal.kind === "assignment" && modalCourse && (
         <AssignmentFormModal course={modalCourse} assignment={modal.assignment} grading={modal.grading} onClose={close} />
       )}
+      <ConfirmHost />
+      <UndoHost />
     </div>
   );
 }

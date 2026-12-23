@@ -139,7 +139,7 @@ function Group({ icon, title, summary, open, onToggle, children }: {
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-line-soft text-ink-soft">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium">{title}</span>
-          <span className="block truncate text-sm text-ink-soft">{summary}</span>
+          <span className="whole block text-sm leading-snug text-ink-soft">{summary}</span>
         </span>
         <ChevronDown className={cx("size-4 shrink-0 text-ink-faint transition-transform duration-200", open && "rotate-180")} />
       </button>

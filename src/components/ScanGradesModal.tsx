@@ -163,7 +163,7 @@ export function ScanGradesModal({ onClose }: { onClose: () => void }) {
             return (
               <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                 <div className="min-w-0 flex-1 basis-48">
-                  <div className="truncate font-medium">{c.courseName}</div>
+                  <div className="whole font-medium">{c.courseName}</div>
                   <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-ink-faint">
                     {c.teacher && <span>{c.teacher}</span>}
                     <span>

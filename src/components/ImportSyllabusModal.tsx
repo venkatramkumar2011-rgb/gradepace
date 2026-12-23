@@ -163,7 +163,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
             {file ? (
               <div className="flex min-w-0 items-center gap-2 text-sm">
                 <FileText className="size-4 shrink-0 text-accent-ink" />
-                <span className="truncate font-medium">{file.name}</span>
+                <span className="whole min-w-0 font-medium">{file.name}</span>
                 <span className="shrink-0 text-ink-faint">{Math.max(1, Math.round(file.size / 1024))} KB</span>
                 <IconButton label="Remove file" onClick={() => setFile(null)}>
                   <X className="size-4" />

@@ -4,6 +4,7 @@ import { Download, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { backupFileName, parseBackup, serializeBackup } from "@/lib/backup";
 import { useStore } from "@/lib/store";
+import { confirmFirst } from "./Confirm";
 import { Button, Modal } from "./ui";
 
 export function BackupModal({ onClose }: { onClose: () => void }) {
@@ -37,7 +38,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
     try {
       const next = parseBackup(await file.text());
       const n = next.courses.length;
-      if (!window.confirm(`Replace your current courses with the ${n} course${n === 1 ? "" : "s"} in this backup?`)) return;
+      if (!(await confirmFirst({ title: "Replace your classes?", text: `This backup has ${n} ${n === 1 ? "class" : "classes"}. ${n === 1 ? "It takes" : "They take"} the place of everything here now.`, yes: "Replace", danger: true }))) return;
       restore(next);
       setMessage({ ok: true, text: `Restored ${n} course${n === 1 ? "" : "s"}.` });
     } catch (e) {

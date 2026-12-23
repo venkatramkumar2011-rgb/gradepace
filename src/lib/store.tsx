@@ -23,6 +23,15 @@ export type AssignmentDraft = Omit<Assignment, "id">;
 export type EventDraft = Omit<CalendarEvent, "id">;
 export type BlockDraft = Omit<StudyBlock, "id">;
 
+type Undo = () => void;
+
+/** Puts a deleted thing back where it was, unless it's already there. */
+function putBack<T extends { id: string }>(list: T[] = [], was: T[] = [], id: string): T[] {
+  const at = was.findIndex((x) => x.id === id);
+  if (at < 0 || list.some((x) => x.id === id)) return list;
+  return [...list.slice(0, at), was[at], ...list.slice(at)];
+}
+
 interface Store {
   /** False until persisted state has been loaded on the client. */
   hydrated: boolean;
@@ -36,7 +45,8 @@ interface Store {
   deleteCourse(id: string): void;
   addAssignment(courseId: string, draft: AssignmentDraft): void;
   updateAssignment(courseId: string, id: string, patch: Partial<AssignmentDraft>): void;
-  deleteAssignment(courseId: string, id: string): void;
+  /** Each delete returns a way to put the thing back. */
+  deleteAssignment(courseId: string, id: string): Undo;
   logGrade(courseId: string, id: string, earned: number, possible?: number): void;
   /** What the last grade logged in this visit did to its class, until dismissed. */
   lastGrade: GradeReaction | null;
@@ -51,21 +61,21 @@ interface Store {
   restoreTimer(timer: ActiveTimer): void;
   /** Logs study time: a finished focus session, or time added by hand. */
   addSession(courseId: string, minutes: number, startedAt?: Date): void;
-  deleteSession(id: string): void;
+  deleteSession(id: string): Undo;
   addEvent(draft: EventDraft): string;
   updateEvent(id: string, patch: Partial<EventDraft>): void;
   /** Deletes an event; for a repeating one, `onlyDate` takes out just that day. */
-  deleteEvent(id: string, onlyDate?: string): void;
+  deleteEvent(id: string, onlyDate?: string): Undo;
   /** Moves one day of an event. A repeating event keeps its other days; the moved day becomes its own event. */
   moveEvent(id: string, fromDate: string, toDate: string, start?: string): void;
   addStudyBlocks(drafts: BlockDraft[]): void;
   updateStudyBlock(id: string, patch: Partial<BlockDraft>): void;
-  deleteStudyBlock(id: string): void;
+  deleteStudyBlock(id: string): Undo;
   /** Removes study blocks planned from today on in this week that haven't started yet. */
   clearPlannedBlocks(ids: string[]): void;
   /** Saves a finished term (for cumulative GPA), or replaces one with the same id. */
   saveTerm(term: PastTerm): void;
-  deleteTerm(id: string): void;
+  deleteTerm(id: string): Undo;
   resetDemo(): void;
   /** Replaces everything with a restored backup. */
   restore(next: AppState): void;
@@ -185,11 +195,11 @@ export function StoreProvider({
           ...c,
           assignments: c.assignments.map((a) => (a.id === id ? { ...a, ...patch } : a)),
         })),
-      deleteAssignment: (courseId, id) =>
-        mapCourse(courseId, (c) => ({
-          ...c,
-          assignments: c.assignments.filter((a) => a.id !== id),
-        })),
+      deleteAssignment: (courseId, id) => {
+        const was = stateRef.current.courses.find((c) => c.id === courseId)?.assignments;
+        mapCourse(courseId, (c) => ({ ...c, assignments: c.assignments.filter((a) => a.id !== id) }));
+        return () => mapCourse(courseId, (c) => ({ ...c, assignments: putBack(c.assignments, was, id) }));
+      },
       lastGrade,
       dismissGrade: () => setLastGrade(null),
       logGrade: (courseId, id, earned, possible) => {
@@ -245,7 +255,11 @@ export function StoreProvider({
           ...s,
           sessions: [...(s.sessions ?? []), { id: newId(), courseId, startedAt: startedAt.toISOString(), minutes }],
         })),
-      deleteSession: (id) => setState((s) => ({ ...s, sessions: s.sessions?.filter((x) => x.id !== id) })),
+      deleteSession: (id) => {
+        const was = stateRef.current.sessions;
+        setState((s) => ({ ...s, sessions: s.sessions?.filter((x) => x.id !== id) }));
+        return () => setState((s) => ({ ...s, sessions: putBack(s.sessions, was, id) }));
+      },
       addEvent: (draft) => {
         const id = newId();
         setState((s) => ({ ...s, events: [...(s.events ?? []), { ...draft, id }] }));
@@ -253,7 +267,8 @@ export function StoreProvider({
       },
       updateEvent: (id, patch) =>
         setState((s) => ({ ...s, events: s.events?.map((e) => (e.id === id ? clean({ ...e, ...patch }) : e)) })),
-      deleteEvent: (id, onlyDate) =>
+      deleteEvent: (id, onlyDate) => {
+        const was = stateRef.current.events;
         setState((s) => ({
           ...s,
           events: (s.events ?? []).flatMap((e) => {
@@ -261,7 +276,13 @@ export function StoreProvider({
             if (onlyDate && e.repeat) return [{ ...e, skip: [...(e.skip ?? []), onlyDate] }];
             return [];
           }),
-        })),
+        }));
+        return () =>
+          setState((s) => ({
+            ...s,
+            events: putBack(s.events, was, id).map((e) => (e.id === id && onlyDate ? { ...e, skip: e.skip?.filter((d) => d !== onlyDate) } : e)),
+          }));
+      },
       moveEvent: (id, fromDate, toDate, start) =>
         setState((s) => ({
           ...s,
@@ -281,7 +302,11 @@ export function StoreProvider({
         setState((s) => ({ ...s, studyBlocks: [...(s.studyBlocks ?? []), ...drafts.map((d) => ({ ...d, id: newId() }))] })),
       updateStudyBlock: (id, patch) =>
         setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.map((b) => (b.id === id ? { ...b, ...patch } : b)) })),
-      deleteStudyBlock: (id) => setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.filter((b) => b.id !== id) })),
+      deleteStudyBlock: (id) => {
+        const was = stateRef.current.studyBlocks;
+        setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.filter((b) => b.id !== id) }));
+        return () => setState((s) => ({ ...s, studyBlocks: putBack(s.studyBlocks, was, id) }));
+      },
       clearPlannedBlocks: (ids) => {
         const drop = new Set(ids);
         setState((s) => ({ ...s, studyBlocks: s.studyBlocks?.filter((b) => !drop.has(b.id)) }));
@@ -291,13 +316,16 @@ export function StoreProvider({
           const terms = s.terms ?? [];
           return { ...s, terms: terms.some((t) => t.id === term.id) ? terms.map((t) => (t.id === term.id ? term : t)) : [...terms, term] };
         }),
-      deleteTerm: (id) =>
+      deleteTerm: (id) => {
+        const was = stateRef.current.terms;
         setState((s) => {
           const terms = (s.terms ?? []).filter((t) => t.id !== id);
           const next: AppState = { ...s, terms };
           if (!terms.length) delete next.terms;
           return next;
-        }),
+        });
+        return () => setState((s) => ({ ...s, terms: putBack(s.terms, was, id) }));
+      },
       resetDemo: () => {
         const today = new Date();
         setNow(today);

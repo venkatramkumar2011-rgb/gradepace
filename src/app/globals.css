@@ -228,6 +228,17 @@ textarea {
   inset: -6px;
 }
 
+/* The note after deleting something: up from the tab bar, and back down. */
+.note { transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-drawer); }
+@starting-style { .note { opacity: 0; transform: translateY(16px) scale(0.97); } }
+.note[data-leaving] { opacity: 0; transform: translateY(12px) scale(0.98); }
+
+/* Names and titles are always written out: they take a second line instead of ending in dots. */
+.whole {
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
 /* Height-animated disclosure: wrap content in .disclosure > div. */
 .disclosure {
   display: grid;
@@ -558,34 +569,18 @@ html.theme-vt::view-transition-new(root) {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
-/* ---------- Screen transitions (View Transitions API) ---------- */
-/* Screens glide sideways toward the tab you tapped, with a little depth and blur. */
-::view-transition-group(screen) {
-  animation-duration: 460ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+/* ---------- Screen changes ---------- */
+/* The old screen fades (useRoute), the new one fades in, and its words slide in from the side
+   of the tab you tapped. Only opacity and position, on the live page. */
+:root[data-nav] .screen {
+  animation: scrim-in 240ms var(--ease-out) backwards;
 }
-::view-transition-old(screen) {
-  animation: screen-out 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-::view-transition-new(screen) {
-  animation: screen-in 460ms cubic-bezier(0.32, 0.72, 0, 1) both;
-}
-@keyframes screen-out {
-  to { opacity: 0; transform: translateX(calc(var(--nav-dir, 1) * -28px)) scale(0.985); filter: blur(4px); }
-}
-@keyframes screen-in {
-  from { opacity: 0; transform: translateX(calc(var(--nav-dir, 1) * 40px)); filter: blur(6px); }
-}
-:root[data-nav="back"] {
-  --nav-dir: -1;
-}
-.screen {
-  view-transition-name: screen;
-}
+:root[data-nav="forward"] { --rise-from: translateX(30px); }
+:root[data-nav="back"] { --rise-from: translateX(-30px); }
 
 /* Staggered entrance for a screen's first paint. */
 @keyframes rise {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: var(--rise-from, translateY(12px)); }
 }
 .rise {
   animation: rise 560ms var(--ease-out) both;
@@ -594,7 +589,6 @@ html.theme-vt::view-transition-new(root) {
 
 @media (prefers-reduced-motion: reduce) {
   .rise { animation: none; }
-  ::view-transition-old(screen), ::view-transition-new(screen) { animation-duration: 120ms; animation-name: scrim-in; }
 }
 
 /* ---------- Grade dial ---------- */
@@ -628,6 +622,9 @@ html.theme-vt::view-transition-new(root) {
 @keyframes dock-in-fade { from { opacity: 0; } }
 
 /* Class carousel: the glow under the middle card blooms in when a class lands. */
+.class-glow > div {
+  background: radial-gradient(closest-side, rgb(42 10 58 / 0.3), transparent);
+}
 .class-glow {
   animation: class-glow-in 700ms var(--ease-out) both;
 }
@@ -670,6 +667,9 @@ html.theme-vt::view-transition-new(root) {
 }
 .cal-ghost {
   position: fixed;
+  left: 0;
+  top: 0;
+  max-width: 220px;
   z-index: 60;
   pointer-events: none;
   transform: translate(-50%, -120%) rotate(-2deg);
@@ -826,7 +826,9 @@ html.theme-vt .theme-slider {
   background: var(--chip);
   color: var(--ink);
 }
-.focus-chip:hover { background: var(--chip-over); }
+@media (hover: hover) and (pointer: fine) {
+  .focus-chip:hover { background: var(--chip-over); }
+}
 /* A giant digit's window: the new one pushes the old one through it. */
 .big-digit {
   position: relative;
@@ -868,13 +870,13 @@ html.theme-vt .theme-slider {
 
 /* ---------- Floating tab bar ---------- */
 .tabbar {
-  background: color-mix(in oklab, var(--card) 80%, transparent);
+  background: color-mix(in oklab, var(--card) 84%, transparent);
   border: 1px solid color-mix(in oklab, var(--line) 70%, transparent);
   box-shadow:
     inset 0 1px 0 color-mix(in oklab, white 55%, transparent),
     0 18px 40px -18px rgb(94 66 20 / 0.35);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
 }
 :root[data-theme="dark"] .tabbar {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -14px rgb(0 0 0 / 0.7);
@@ -906,25 +908,6 @@ html.theme-vt .theme-slider {
     --seg: calc((100% - (var(--n) - 1) * 0.25rem) / var(--n));
     clip-path: inset(calc(var(--glide-lo) * (var(--seg) + 0.25rem)) 0 calc(100% - var(--glide-hi) * (var(--seg) + 0.25rem) - var(--seg)) 0 round 999px);
   }
-}
-/* During a screen change the whole bar stays live on its own layer above the
-   sliding screens, so the real pill glides (and stays round) instead of a
-   stretched picture of it. */
-.tabbar {
-  view-transition-name: tabbar;
-}
-::view-transition-group(tabbar) {
-  z-index: 40;
-  animation: none;
-  /* The browser moves the bar's glass blur onto this box: keep it round too. */
-  border-radius: 999px;
-}
-::view-transition-old(tabbar) {
-  animation: none;
-  opacity: 0;
-}
-::view-transition-new(tabbar) {
-  animation: none;
 }
 .tab-pill {
   background: var(--accent);
@@ -962,11 +945,10 @@ html.theme-vt .theme-slider {
 
 /* Segmented controls (calendar view switcher): glass track, a pill that slides. */
 .seg {
-  background: color-mix(in oklab, var(--card) 80%, transparent);
+  /* Nearly solid instead of blurring what's behind it: it often sits on moving water. */
+  background: color-mix(in oklab, var(--card) 90%, transparent);
   border: 1px solid color-mix(in oklab, var(--line) 85%, transparent);
   box-shadow: inset 0 1px 0 color-mix(in oklab, white 45%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
 }
 :root[data-theme="dark"] .seg { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06); }
 .seg-pill {
@@ -1009,13 +991,15 @@ html.theme-vt .theme-slider {
 @media (prefers-reduced-motion: reduce) { .seg-pill, .finish-band { transition: none; } }
 
 .swap-in { animation: swap-in 360ms var(--ease-out) both; }
-@keyframes swap-in { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } }
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) {
   .swap-in { animation: none; }
 }
 
 /* Rolling numbers: room around the digits so the roll mask never clips them. */
 .num-flow { --number-flow-mask-height: 0.18em; --number-flow-mask-width: 0.3em; font-variant-numeric: tabular-nums; }
+/* The same number standing still. It takes up exactly the room the rolling one does. */
+.num-still { display: inline-block; line-height: 1; padding-block: calc(round(nearest, 0.09em, 1px) * 2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Week cleared: confetti falls once, then the pieces fade out where they land. */
 .confetti-piece {
@@ -1079,6 +1063,8 @@ html[data-large-text] .sheet-surface {
   .sheet-room { padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
 }
 .sheet-foot { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+/* The copy that slides away (ui.tsx, slideAway) stays as it was when you closed it. */
+.sheet-leaving, .sheet-leaving * { animation: none !important; }
 .sheet-room[data-keys] .sheet-foot { padding-bottom: 0.75rem; }
 /* The keyboard is up (useKeyboardRoom). On a phone the sheet carries on behind it, so no page
    shows in between. Wider screens only need a small gap: the home bar is behind the keyboard. */
@@ -1255,7 +1241,7 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 }
 .pop-out {
   transform-origin: top right;
-  animation: pop-out 130ms ease-in both;
+  animation: pop-out 130ms var(--ease-out) both;
   pointer-events: none;
 }
 /* A block with an open menu comes forward, so the block after it can't cover the menu. */
@@ -1337,7 +1323,8 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   .reveal {
     animation: reveal-in linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 70%;
+    /* Done after a hand's width of scrolling. A share of its own height alone would leave a long list grey halfway up the screen. */
+    animation-range: entry 0% entry min(70%, 130px);
   }
   @keyframes reveal-in {
     from { opacity: 0; transform: translateY(24px) scale(0.985); }
@@ -1436,15 +1423,30 @@ input[type="checkbox"]:not([role="switch"]):disabled {
    The scenes: painted skies, arches and shores (components/scene).
    ====================================================================== */
 .scene canvas { display: block; max-width: none; }
+/* The tide at the bottom of the screen (PageScenery) comes in as you scroll. The browser ties it to
+   the page itself where it can, so it moves in the same frame as your finger. */
+.tide { transform: translateY(calc(100% + 4px)); }
+.tide[data-tide="in"] { transform: none; }
+.tide[data-tide="follow"] {
+  animation: tide-in ease-in-out both;
+  animation-timeline: scroll(root block);
+  animation-range: var(--tide-from) var(--tide-to);
+}
+@keyframes tide-in {
+  from { transform: translateY(calc(100% + 4px)); }
+  to { transform: none; }
+}
+/* Labels on the shore move with it when you swipe to another class. */
+.shore-label { transition: transform 600ms cubic-bezier(0.165, 0.84, 0.44, 1); }
+@media (prefers-reduced-motion: reduce) { .shore-label { transition: none; } }
 /* The row of class cards melts away before a clock at the side of the screen, and at both ends where there's room. */
 /* Words that sit on the sun, which is a pale moon at night. */
 :root[data-theme="dark"] .on-disc { --ink: #111741; }
 .class-strip {
   /* How tall it can be on a short screen, with the row under it and a strip of sea still showing. */
   --strip: clamp(220px, calc(var(--screen) - 165px), 460px);
-  mask-image: linear-gradient(to right, transparent, #000 min(28px, env(safe-area-inset-left)), #000 calc(100% - min(28px, env(safe-area-inset-right))), transparent);
 }
-@media (min-width: 640px) {
+@media (min-width: 480px) {
   .class-strip { mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
 }
 .no-bar { scrollbar-width: none; }
@@ -1595,11 +1597,11 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   transition: clip-path 300ms cubic-bezier(0.5, 0, 0.1, 1);
 }
 .account-panel .drop {
-  transition: opacity 300ms ease, transform 460ms var(--ease-out), filter 300ms ease;
+  transition: opacity 300ms ease, transform 460ms var(--ease-out);
   transition-delay: calc(70ms + var(--i, 0) * 32ms);
 }
 @starting-style {
-  .account-panel[data-open="true"] .drop { opacity: 0; transform: translateY(-14px); filter: blur(5px); }
+  .account-panel[data-open="true"] .drop { opacity: 0; transform: translateY(-14px); }
 }
 .account-panel[data-open="false"] .drop {
   opacity: 0;

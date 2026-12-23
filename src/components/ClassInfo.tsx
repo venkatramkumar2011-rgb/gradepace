@@ -28,7 +28,7 @@ export function ClassInfoSection({ course, onEdit, onShare }: { course: Course; 
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-4 text-left">
         <span className="min-w-0 flex-1">
           <span className="display block text-[30px] leading-none">Class info</span>
-          <span className="mt-1.5 block truncate text-[15px] text-ink-soft">{line}</span>
+          <span className="whole mt-1.5 block text-[15px] leading-snug text-ink-soft">{line}</span>
         </span>
         <ChevronDown aria-hidden className={cx("size-5 shrink-0 text-ink-faint transition-transform duration-200", open && "rotate-180")} />
       </button>
@@ -43,7 +43,7 @@ export function ClassInfoSection({ course, onEdit, onShare }: { course: Course; 
           {course.links?.map((l) => (
             <div key={l.id}>
               <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-3 font-semibold text-accent-ink hover:underline">
-                <span className="truncate">{l.label}</span>
+                <span className="whole min-w-0">{l.label}</span>
                 <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden />
               </a>
             </div>

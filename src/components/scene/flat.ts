@@ -1,4 +1,4 @@
-import type { Artist, SceneTextures } from "./gl";
+import type { Artist } from "./gl";
 
 type Three = [number, number, number];
 const css = (c: unknown, a = 1) => `rgb(${(c as Three).map((x) => Math.round(x * 255)).join(" ")} / ${a})`;
@@ -10,7 +10,7 @@ const TAU = Math.PI * 2;
  */
 export function flatArtist(): Artist {
   return {
-    scene(g, { w, h }, part, u, tex, rows = [0, h]) {
+    scene(g, { w, h }, part, u, coast, rows = [0, h]) {
       const n = (k: string, d = 0) => (typeof u[k] === "number" ? (u[k] as number) : d);
       const hz = n("uHz", h);
       const [sx, sy] = u.uSun as [number, number];
@@ -19,7 +19,7 @@ export function flatArtist(): Artist {
       g.rect(0, rows[0], w, rows[1] - rows[0]);
       g.clip();
       if (part === 1) {
-        const ys = (tex as SceneTextures & { ys?: ArrayLike<number> })?.ys ?? [h, h];
+        const ys = coast ?? [h, h];
         const water = g.createLinearGradient(0, hz, 0, h);
         water.addColorStop(0, css(u.se0));
         water.addColorStop(0.5, css(u.se1));
@@ -57,12 +57,19 @@ export function flatArtist(): Artist {
         g.restore();
         return;
       }
+      // Part 5 is only the sun and its rays, over an air (part 4) painted before it.
       const air = g.createLinearGradient(0, 0, 0, hz);
       air.addColorStop(0, css(u.sk0));
       air.addColorStop(0.6, css(u.sk1));
       air.addColorStop(1, css(u.sk2));
-      g.fillStyle = air;
-      g.fillRect(0, 0, w, h);
+      if (part !== 5) {
+        g.fillStyle = air;
+        g.fillRect(0, 0, w, h);
+      }
+      if (part === 4) {
+        g.restore();
+        return;
+      }
       const count = n("uRayN", 24);
       const far = part === 2 ? n("uRing1", 400) : 1400;
       const near = part === 2 ? n("uRing0", 100) : 0;
@@ -113,15 +120,6 @@ export function flatArtist(): Artist {
         g.fill();
       }
       g.restore();
-    },
-    textures() {
-      const t: SceneTextures & { ys?: ArrayLike<number> } = {
-        range: [0, 1], mirror() {}, bind() {}, free() {},
-        coast(ys) {
-          t.ys = ys;
-        },
-      };
-      return t;
     },
   };
 }

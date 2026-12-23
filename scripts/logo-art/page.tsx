@@ -30,7 +30,6 @@ export default function LogoArt() {
   const [said, say] = useState("Painting");
   useEffect(() => {
     const a = artist();
-    const tex = a.textures();
     const jobs: Promise<unknown>[] = [];
     const make = (w: number, h = w, px = PX) => {
       const c = document.createElement("canvas");
@@ -57,9 +56,8 @@ export default function LogoArt() {
       const hz = 116 + f.dy;
       const u = { ...look(dark), uSun: sun, uSunR: 48, uHz: hz, uRayN: 20, uRot: 0.25, uGlow: 14, T: 3 } as Uniforms;
       a.scene(g, size, 0, u);
-      tex.coast(Array.from({ length: 33 }, () => f.w + 40));
-      tex.mirror(null);
-      a.scene(g, size, 1, { ...u, uSun: [sun[0], hz] }, tex, [hz - 2, f.w]);
+      const coast = Array.from({ length: 33 }, () => f.w + 40);
+      a.scene(g, size, 1, { ...u, uSun: [sun[0], hz] }, coast, [hz - 2, f.w]);
     };
     /** One half painted, then mirrored, so both sides match. */
     const lotus = (g: G, k: number, dark: boolean, f: Frame) => {
@@ -143,7 +141,6 @@ export default function LogoArt() {
         save(word(dark), `word-${mode}`);
       }
       await Promise.all(jobs);
-      tex.free();
       say("Saved");
     });
   }, []);

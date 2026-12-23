@@ -236,7 +236,7 @@ export function CalendarScreen(p: ScreenProps) {
                   className="press flex h-10 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-strong"
                 >
                   <Plus className="size-4" />
-                  Add
+                  <span className="max-[350px]:sr-only">Add</span>
                 </button>
               )}
             />
@@ -262,9 +262,9 @@ export function CalendarScreen(p: ScreenProps) {
           </div>
         </div>
 
-        <h1 className="rise flex h-[136px] flex-col justify-center sm:h-[164px] short:h-auto short:py-3" style={{ maxWidth: words }}>
+        <h1 className="rise flex min-h-[136px] flex-col justify-center sm:min-h-[164px] short:min-h-0 short:py-3" style={{ maxWidth: words }}>
           <span className="block max-w-3xl"><FitTitle text={title.big} max={big} maxHeight={big} /></span>
-          <span className="mt-1.5 block truncate text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:text-[21px] short:whitespace-normal short:text-[17px]">{title.rest}</span>
+          <span className="whole mt-1.5 block text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:text-[21px] short:text-[17px]">{title.rest}</span>
         </h1>
 
         <div className="rise relative flex items-center gap-2" style={{ "--i": 1, maxWidth: words } as CSSProperties}>

@@ -23,6 +23,9 @@ const NONE: Water = { uniforms: () => ({}), float: () => ({ lift: 0, lean: 0 }),
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
+/** The furthest scrolling can send the sea up the beach, px. */
+const FAR = 15;
+
 /** Two springs: how far the sea has run up the beach (px), and how far it leans (px, side to side). */
 export class Slosh {
   up = 0;
@@ -30,17 +33,28 @@ export class Slosh {
   toLean = 0;
   private vUp = 0;
   private vLean = 0;
+  /** Where the page's own movement is holding the water right now. It lets go as soon as the page stops. */
+  private pull = 0;
 
+  /** A knock, like a tap. */
   push(up: number) {
-    this.vUp = clamp(this.vUp + up, -90, 90);
+    this.vUp = clamp(this.vUp + up * 2, -120, 120);
+  }
+
+  /** The page is moving this fast (px a second). The water goes with it at once, and swings back when it stops. */
+  flow(speed: number) {
+    this.pull = clamp(speed * 0.012, -FAR, FAR);
   }
 
   step(dt: number) {
     // Small fixed steps, so a slow frame can't make it explode.
     for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) {
       const h = Math.min(left, 1 / 120);
-      this.vUp += (-26 * this.up - 2.7 * this.vUp) * h;
+      // Stiff while something is pulling it, so it answers within a frame or two. Loose once it's let go.
+      const held = Math.min(1, Math.abs(this.pull) / 2.5);
+      this.vUp += ((70 + 430 * held) * (this.pull - this.up) - (7 + 27 * held) * this.vUp) * h;
       this.up += this.vUp * h;
+      this.pull *= Math.exp(-h / 0.07);
       this.vLean += (-18 * (this.lean - this.toLean) - 2.4 * this.vLean) * h;
       this.lean += this.vLean * h;
     }
@@ -106,10 +120,13 @@ export function stirWater(host: HTMLElement, still: boolean, area: { top: number
   const touch = (e: TouchEvent) => stroke(e.touches[0]);
 
   let scrolled = window.scrollY;
+  let when = 0;
   const scroll = () => {
     const y = window.scrollY;
-    slosh.push(clamp((y - scrolled) * 0.75, -26, 26));
+    const now = performance.now();
+    slosh.flow((y - scrolled) / clamp((now - when) / 1000, 0.008, 0.05));
     scrolled = y;
+    when = now;
   };
   // Phones that don't ask first (Android). An iPhone would show a permission pop-up, which isn't worth it for this.
   const tilts = typeof DeviceOrientationEvent !== "undefined" && !("requestPermission" in DeviceOrientationEvent);

@@ -68,7 +68,15 @@ One picker, a whole day painted left to right (`SkyPicker`): **Auto** (the defau
 - `PageScenery`: what's behind the rest of every page: sunbeams, edge vines, the tide.
 - `water.ts`: water you can touch. Taps ripple, a finger or mouse leaves a wake, scrolling sends the sea up the beach, tilting an Android phone leans it. Never two seas on screen at once.
 
-Scenes play an intro once (Home every time), then tick slowly, stop when off screen, and stay still for reduced motion.
+Scenes play an intro once (Home every time), then tick slowly, stop when off screen or behind a sheet, and stay still for reduced motion.
+
+### Keeping it fast
+- Moving water is drawn straight to its own small WebGL canvas (`pane` in `gl.ts`), never drawn elsewhere and copied over every frame. In Safari that copy is what made the sea trail a second behind the page.
+- Anything that follows the scroll does it in CSS (`animation-timeline: scroll()`), with a script only where that's missing.
+- The carousel's WebGL, shaders and cards are made ahead of time while the app is idle (`Warmup.tsx`) and kept when you leave Courses.
+- A number is plain text until it first changes (`AnimatedNumber`). A screenful of rolling digits that aren't rolling costs Safari two or three frames.
+- No big blurs behind things that move.
+- Time it in a real Safari, not only Chrome: they are slow at different things.
 
 ### The Home Screen widgets
 
@@ -97,8 +105,9 @@ condensed bold.
 
 Shared curves: `--ease-out` for entrances, `--ease-drawer` for sheets and screen slides, `--spring` for the tab pill.
 
-- **Screens** slide sideways toward the tab you tapped (View Transitions).
-- **Sheets** rise from the bottom and follow your finger down.
+- **Screens** fade through each other, the new one drifting in from the side of the tab you tapped. The tab bar's pill moves the moment you tap. This is plain CSS, not View Transitions: Safari froze for a third of a second taking its pictures of a page this big (`useRoute.ts`).
+- **Sheets** rise from the bottom and follow your finger down. However you close one (X, Save, Cancel, swipe), it slides all the way off the screen, keyboard up or not (`offScreen`).
+- **Sections** further down fade in over the first 130 px you scroll them into view, so nothing readable stays grey.
 - **Sky** changes grow out of the control you tapped as a circle.
 - **The account button** stretches from its own circle into the menu, and folds back into it.
 - **Hold to confirm** ends a Firm or Locked session: fills slowly, snaps back fast.
@@ -111,8 +120,8 @@ The header is only the date and a round button with your initial. Everything abo
 
 Four tabs, and each thing lives in one of them:
 
-- **Home**: hello, by name (`src/lib/greeting.ts`), arches, coastline, then one list of what's next. It never opens with what's going wrong. Nothing to set up or start here.
-- **Courses**: one class. Glass carousel, what you need, its work.
+- **Home**: hello, by name (`src/lib/greeting.ts`), arches (a second row when they don't fit in one, never off the side), coastline, then one list of what's next. It never opens with what's going wrong. Nothing to set up or start here.
+- **Courses**: one class. Glass carousel, what you need, its work. A card is one color, one flower, the name and the grade, nothing else, and neighbors never share either. The words keep well clear of the edges, where the glass bends. Always three whole cards, none cut off. Tapping a side card switches to it; tapping the middle one enlarges it.
 - **Calendar**: Rays (the week), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
 - **Focus**: the only place a timer starts. A poster you set: the minutes, one row of round buttons, Lock in. What's blocked, scheduled and who's with you are plain rows below that open a sheet. Friends are little suns whose rays fill in.
 
@@ -134,5 +143,8 @@ GradePace fits every iPhone and iPad, both ways up, and an iPhone Duo folded, op
 - Status colors (`ok`, `warn`, `bad`) only mean status.
 - Text on yellow is always ink (`on-accent`), never white.
 - UI colors only through tokens. Scene code may use its own palette.
+- A class or assignment name is never cut off with "…". It wraps, then shrinks (`fitText.ts`, `.whole`).
+- Deleting anything asks first (`confirmFirst`) and can be undone after (`offerUndo`).
+- Only say "Offline" after checking: Safari's own flag is wrong sometimes (`online.ts`).
 - No tile patterns and no petals drifting over content.
 - "Hide grades" must also hide anything that gives a grade away: points behind, bloom height, lit rays.
