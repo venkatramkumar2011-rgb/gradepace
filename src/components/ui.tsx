@@ -322,9 +322,18 @@ export function Menu({
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
+    // Turning the screen moves the button, so the menu closes, as menus on a phone do.
+    let width = 0;
+    const turned = new ResizeObserver(([page]) => {
+      const now = Math.round(page.contentRect.width);
+      if (width && now !== width) setLeaving(true);
+      width = now;
+    });
+    turned.observe(document.documentElement);
     return () => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", close);
+      turned.disconnect();
     };
   }, [open]);
 

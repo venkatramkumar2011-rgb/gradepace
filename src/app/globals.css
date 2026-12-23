@@ -1224,6 +1224,8 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   animation: pop-out 130ms ease-in both;
   pointer-events: none;
 }
+/* A block with an open menu comes forward, so the block after it can't cover the menu. */
+.z-10:has(.menu) { z-index: 25; }
 /* A menu that opens upward grows from its button too. */
 .menu[data-up] {
   bottom: 100%;
