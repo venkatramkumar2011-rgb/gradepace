@@ -28,6 +28,10 @@ export function homeSize(short: number | null): HomeSize {
   const k = short === null ? 1 : clamp((short - 400) / 300);
   return Object.fromEntries(Object.entries(TALL).map(([name, v]) => [name, Math.round(mix(LOW[name as keyof HomeSize], v, k))])) as HomeSize;
 }
+/** How wide the hello can be on a wide screen at night, so it stops before the moon. */
+export const besideMoon = (size: HomeSize) =>
+  `min(48rem, 100% - min(282px, 35.2vw) * ${((size.base - size.roof) / (TALL.base - TALL.roof)).toFixed(3)} - 12px)`;
+
 const NARROW = 64; // slimmest an arch bay can get before the arcade scrolls sideways
 
 export const signed = (v: number, decimals = 1) => {
@@ -98,10 +102,14 @@ export function HomeScene({ classes, history, average, today, hidden, column, si
     const wallScale = Math.min(scale, 4000 / b.width);
     // The sun crosses the picture as it crosses the day: low on the left, high at midday, low on the right.
     const high = dark ? 0 : Math.sin(Math.PI * clamp(sky.sun));
+    const r = (wide ? Math.min(128, w * 0.16) : dark ? 84 : 92) * fit; // `besideMoon` above uses the wide size
+    const across = Math.min(box!.width, 1080);
     const sun = {
-      x: b.left + Math.min(box!.width, 1080) * (wide ? mix(0.5, 0.78, sky.sun) : dark ? 0.62 : mix(0.26, 0.7, sky.sun)),
-      y: roof + (wide ? mix(4, -70, high) : mix(2, -46, high)) * fit,
-      r: (wide ? Math.min(128, w * 0.16) : 92) * fit,
+      // On a wide screen the moon keeps to the right, off the hello: pale letters vanish on it.
+      x: b.left + (wide ? (dark ? across - r * 1.1 : across * mix(0.5, 0.78, sky.sun)) : across * (dark ? 0.62 : mix(0.26, 0.7, sky.sun))),
+      // On a phone the moon has only just come up, so it stays under your name.
+      y: roof + (wide ? mix(4, -70, high) : dark ? 24 : mix(2, -46, high)) * fit,
+      r,
     };
     const sky0 = { w, h: UP + foot + 6, scale };
     const sea0 = { w, h, scale };

@@ -13,7 +13,7 @@ import { checkMinimum, cumulativeGpa, currentClasses, gpaOf } from "@/lib/school
 import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
 import { useShort } from "@/lib/useShort";
-import { FitTitle, homeSize, HomeScene, NameTitle } from "../scene/HomeScene";
+import { besideMoon, FitTitle, homeSize, HomeScene, NameTitle } from "../scene/HomeScene";
 import { DemoBanner } from "../Onboarding";
 import { TodoRow } from "../Todo";
 import { AnimatedNumber, Modal, cx } from "../ui";
@@ -62,7 +62,7 @@ export function HomeScreen(p: ScreenProps) {
       />
       <section ref={setColumn} className="pointer-events-none relative z-10 flex flex-col justify-between" style={{ height: size.h }}>
         <h1 className="rise text-ink">
-          <span className="block max-w-3xl">
+          <span className="hello block max-w-3xl" style={{ "--beside-moon": besideMoon(size) } as CSSProperties}>
             {name && !oneLine ? <NameTitle hello={hello.slice(0, hello.lastIndexOf(name)).trim()} name={hello.slice(hello.lastIndexOf(name))} maxHeight={158 * room} />
               : <FitTitle text={hello} max={oneLine ? 76 : 148} maxHeight={(nameUnknown(settings) || avg === null ? 116 : 150) * room} />}
           </span>

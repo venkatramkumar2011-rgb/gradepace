@@ -1391,6 +1391,11 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 }
 
 
+/* At night the hello on Home stops before the pale moon beside it. */
+@media (width >= 640px) {
+  [data-theme="dark"] .hello { max-width: var(--beside-moon); }
+}
+
 /* ======================================================================
    The scenes: painted skies, arches and shores (components/scene).
    ====================================================================== */
