@@ -11,6 +11,7 @@ import { fitTodos, todosFor, type Todo } from "@/lib/dayPlan";
 import { dayType } from "@/lib/school";
 import { settingsOf } from "@/lib/types";
 import { useStore } from "@/lib/store";
+import { useShort } from "@/lib/useShort";
 import { formatMinutes } from "@/lib/insights";
 import { dayRays, isTestTitle, weekHeadline } from "@/lib/weekRays";
 import { Agenda, MonthList, MonthView } from "../calendar/CalendarViews";
@@ -170,7 +171,12 @@ export function CalendarScreen(p: ScreenProps) {
   // The picture sits behind the heading, so it needs to know how tall the heading is.
   const [head, setHead] = useState<HTMLElement | null>(null);
   const size = useSize(head);
-  const horizon = size.h === 0 ? 0 : size.h + (view === "rays" ? sunHeight(size.w) : 24);
+  const short = useShort();
+  // Too short to stack the sun under the heading, so it stands beside it.
+  const beside = short !== null && view === "rays" ? Math.round(Math.min(size.w * 0.3, short - 192)) : 0;
+  const words = beside ? size.w - beside * 2.05 - 10 : undefined;
+  const horizon = size.h === 0 ? 0 : beside ? Math.max(size.h + 14, beside + 60) : size.h + (view === "rays" ? sunHeight(size.w) : 24);
+  const big = short === null ? (size.w >= 560 ? 124 : 100) : Math.min(124, short * 0.17);
 
   const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
@@ -199,7 +205,7 @@ export function CalendarScreen(p: ScreenProps) {
         }}
       >
         {view === "rays"
-          ? <WeekSun rays={rays} today={today} selected={selected} horizon={horizon} column={head} onSelect={setSelected} />
+          ? <WeekSun rays={rays} today={today} selected={selected} horizon={horizon} column={head} beside={beside} onSelect={setSelected} />
           // On today's page the sun stands where the day is: low on the left in the morning, across by night.
           : <SkyBand horizon={horizon} column={head} sunAt={view === "day" && selected === today ? Math.min(0.9, Math.max(0.1, 0.1 + ((nowMin - 360) / 900) * 0.8)) : undefined} />}
       </div>
@@ -256,12 +262,12 @@ export function CalendarScreen(p: ScreenProps) {
           </div>
         </div>
 
-        <h1 className="rise flex h-[136px] flex-col justify-center sm:h-[164px]">
-          <span className="block max-w-3xl"><FitTitle text={title.big} max={size.w >= 640 ? 124 : 100} maxHeight={size.w >= 640 ? 124 : 100} /></span>
-          <span className="mt-1.5 block truncate text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:text-[21px]">{title.rest}</span>
+        <h1 className="rise flex h-[136px] flex-col justify-center sm:h-[164px] short:h-auto short:py-3" style={{ maxWidth: words }}>
+          <span className="block max-w-3xl"><FitTitle text={title.big} max={big} maxHeight={big} /></span>
+          <span className="mt-1.5 block truncate text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:text-[21px] short:whitespace-normal short:text-[17px]">{title.rest}</span>
         </h1>
 
-        <div className="rise relative flex items-center gap-2" style={{ "--i": 1 } as CSSProperties}>
+        <div className="rise relative flex items-center gap-2" style={{ "--i": 1, maxWidth: words } as CSSProperties}>
           <div
             role="tablist"
             aria-label="Calendar view"
@@ -293,7 +299,7 @@ export function CalendarScreen(p: ScreenProps) {
         </div>
       </section>
 
-      <div className="rise relative z-10" style={{ "--i": 2, marginTop: view === "rays" ? sunHeight(size.w) + 104 : 104 } as CSSProperties}>
+      <div className="rise relative z-10" style={{ "--i": 2, marginTop: beside ? horizon - size.h + 100 : view === "rays" ? sunHeight(size.w) + 104 : 104 } as CSSProperties}>
         {(late.length > 0 || abDay) && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {abDay && (
@@ -315,7 +321,7 @@ export function CalendarScreen(p: ScreenProps) {
           </div>
         )}
         {view === "month" && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-9 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-9 min-[1100px]:grid-cols-[minmax(0,1fr)_340px] min-[1100px]:items-start min-[1100px]:gap-8">
             <MonthView anchor={selected} selected={selected} today={today} byDay={byDay} drag={drag} onSelect={setSelected} onOpen={open} />
             <div className="space-y-9">
               <Agenda date={selected} items={selectedItems} today={today} drag={drag} onOpen={open} onAdd={() => setModal({ kind: "event", id: null, date: selected })} onOpenDay={() => setView("day")} header={openDay} />

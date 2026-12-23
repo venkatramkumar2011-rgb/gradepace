@@ -34,6 +34,20 @@ test("on iPhone, the loading screen is as tall as the phone, however short the w
   assert.equal(sizes({ standalone: true, innerWidth: 874, innerHeight: 402 })["--launch-height"], undefined, "on its side");
 });
 
+test("iPads and the iPhone Duo keep the right strip free too, whichever way they're held", () => {
+  const open = (w: number, h: number, screen: { width: number; height: number }) => {
+    const set = sizes({ standalone: true, innerWidth: w, innerHeight: h, screen });
+    return [set["--launch-height"], set["--launch-home"]];
+  };
+  const pro = { width: 1032, height: 1376 };
+  assert.deepEqual(open(1032, 1344, pro), ["1376px", "20px"]);
+  assert.deepEqual(open(1376, 1000, pro), ["1032px", "20px"], "on its side, screen.width is still the short edge");
+  assert.deepEqual(open(810, 1060, { width: 810, height: 1080 }), ["1080px", "0px"], "an iPad with a home button");
+  assert.deepEqual(open(466, 678, { width: 466, height: 678 }), ["678px", "34px"], "a closed Duo");
+  assert.deepEqual(open(669, 951, { width: 466, height: 678 }), [undefined, undefined], "an open one has no launch picture to match");
+  assert.deepEqual(open(507, 1344, pro), [undefined, undefined], "half of a split screen");
+});
+
 test("a window with no size yet is left alone", () => {
   assert.deepEqual(sizes({ standalone: true, innerHeight: 0 }), {});
 });

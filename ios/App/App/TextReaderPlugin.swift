@@ -45,5 +45,6 @@ class MainViewController: CAPBridgeViewController {
         webView?.isOpaque = false
         webView?.backgroundColor = paper
         webView?.scrollView.backgroundColor = paper
+        if let webView { LaunchCover.put(over: webView) }
     }
 }

@@ -1,5 +1,5 @@
 // Paints the pictures in public/launch (see src/lib/launch.ts): the welcome page's sky with
-// everything else hidden, photographed at every iPhone size.
+// everything else hidden, photographed at every iPhone and iPad size.
 //   npm run dev, then: node scripts/launch-art.mjs [http://localhost:3000]
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -39,8 +39,8 @@ async function openTab() {
 
 async function paint(send, sky, s) {
   await send("Emulation.setDeviceMetricsOverride", { width: s.w, height: s.h, deviceScaleFactor: s.dpr, mobile: true });
-  // Phones without a home button keep a strip free at the bottom, which lifts the horizon.
-  await send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: s.h / s.w > 2 ? 34 : 0 } });
+  // Screens without a home button keep a strip free at the bottom, which lifts the horizon.
+  await send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: s.bottom ?? (s.h / s.w > 2 ? 34 : 0), right: s.right ?? 0 } });
   await send("Page.navigate", { url: base });
   await sleep(1500);
   await send("Runtime.evaluate", { expression: `document.head.insertAdjacentHTML("beforeend", "<style>section header, section > div:not([aria-hidden]), nextjs-portal { visibility: hidden !important }</style>")` });

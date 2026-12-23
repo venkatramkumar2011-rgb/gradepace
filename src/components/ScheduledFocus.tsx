@@ -212,7 +212,7 @@ export function ScheduledFocusNudge({ onFocus }: { onFocus: () => void }) {
 
   if (!due || due.schedule.auto) return null;
   return (
-    <div role="status" className="fixed inset-x-0 bottom-[92px] z-30 flex justify-center px-4 lg:bottom-6">
+    <div role="status" className="fixed inset-x-0 bottom-[92px] z-30 flex justify-center px-float rail:bottom-6">
       <div className="surface flex w-full max-w-md items-center gap-3 rounded-2xl py-2.5 pl-3.5 pr-2">
         <AlarmClock className="size-5 shrink-0 text-accent-mark" aria-hidden />
         <span className="min-w-0 flex-1 text-sm">

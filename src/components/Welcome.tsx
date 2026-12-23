@@ -9,6 +9,7 @@ import { PageScenery } from "./scene/PageScenery";
 import { SkyBand } from "./scene/SkyBand";
 import { useSize } from "./scene/useLive";
 import { AnimatedNumber, cx } from "./ui";
+import { useShort } from "@/lib/useShort";
 import { LogoMark, Wordmark } from "./LogoMark";
 
 // Sample classes for the live dial demo on this page (not real data).
@@ -44,6 +45,7 @@ export function Welcome({
   const [column, setColumn] = useState<HTMLElement | null>(null);
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   const size = useSize(hero);
+  const short = useShort() !== null;
   const archW = Math.min(useSize(frame).w, 400);
   // Leaving for the app starts it at the top, not wherever this page was scrolled to.
   useLayoutEffect(() => () => window.scrollTo({ top: 0 }), []);
@@ -53,30 +55,30 @@ export function Welcome({
       <PageScenery />
       {/* Hero */}
       <section ref={setHero} className="relative flex min-h-app flex-col">
-        <SkyBand grand own="noon" sunAt={size.w >= 640 ? 0.72 : 0.62} horizon={size.h ? size.h - 128 : 0} column={column} />
-        <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+        <SkyBand grand own="noon" sunAt={short ? 0.85 : size.w >= 640 ? 0.72 : 0.62} sunUp={short ? 0.36 : undefined} horizon={size.h ? size.h - 128 : 0} column={column} />
+        <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-page py-5 short:py-3">
           <span className="flex items-center gap-2.5">
             <LogoMark className="size-9" />
-            <Wordmark className="text-[19px]" />
+            <Wordmark className="text-[25px]" />
           </span>
         </header>
 
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 pb-[230px] pt-3 sm:px-8 sm:pt-8">
-          <div ref={setColumn}>
-            <h1 className="rise poster text-[min(24.4vw,168px)] leading-[0.88] lg:text-[min(13.2vw,176px)]">
-              Know the <br className="lg:hidden" />grade <br className="hidden lg:block" />you need
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col px-page pb-[150px] pt-3 sm:pt-8 short:pt-2">
+          <div ref={setColumn} className="@container">
+            <h1 className="rise poster text-[min(27cqi,max(168px,19cqi))] leading-[0.88] [@media(width<640px)_and_(height<680px)]:text-[23.5cqi] rail:landscape:text-[min(13.9cqi,19.5svh,176px)]">
+              Know the <br className="rail:landscape:hidden" />grade <br className="hidden rail:landscape:block" />you need
             </h1>
             <p
-              className="rise mt-5 max-w-[25ch] text-pretty text-[20px] font-semibold leading-snug tracking-[-0.01em] sm:max-w-[36ch] sm:text-[24px]"
+              className="rise mt-5 max-w-[25ch] text-pretty text-[20px] font-semibold leading-snug tracking-[-0.01em] sm:max-w-[36ch] sm:text-[24px] [@media(width<640px)_and_(height<680px)]:mt-3 short:mt-3 short:max-w-[370px] short:text-[18px]"
               style={{ "--i": 1 } as CSSProperties}
             >
               What you need on the rest of every class, and where your study hours should go.
             </p>
-            <div className="rise mt-7 flex flex-wrap items-center gap-3" style={{ "--i": 2 } as CSSProperties}>
+            <div className="rise mt-7 flex flex-wrap items-center gap-3 short:mt-4" style={{ "--i": 2 } as CSSProperties}>
               <button
                 type="button"
                 onClick={onStart}
-                className="press group inline-flex h-15 items-center gap-2 rounded-full bg-ink pl-8 pr-6 text-[18px] font-semibold text-paper"
+                className="press group inline-flex h-15 short:h-13 items-center gap-2 rounded-full bg-ink pl-8 pr-6 text-[18px] font-semibold text-paper"
               >
                 Get started
                 <ArrowRight className="size-5 transition-transform duration-200 [transition-timing-function:var(--ease-out)] group-hover:translate-x-0.5" />
@@ -85,7 +87,7 @@ export function Welcome({
                 <button
                   type="button"
                   onClick={secondary.onClick}
-                  className="press inline-flex h-15 items-center rounded-full bg-card px-7 text-[17px] font-semibold text-ink hover:bg-line-soft"
+                  className="press inline-flex h-15 short:h-13 items-center rounded-full bg-card px-7 text-[17px] font-semibold text-ink hover:bg-line-soft"
                 >
                   {secondary.label}
                 </button>
@@ -96,7 +98,7 @@ export function Welcome({
       </section>
 
       {/* Live demo + how it works */}
-      <section className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-20 lg:pb-28 lg:pt-20">
+      <section className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-page pb-20 pt-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-20 lg:pb-28 lg:pt-20">
         <div className="glass-panel relative overflow-hidden rounded-[28px] px-5 pb-0 pt-6 sm:px-8">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -143,7 +145,7 @@ export function Welcome({
       </section>
 
       {/* Focus teaser: a session most of the way through. */}
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-x-16 gap-y-8 px-5 pb-24 sm:px-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section className="mx-auto grid w-full max-w-6xl items-center gap-x-16 gap-y-8 px-page pb-24 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div>
           <h2 className="poster text-[92px] leading-[0.86] sm:text-[132px]">Lock in</h2>
           <p className="mt-4 max-w-md text-pretty text-[18px] leading-snug text-ink-soft">
@@ -169,7 +171,7 @@ export function Welcome({
       </section>
 
       {!children && (
-        <section className="mx-auto w-full max-w-6xl px-5 pb-16 sm:px-8">
+        <section className="mx-auto w-full max-w-6xl px-page pb-16">
           <button
             type="button"
             onClick={onStart}
@@ -182,14 +184,14 @@ export function Welcome({
       )}
 
       {children && (
-        <section id="account" className="relative mx-auto w-full max-w-6xl scroll-mt-6 px-5 pb-20 sm:px-8">
+        <section id="account" className="relative mx-auto w-full max-w-6xl scroll-mt-6 px-page pb-20">
           <div className="mx-auto max-w-md rounded-[28px] bg-card p-6 shadow-[var(--shadow-pop)] ring-1 ring-line sm:p-8">
             {children}
           </div>
         </section>
       )}
 
-      <footer className={cx("mx-auto flex w-full max-w-6xl gap-4 px-5 pb-8 text-sm text-ink-faint sm:px-8")}>
+      <footer className={cx("mx-auto flex w-full max-w-6xl gap-4 px-page pb-8 text-sm text-ink-faint")}>
         <Link href="/privacy" className="hover:text-ink">Privacy</Link>
         <Link href="/terms" className="hover:text-ink">Terms</Link>
       </footer>

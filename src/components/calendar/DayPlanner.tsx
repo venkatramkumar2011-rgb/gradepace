@@ -65,7 +65,7 @@ export function DayPlanner({ day, date, items, courses, today, now, bedtime, dra
   const bed = bedMinute(bedtime);
 
   return (
-    <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-10 lg:max-w-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-14">
+    <div className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-10 rail:max-w-none rail:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] rail:items-start rail:gap-8 lg:gap-14">
       <section aria-label="To do">
         <Heading title="To do" note={todos.length === 0 ? undefined : left === 0 ? "All done" : `${left} left`} />
         {todos.length === 0 ? (

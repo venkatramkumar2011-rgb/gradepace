@@ -11,14 +11,7 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-// Brand faces from the logo, self-hosted from Fontshare (ITF Free Font License):
-// Britney for headlines and big numbers, Tanker for the GRADE half of the wordmark.
-const britney = localFont({
-  src: "../fonts/Britney-Variable.woff2",
-  variable: "--font-britney",
-  weight: "300 900",
-  display: "swap",
-});
+// Headlines, big numbers and the name. Self-hosted from Fontshare (ITF Free Font License).
 const tanker = localFont({ src: "../fonts/Tanker-Regular.woff2", variable: "--font-tanker", display: "swap" });
 
 export const metadata: Metadata = {
@@ -30,7 +23,7 @@ export const metadata: Metadata = {
   // Next only writes the newer `mobile-web-app-capable`; iPhone skips the launch pictures without this one.
   other: { "apple-mobile-web-app-capable": "yes" },
   icons: {
-    icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/icons/tab-96.png", sizes: "96x96", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   formatDetection: { telephone: false },
@@ -47,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${britney.variable} ${tanker.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${tanker.variable} h-full antialiased`}
       // The scripts below set data-theme, data-sky and --app-height before React loads.
       suppressHydrationWarning
     >

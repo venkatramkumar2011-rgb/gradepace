@@ -1,27 +1,23 @@
-const join = (extra?: string) => ["block shrink-0", extra].filter(Boolean).join(" ");
-
-/** The GradePace sun mark ("GP"). Decorative next to the written name, so it has no alt text. */
+/** The GradePace lotus, as the app icon. Decorative next to the written name, so it says nothing. */
 export function LogoMark({ className }: { className?: string }) {
+  return <span aria-hidden className={["logo-mark block shrink-0", className].filter(Boolean).join(" ")} />;
+}
+
+/** The A's in the name: an arch with a small sun coming up inside, as tall as Tanker's capitals. */
+function ArchA() {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/logo-mark.svg" alt="" aria-hidden width={32} height={32} className={join(className)} />
+    <svg viewBox="0 0 62 100" className="wordmark-a">
+      <path fill="currentColor" fillRule="evenodd" d="M0 100V31a31 31 0 0 1 62 0v69H45V74H17v26zM17 60h28V31a14 14 0 0 0-28 0z" />
+      <path className="wordmark-sun" d="M19 60a12 12 0 0 1 24 0z" />
+    </svg>
   );
 }
 
-/** The full GradePace sun logo ("GRADE Pace"). */
-export function Logo({ className }: { className?: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/logo.svg" alt="GradePace" width={96} height={96} className={join(className)} />
-  );
-}
-
-/** "GRADEPace" set in the logo's own faces. Server-safe (no client helpers). */
+/** GRADEPACE as the logo writes it. Works on the server too. */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={["wordmark", className].filter(Boolean).join(" ")} aria-label="GradePace">
-      <span aria-hidden className="wordmark-grade">GRADE</span>
-      <span aria-hidden className="wordmark-pace">Pace</span>
+    <span role="img" aria-label="GradePace" className={["wordmark", className].filter(Boolean).join(" ")}>
+      <span aria-hidden>GR<ArchA />DEP<ArchA />CE</span>
     </span>
   );
 }

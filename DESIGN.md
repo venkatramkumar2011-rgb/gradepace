@@ -19,7 +19,7 @@ colors:
   dark-ink: "#fdf1dc"
 typography:
   display: "Tanker (Fontshare, ITF Free Font License)"
-  wordmark: "Tanker + Britney Bold (Fontshare, ITF Free Font License)"
+  wordmark: "Tanker, with drawn arches for the A's"
   body: "Geist"
 rounded:
   control: "12px"
@@ -38,10 +38,14 @@ The page follows the day outside: a blush sunrise, a golden day, an apricot suns
 
 The scenery never stops at the first screen. Sunbeams lie across the sand, bougainvillea grows down both edges as you scroll, and the tide comes in at the bottom.
 
+## The logo
+
+A lotus on the sea in front of the rising sun, or the moon in dark mode (`<LogoMark />`). It is painted by the app's own scene engine: `scripts/logo-art` makes every icon and opening screen, so change it there and never by hand.
+
 ## Type
 
 - **Tanker** (`.poster`) for headlines and big numbers. Huge, uppercase, tight. One per screen: your name on Home, the minutes on Focus.
-- **Tanker + Britney** for the wordmark only (`<Wordmark />`).
+- **The name** is GRADEPACE in Tanker with an arch for each A and a small sun inside it (`<Wordmark />`).
 - **Geist** for everything you read and tap, with tabular numbers.
 
 ## Color
@@ -111,6 +115,16 @@ Four tabs, and each thing lives in one of them:
 - **Courses**: one class. Glass carousel, what you need, its work.
 - **Calendar**: Rays (the week), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
 - **Focus**: the only place a timer starts. A poster you set: the minutes, one row of round buttons, Lock in. What's blocked, scheduled and who's with you are plain rows below that open a sheet. Friends are little suns whose rays fill in.
+
+### Screen sizes
+GradePace fits every iPhone and iPad, both ways up, and an iPhone Duo folded, open or half open.
+
+- **Tall** (phones, the Duo folded, iPads upright): things stack, and the tab bar is at the bottom.
+- **`rail:`** (1024 px and wider, or short): the tab bar stands along the left edge.
+- **`short:`** (600 px and wider, 700 px or less tall, on its side: a phone turned, a Duo open): things sit side by side. The numbers in Focus are beside the controls, the week's sun is beside its heading, and Home's arches are lower. In code, `useShort()`.
+- The scenery always reaches every edge of the glass. Words and buttons keep clear of the notch, the clock and the home bar with `px-page` and `px-float`. On a Duo the clock is at the **right** (84 px), not the top, so never pad only the top.
+- Flowers fill the space beside the words and stop there. The sun and moon stay below the words, so text is never on a pale moon.
+- Measure with a `ResizeObserver` or a media query's `change`. The window's `resize` comes too early when a Duo unfolds.
 
 ## Rules
 

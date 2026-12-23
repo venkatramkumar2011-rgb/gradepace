@@ -152,11 +152,11 @@ export function Dashboard() {
   else screen = <HomeScreen {...props} />;
 
   return (
-    <div className="relative isolate min-h-app overflow-x-clip pb-[calc(9.5rem+env(safe-area-inset-bottom))] lg:pb-40 lg:pl-24">
+    <div className="relative isolate min-h-app overflow-x-clip pb-[calc(9.5rem+env(safe-area-inset-bottom))] rail:pb-40 rail:pl-[calc(max(16px,env(safe-area-inset-left))+80px)]">
       {!hydrated && <LaunchSky />}
       {hydrated && <PageScenery key={`${route.screen}|${state.courses.length === 0}`} />}
-      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8 lg:px-10">
-        <header className="relative z-40 flex h-[76px] items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-6xl px-page rail:pl-8 lg:pl-10">
+        <header className="relative z-40 flex h-(--header) items-center justify-between gap-4">
           <p className="text-[17px] font-semibold tracking-[-0.01em] text-ink">
             {hydrated && now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
           </p>
@@ -207,8 +207,8 @@ function EmptyState({ items, quick }: { items: MenuItem[]; quick: ReactNode }) {
   return (
     <section>
       <SkyBand own="noon" sunAt={0.76} horizon={size.h ? size.h + 74 : 0} column={head} />
-      <div ref={setHead} className="rise relative z-10 pt-3 sm:pt-8">
-        <h2 className="poster text-[min(21vw,100px)] leading-[0.88] sm:text-[132px]">Add your <br />first class</h2>
+      <div ref={setHead} className="@container rise relative z-10 pt-3 sm:pt-8 short:pt-2">
+        <h2 className="poster text-[min(23cqi,100px)] leading-[0.88] sm:text-[132px] short:text-[72px]">Add your <br />first class</h2>
         <p className="mt-3 max-w-[30ch] text-[18px] font-semibold leading-tight tracking-[-0.01em] sm:max-w-md sm:text-[21px]">
           You&apos;ll see the average you need on what&apos;s left, and where your hours should go.
         </p>

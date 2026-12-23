@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { CourseStatus } from "@/lib/gradeEngine";
+import { RAIL } from "@/lib/screen";
 import { useSheetDrag } from "@/lib/useSheetDrag";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => {
@@ -210,7 +211,7 @@ export function Modal({
   // On the body, not inside the screen: a screen is its own layer, so the tab bar would sit on top.
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div className="sheet-room fixed inset-0 z-50 flex items-end justify-center sm:items-center">
       <div
         ref={scrim}
         aria-hidden
@@ -287,12 +288,15 @@ export type MenuItem = {
   onSelect: () => void;
 };
 
-/** Opens a menu upward when it would run under the phone's tab bar, or off the screen. */
+/** Opens a menu upward when it would run under the phone's tab bar, or off the screen. With too little room either way, it scrolls. */
 function placeMenu(menu: HTMLDivElement | null) {
   const at = menu?.parentElement?.getBoundingClientRect();
   if (!menu || !at) return;
-  const floor = window.innerHeight - (window.innerWidth < 1024 ? 116 : 8);
-  menu.toggleAttribute("data-up", at.bottom + menu.offsetHeight > floor && at.top - menu.offsetHeight > 64);
+  const floor = window.innerHeight - (window.matchMedia(RAIL).matches ? 8 : 116);
+  const [below, above] = [floor - at.bottom - 8, at.top - 16];
+  const up = menu.offsetHeight > below && above > below;
+  menu.toggleAttribute("data-up", up);
+  menu.style.maxHeight = `${Math.max(140, up ? above : below)}px`;
 }
 
 /** A small dropdown anchored to its button. Closes on outside click, Escape or select. */
@@ -347,7 +351,7 @@ export function Menu({
               setLeaving(false);
             }
           }}
-          className={cx(leaving ? "pop-out" : "pop-in", "menu absolute right-0 mt-1.5 z-30 w-64 rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]")}
+          className={cx(leaving ? "pop-out" : "pop-in", "menu no-bar absolute right-0 mt-1.5 z-30 w-64 overflow-y-auto overscroll-contain rounded-xl border border-line bg-card p-1 shadow-[var(--shadow-pop)]")}
         >
           {items.map((item) => (
             <button

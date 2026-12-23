@@ -1,7 +1,7 @@
 // GradePace service worker: lets the installed app open without a connection.
 // Pages: network first, falling back to the last copy. Build assets: cache first
 // (their file names change on every build). API calls are never cached.
-const CACHE = "gradepace-v32";
+const CACHE = "gradepace-v33";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
@@ -69,7 +69,7 @@ self.addEventListener("push", (event) => {
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),
       icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
       data: { url: data.url || "/" },
     }),
   );

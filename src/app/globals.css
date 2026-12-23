@@ -1,10 +1,21 @@
 @import "tailwindcss";
 
+/* Wide but short: a phone on its side, or an iPhone Duo opened flat. Everything else is `tall`.
+   `rail` is where the tab bar stands along the left edge. Same rules as SHORT and RAIL in lib/screen.ts. */
+@custom-variant short {
+  @media (min-width: 600px) and (max-height: 700px) and (orientation: landscape) { @slot; }
+}
+@custom-variant tall {
+  @media not all and (min-width: 600px) and (max-height: 700px) and (orientation: landscape) { @slot; }
+}
+@custom-variant rail {
+  @media (min-width: 1024px), (min-width: 600px) and (max-height: 700px) and (orientation: landscape) { @slot; }
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-display: var(--font-tanker), var(--font-geist-sans), sans-serif;
-  --font-wordmark: var(--font-tanker), var(--font-britney), sans-serif;
 
   /* The actual values live in :root / [data-theme="dark"] below so the
      theme can switch at runtime. */
@@ -345,14 +356,30 @@ input[type="range"].budget::-moz-range-thumb {
 :root {
   --screen: var(--app-height, 100svh);
   --screen-now: var(--app-height, 100dvh);
+  /* The row with the date and your button. */
+  --header: 76px;
+  /* The space between the screen's edge and the words. Tablets leave room for the flowers. */
+  --edge: 20px;
+  @media (min-width: 640px) { --edge: 44px; }
+  @media (min-width: 740px) { --edge: 60px; }
+  @variant short { --header: 56px; }
+}
+/* Words stay clear of a camera or a clock at the side (a phone on its side, an iPhone Duo).
+   Pictures don't: they run to the very edge. */
+@utility px-page {
+  padding-left: max(var(--edge), env(safe-area-inset-left));
+  padding-right: max(var(--edge), env(safe-area-inset-right));
+}
+/* The same for things that float over the page. */
+@utility px-float {
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
 }
 
-/* Installed app on phones with a notch / home bar. */
+/* Installed app on phones with a notch / home bar. The sides are up to .px-page. */
 body {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -363,8 +390,11 @@ body {
   --sk0: #8fd0ff; --sk1: #c9ebff; --sk2: #fff0cf; --ray: #fff; --sun: #ffd034; --se0: #1b3fd6; --se1: #2f7bf5;
   --shore: calc(36px + var(--launch-home, env(safe-area-inset-bottom)));
   --horizon: calc(var(--shore) + 92px);
-  --sun-x: calc(50% + (100% - 40px) * 0.12);
-  --sun-r: min(210px, 36vw);
+  /* The words' column, as .px-page and max-w-6xl make it, then a share of the way across. */
+  --col-l: calc(max(0px, (100% - 1152px) / 2) + max(var(--edge), env(safe-area-inset-left)));
+  --col-r: calc(max(0px, (100% - 1152px) / 2) + max(var(--edge), env(safe-area-inset-right)));
+  --sun-x: calc(var(--col-l) + (100% - var(--col-l) - var(--col-r)) * 0.62);
+  --sun-r: min(210px, 36vw, (var(--screen-now) - 128px) * 0.62);
   position: fixed;
   inset: 0 0 auto;
   height: var(--launch-height, var(--screen-now));
@@ -384,7 +414,16 @@ body {
   mask: radial-gradient(circle 100vmax at var(--sun-x) 100%, transparent var(--sun-r), rgb(0 0 0 / 0.75) var(--sun-r), rgb(0 0 0 / 0.12) 75%, transparent);
 }
 @media (width >= 640px) {
-  .launch-sky { --sun-x: calc(50% + (min(100%, 1152px) - 64px) * 0.22); }
+  .launch-sky { --sun-x: calc(var(--col-l) + (100% - var(--col-l) - var(--col-r)) * 0.72); }
+}
+@media (width < 640px) and (height < 680px) {
+  .launch-sky { --sun-r: max(84px, var(--launch-height, var(--screen-now)) - var(--horizon) - 414px); }
+}
+.launch-sky {
+  @variant short {
+    --sun-x: calc(var(--col-l) + (100% - var(--col-l) - var(--col-r)) * 0.85);
+    --sun-r: min(210px, 36vw, (var(--screen-now) - 128px) * 0.36);
+  }
 }
 :root[data-sky="sunrise"] .launch-sky { --sk0: #a9b6ff; --sk1: #e0c6ff; --sk2: #ffb7a8; --ray: #fff0b8; --sun: #ffb95d; --se0: #2a37b8; --se1: #5a78f0; }
 :root[data-sky="sunset"] .launch-sky { --sk0: #ffcdb4; --sk1: #ff9f86; --sk2: #ff6658; --ray: #ffcf57; --sun: #ffc048; --se0: #2b249c; --se1: #7a5fe6; }
@@ -435,25 +474,31 @@ body {
   letter-spacing: 0.004em;
 }
 
-/* The GradePace wordmark, set like the logo: GRADE in Tanker, Pace in Britney. */
+/* The logo (LogoMark.tsx): the lotus icon, and the name in Tanker with two arches for A's.
+   Their small suns turn violet and pink at night, like everything else. */
+.logo-mark {
+  border-radius: 22.4%;
+  background: url("/brand/lotus-day.webp") center / cover;
+}
+:root[data-theme="dark"] .logo-mark { background-image: url("/brand/lotus-night.webp"); }
 .wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.08em;
+  display: inline-block;
+  font-family: var(--font-display);
   line-height: 1;
+  white-space: nowrap;
   color: var(--ink);
 }
-.wordmark-grade {
-  font-family: var(--font-wordmark);
-  font-size: 1.04em;
-  letter-spacing: 0.01em;
+.wordmark-a {
+  display: inline-block;
+  width: auto;
+  height: 0.75em; /* Tanker's capitals */
+  margin: 0 0.035em;
+  vertical-align: baseline;
 }
-.wordmark-pace {
-  font-family: var(--font-britney), var(--font-display);
-  font-weight: 700;
-  font-size: 1.06em;
-  letter-spacing: -0.01em;
-}
+.wordmark-sun { fill: #ff8a2c; }
+.wordmark-a ~ .wordmark-a .wordmark-sun { fill: #e8177d; }
+:root[data-theme="dark"] .wordmark-sun { fill: #c9a2ff; }
+:root[data-theme="dark"] .wordmark-a ~ .wordmark-a .wordmark-sun { fill: #ff8fc0; }
 
 /* Sheets: frosted, lit from the top edge. */
 .sheet-surface {
@@ -721,6 +766,7 @@ html.theme-vt .theme-slider {
 .focus-stage {
   height: calc(var(--screen) - env(safe-area-inset-top) + 24px);
   min-height: 580px;
+  @variant short { min-height: 354px; }
 }
 /* The round buttons in the minutes row: as big as a thumb, a little smaller on a tiny phone. */
 .focus-dot {
@@ -730,10 +776,24 @@ html.theme-vt .theme-slider {
 }
 .focus-plan {
   /* Its own top is the header's bottom; its bottom clears the tab bar. */
-  min-height: calc(max(var(--screen) - env(safe-area-inset-top), 556px) - 76px - 62px - max(env(safe-area-inset-bottom), 10px) - 14px);
+  min-height: calc(max(var(--screen) - env(safe-area-inset-top), 556px) - var(--header) - 62px - max(env(safe-area-inset-bottom), 10px) - 14px);
+  @variant rail { min-height: calc(max(var(--screen) - env(safe-area-inset-top), 580px) - var(--header) - 44px); }
+  /* Numbers on the left, controls on the right, and the sea along the bottom. */
+  @variant short {
+    --numbers: 47%;
+    min-height: calc(max(var(--screen) - env(safe-area-inset-top), 330px) - var(--header) - max(env(safe-area-inset-bottom), 16px));
+    padding-left: calc(var(--numbers) + 7%);
+    @media (max-width: 720px) { --numbers: 39%; }
+  }
 }
-@media (min-width: 1024px) {
-  .focus-plan { min-height: calc(max(var(--screen), 580px) - 76px - 44px); }
+/* Where the numbers go: above the controls, or to their left. */
+.focus-room {
+  @variant short {
+    position: absolute;
+    inset: 0 auto 58px 0;
+    width: var(--numbers);
+    margin: 0;
+  }
 }
 /* Words and buttons on open water are light, whatever the sky. */
 .on-sea {
@@ -743,6 +803,30 @@ html.theme-vt .theme-slider {
   --track-color: rgb(255 255 255 / 0.28);
   color: #fffaf0;
 }
+/* Focus's controls are on the water, or up in the sky when they stand beside the numbers. */
+@variant tall {
+  .focus-controls {
+    --ink: #fffaf0;
+    --chip: rgb(255 255 255 / 0.18);
+    --chip-over: rgb(255 255 255 / 0.28);
+  }
+}
+@variant short {
+  .focus-controls {
+    --chip: rgb(255 250 240 / 0.5);
+    --chip-over: rgb(255 250 240 / 0.7);
+  }
+  :root[data-theme="dark"] .focus-controls {
+    --chip: rgb(255 255 255 / 0.16);
+    --chip-over: rgb(255 255 255 / 0.26);
+  }
+}
+.focus-controls { color: var(--ink); }
+.focus-chip {
+  background: var(--chip);
+  color: var(--ink);
+}
+.focus-chip:hover { background: var(--chip-over); }
 /* A giant digit's window: the new one pushes the old one through it. */
 .big-digit {
   position: relative;
@@ -802,7 +886,7 @@ html.theme-vt .theme-slider {
   left: calc(var(--glide-lo) * 100% / var(--n));
   width: calc(var(--glide-span) * 100% / var(--n));
 }
-@media (min-width: 1024px) {
+@variant rail {
   .tab-indicator {
     --seg: calc((100% - (var(--n) - 1) * 0.25rem) / var(--n));
     left: 0;
@@ -817,7 +901,7 @@ html.theme-vt .theme-slider {
 .tab-ink {
   clip-path: inset(0 calc(100% - (var(--glide-hi) + 1) * 100% / var(--n)) 0 calc(var(--glide-lo) * 100% / var(--n)) round 999px);
 }
-@media (min-width: 1024px) {
+@variant rail {
   .tab-ink {
     --seg: calc((100% - (var(--n) - 1) * 0.25rem) / var(--n));
     clip-path: inset(calc(var(--glide-lo) * (var(--seg) + 0.25rem)) 0 calc(100% - var(--glide-hi) * (var(--seg) + 0.25rem) - var(--seg)) 0 round 999px);
@@ -933,14 +1017,6 @@ html.theme-vt .theme-slider {
 /* Rolling numbers: room around the digits so the roll mask never clips them. */
 .num-flow { --number-flow-mask-height: 0.18em; --number-flow-mask-width: 0.3em; font-variant-numeric: tabular-nums; }
 
-/* The "Pace" in the wordmark is Britney at the GradePace mark's angle: the font leans ~24°, the
-   mark's P ~12°, so it's skewed back by the difference (tan 24° − tan 12° ≈ tan 13.5°). */
-.wordmark-pace {
-  display: inline-block;
-  transform: skewX(13.5deg);
-  transform-origin: 0 78%; /* about the baseline, so words don't drift sideways */
-}
-
 /* Week cleared: confetti falls once, then the pieces fade out where they land. */
 .confetti-piece {
   position: absolute;
@@ -977,10 +1053,23 @@ html[data-large-text] body {
 }
 /* dvh ignores zoom, so sheets would grow past the top of the screen. */
 .sheet-surface {
-  max-height: calc(var(--screen-now) * 0.92);
+  max-height: min(var(--screen-now) * 0.92, 100%);
 }
 html[data-large-text] .sheet-surface {
-  max-height: calc(var(--screen-now) * 0.92 / 1.15);
+  max-height: min(var(--screen-now) * 0.92 / 1.15, 100%);
+}
+/* A tall sheet stops below the clock. On a closed iPhone Duo that's in the top right corner,
+   and the phone only says so from the side. */
+.sheet-room {
+  padding-top: max(env(safe-area-inset-top), min(104px, env(safe-area-inset-right) * 1.24));
+}
+@media (min-width: 640px) {
+  .sheet-room {
+    padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
+}
+@variant short {
+  .sheet-room { padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
 }
 /* Little extras (a button's icon) that go first when the header runs out of room. */
 @media (max-width: 359px) {
@@ -1306,6 +1395,17 @@ input[type="checkbox"]:not([role="switch"]):disabled {
    The scenes: painted skies, arches and shores (components/scene).
    ====================================================================== */
 .scene canvas { display: block; max-width: none; }
+/* The row of class cards melts away before a clock at the side of the screen, and at both ends where there's room. */
+/* Words that sit on the sun, which is a pale moon at night. */
+:root[data-theme="dark"] .on-disc { --ink: #111741; }
+.class-strip {
+  /* How tall it can be on a short screen, with the row under it and a strip of sea still showing. */
+  --strip: clamp(220px, calc(var(--screen) - 165px), 460px);
+  mask-image: linear-gradient(to right, transparent, #000 min(28px, env(safe-area-inset-left)), #000 calc(100% - min(28px, env(safe-area-inset-right))), transparent);
+}
+@media (min-width: 640px) {
+  .class-strip { mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
+}
 .no-bar { scrollbar-width: none; }
 .no-bar::-webkit-scrollbar { display: none; }
 /* An arch dips a hair when pressed and lights up under a mouse or the keyboard. */

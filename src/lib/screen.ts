@@ -14,10 +14,19 @@
 export const SCREEN_INIT_SCRIPT = `(function(){try{
 if((navigator.standalone||matchMedia("(display-mode: standalone)").matches)&&innerHeight)
 document.documentElement.style.setProperty("--app-height",innerHeight+"px");
-if(navigator.standalone&&innerHeight>innerWidth){
-document.documentElement.style.setProperty("--launch-height",screen.height+"px");
-document.documentElement.style.setProperty("--launch-home",(screen.height>2*screen.width?34:0)+"px");}
+var w=screen.width,h=screen.height,side=innerWidth>innerHeight,button=w===768||w===810||h===1112;
+if(navigator.standalone&&(side?w>743&&innerWidth===h:innerWidth===w)){
+document.documentElement.style.setProperty("--launch-height",(side?w:h)+"px");
+document.documentElement.style.setProperty("--launch-home",(h>2*w||w===466?34:w>743&&!button?20:0)+"px");}
 }catch(e){}})();`;
+
+/**
+ * A screen that is wide but short: a phone on its side, or an iPhone Duo opened flat.
+ * Things sit side by side there instead of stacking. `short:` in Tailwind (see globals.css).
+ */
+export const SHORT = "(min-width: 600px) and (max-height: 700px) and (orientation: landscape)";
+/** Where the tab bar stands along the left edge instead of the bottom. `rail:` in Tailwind. */
+export const RAIL = `(min-width: 1024px), ${SHORT}`;
 
 /** Whether GradePace was opened from its own icon, rather than in a browser tab. */
 export function openedFromIcon(): boolean {

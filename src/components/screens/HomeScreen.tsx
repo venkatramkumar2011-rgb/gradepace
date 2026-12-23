@@ -12,7 +12,8 @@ import { prefs } from "@/lib/prefs";
 import { checkMinimum, cumulativeGpa, currentClasses, gpaOf } from "@/lib/school";
 import { useStore } from "@/lib/store";
 import { settingsOf } from "@/lib/types";
-import { FitTitle, HOME, HomeScene, NameTitle } from "../scene/HomeScene";
+import { useShort } from "@/lib/useShort";
+import { FitTitle, homeSize, HomeScene, NameTitle } from "../scene/HomeScene";
 import { DemoBanner } from "../Onboarding";
 import { TodoRow } from "../Todo";
 import { AnimatedNumber, Modal, cx } from "../ui";
@@ -31,6 +32,11 @@ export function HomeScreen(p: ScreenProps) {
   const history = useMemo(() => averageHistory(courses, today), [courses, today]);
   const [column, setColumn] = useState<HTMLElement | null>(null);
   const [asking, setAsking] = useState(false);
+  const short = useShort();
+  const size = homeSize(short);
+  // On a low screen hello and your name share one line.
+  const oneLine = short !== null && short < 560;
+  const room = short === null ? 1 : size.roof / 212;
   const inFinals = Boolean(settings.finalsStart && settings.finalsStart <= today && today <= (settings.finalsEnd ?? addDays(settings.finalsStart, 6)));
   const name = myName(settings);
   const hello = greeting(now, name, { finals: inFinals });
@@ -51,13 +57,14 @@ export function HomeScreen(p: ScreenProps) {
         today={today}
         hidden={Boolean(settings.hideGrades)}
         column={column}
+        size={size}
         onOpen={(courseId) => p.navigate({ screen: "course", courseId })}
       />
-      <section ref={setColumn} className="pointer-events-none relative z-10 flex flex-col justify-between" style={{ height: HOME.h }}>
+      <section ref={setColumn} className="pointer-events-none relative z-10 flex flex-col justify-between" style={{ height: size.h }}>
         <h1 className="rise text-ink">
           <span className="block max-w-3xl">
-            {name ? <NameTitle hello={hello.slice(0, hello.lastIndexOf(name)).trim()} name={hello.slice(hello.lastIndexOf(name))} maxHeight={158} />
-              : <FitTitle text={hello} max={148} maxHeight={nameUnknown(settings) || avg === null ? 116 : 150} />}
+            {name && !oneLine ? <NameTitle hello={hello.slice(0, hello.lastIndexOf(name)).trim()} name={hello.slice(hello.lastIndexOf(name))} maxHeight={158 * room} />
+              : <FitTitle text={hello} max={oneLine ? 76 : 148} maxHeight={(nameUnknown(settings) || avg === null ? 116 : 150) * room} />}
           </span>
           {nameUnknown(settings) ? (
             <button type="button" onClick={() => setAsking(true)} className="press pointer-events-auto mt-1 flex h-11 items-center gap-2 text-[17px] font-semibold tracking-[-0.01em]">
@@ -119,19 +126,22 @@ function DueList(p: ScreenProps & { today: string }) {
 
   if (late.length + list.length === 0)
     return <p className="rise mt-8 text-[17px] text-ink-soft">Nothing due for the next three weeks. Enjoy it.</p>;
+  // Side by side when there's room: what's due now, then what's coming.
   return (
-    <div className="mx-auto mt-6 max-w-2xl space-y-9 lg:mx-0">
-      {late.length > 0 && (
-        <Group title="Late" tone="text-bad" note="Turned in? Check it off. Got it back? Tap to add the grade.">
-          {late.map((t) => <li key={t.key}><TodoRow todo={t} today={today} when={ago(daysBetween(t.date, today))} onOpen={() => open(t, true)} /></li>)}
-        </Group>
-      )}
-      {soon.every((g) => g.items.length === 0) && <p className="rise text-[17px] text-ink-soft">Nothing due today or tomorrow.</p>}
-      {soon.filter((g) => g.items.length > 0).map((g) => (
-        <Group key={g.title} title={g.title} count={g.items.filter((t) => !t.done).length}>
-          {g.items.map((t) => <li key={t.key}><TodoRow todo={t} today={today} onOpen={() => open(t)} /></li>)}
-        </Group>
-      ))}
+    <div className="mx-auto mt-6 max-w-2xl space-y-9 rail:mx-0 min-[1100px]:grid min-[1100px]:max-w-none min-[1100px]:grid-cols-2 min-[1100px]:items-start min-[1100px]:gap-14 min-[1100px]:space-y-0">
+      <div className="space-y-9">
+        {late.length > 0 && (
+          <Group title="Late" tone="text-bad" note="Turned in? Check it off. Got it back? Tap to add the grade.">
+            {late.map((t) => <li key={t.key}><TodoRow todo={t} today={today} when={ago(daysBetween(t.date, today))} onOpen={() => open(t, true)} /></li>)}
+          </Group>
+        )}
+        {soon.every((g) => g.items.length === 0) && <p className="rise text-[17px] text-ink-soft">Nothing due today or tomorrow.</p>}
+        {soon.filter((g) => g.items.length > 0).map((g) => (
+          <Group key={g.title} title={g.title} count={g.items.filter((t) => !t.done).length}>
+            {g.items.map((t) => <li key={t.key}><TodoRow todo={t} today={today} onOpen={() => open(t)} /></li>)}
+          </Group>
+        ))}
+      </div>
       {coming.length > 0 && (
         <Group title="Coming up">
           {(all ? coming : coming.slice(0, SHOWN)).map((t) => <li key={t.key}><TodoRow todo={t} today={today} when={dayName(t.date, today)} onOpen={() => open(t)} /></li>)}

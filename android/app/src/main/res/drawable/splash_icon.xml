@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lotus and the name while the app opens (painted by scripts/logo-art). Android shows the
+     middle circle of this, 192dp of 288. It fills whatever box it's given: Android loads it at a
+     sharper density than the screen's, so a size in dp here comes out too big. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/splash_logo" android:gravity="fill" />

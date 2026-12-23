@@ -9,7 +9,7 @@ import { brush, lessMotion, useLive } from "./useLive";
 import { stirWater } from "./water";
 
 /** Tanker's measurements, as shares of its font size. */
-interface Lettering { digit: number; plus: number; cap: number; drop: number; family: string }
+interface Lettering { digit: number; plus: number; colon: number; cap: number; drop: number; family: string }
 
 function useLettering(): Lettering | null {
   const [m, setM] = useState<Lettering | null>(null);
@@ -24,7 +24,7 @@ function useLettering(): Lettering | null {
       const o = g.measureText("0");
       const [up, down] = [o.fontBoundingBoxAscent / 100, o.fontBoundingBoxDescent / 100];
       const cap = o.actualBoundingBoxAscent / 100;
-      setM({ digit: Math.max(...[..."0123456789"].map(wide)), plus: wide("+"), cap, drop: (1 - up - down) / 2 + up - cap, family });
+      setM({ digit: Math.max(...[..."0123456789"].map(wide)), plus: wide("+"), colon: wide(":"), cap, drop: (1 - up - down) / 2 + up - cap, family });
     };
     void document.fonts.load(`100px ${family}`).catch(() => undefined).then(measure);
     return () => {
@@ -35,6 +35,7 @@ function useLettering(): Lettering | null {
 }
 
 const LINE_GAP = 0.05;
+const advance = (m: Lettering, c: string) => (c === "+" ? m.plus : c === ":" ? m.colon : m.digit);
 
 /**
  * Focus's picture, full bleed: the time in letters as big as the screen, standing in
@@ -42,10 +43,13 @@ const LINE_GAP = 0.05;
  * it passes, a flower grows up through the numbers and opens, and bougainvillea climbs
  * the edges until it meets at the top.
  */
-export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays, lit, bloom, grow, sunUp = 1, className }: {
+export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, horizon, shore, text, rays, lit, bloom, grow, sunUp = 1, className }: {
   id: string;
   w: number;
   h: number;
+  /** Where everything stands across the picture, and how much room there is for it. The middle and all of it, unless something is beside it. */
+  mid?: number;
+  span?: number;
   /** Extra sky above the top edge, for behind a phone's clock. */
   pad?: number;
   /** The letters stand between here and the waterline. */
@@ -53,7 +57,7 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
   horizon: number;
   /** Where the sea meets the sand. Past the bottom edge, it's all sea. */
   shore: number;
-  /** One or two lines of digits. */
+  /** One or two lines of digits, or one with a colon. */
   text: string[];
   /** How many rays there are. */
   rays: number;
@@ -76,8 +80,8 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
 
   // The biggest the letters can be: to the edges, or as tall as the space.
   const n = text.length;
-  const wide = Math.min(w - 36, 600);
-  const longest = type ? Math.max(...text.map((t) => [...t].reduce((x, c) => x + (c === "+" ? type.plus : type.digit), 0))) : 1;
+  const wide = text[0].length > 3 ? Math.min(span - 72, 860) : Math.min(span - 36, 600);
+  const longest = type ? Math.max(...text.map((t) => [...t].reduce((x, c) => x + advance(type, c), 0))) : 1;
   const size = type ? Math.min(wide / longest, (horizon + 5 - top) / (n * type.cap + (n - 1) * LINE_GAP)) : 0;
   const cap = type ? type.cap * size : 0;
   const first = horizon + 5 - (n * cap + (n - 1) * LINE_GAP * size);
@@ -89,7 +93,7 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
   // With motion off the picture is still, so it's drawn again as each ray fills.
   const step = typeof window !== "undefined" && lessMotion() ? `${rays}-${Math.floor(lit * rays)}-${text.join()}-${grow.toFixed(2)}` : "";
 
-  useLive(host, id, JSON.stringify([w, h, pad, Math.round(top), Math.round(horizon), Math.round(shore), n, Math.round(size), step]), ({ scale, dark, sky, paper, still, host: el }) => {
+  useLive(host, id, JSON.stringify([w, h, mid, span, pad, Math.round(top), Math.round(horizon), Math.round(shore), n, Math.round(size), step]), ({ scale, dark, sky, paper, still, host: el }) => {
     const [cb, cs, cf, cv] = [back.current, sea.current, flower.current, vines.current];
     if (!cb || !cs || !cf || !cv || !type || w < 80 || h < 160 || horizon < 60) return null;
     const a = artist();
@@ -104,11 +108,12 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
     const mirror = document.createElement("canvas");
     const gm = brush(mirror, w, h, 0.5);
 
-    const across = Math.min(w, 620);
-    const sun = { x: w / 2, r: Math.min(across * 0.36, (horizon - top) * 0.46) };
+    // Never so wide that the flower hides short numbers.
+    const across = Math.min(span, 620, (horizon - top) * 1.5);
+    const sun = { x: mid, r: Math.min(across * 0.36, (horizon - top) * 0.46) };
     const sunY = (up: number) => mix(horizon + sun.r * 0.25, Math.max(top + sun.r * 0.7, horizon - (horizon - top) * 0.56), up);
     // The flower stands in the water a little way out from the horizon.
-    const base = { x: w / 2, y: horizon + Math.min(54, (Math.min(shore, h) - horizon) * 0.26) };
+    const base = { x: mid, y: horizon + Math.min(54, (Math.min(shore, h) - horizon) * 0.26) };
     const headUp = (g: number) => mix(horizon - 8, n > 1 ? first + cap + size * LINE_GAP * 0.5 : horizon - cap * 0.34, g);
     const headR = (g: number) => across * mix(0.085, n > 1 ? 0.155 : 0.13, g);
     const box = { x: base.x - across * 0.42, y: Math.max(0, headUp(1) - headR(1) * 1.5), w: across * 0.84, h: 0 };
@@ -120,15 +125,16 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
 
     // The bougainvillea is an arch as wide as the screen, so it frames everything.
     const phone = w <= 640;
+    const slim = phone || h <= 700; // on a short screen the controls come close to the edge
     const arch = { x: -4, w: w + 8, crown: phone ? Math.max(30, top - 104) : 26, base: h + 6 };
     const vine = new Bower(w, h, scale, 0, 0.12);
-    climb(vine, s, arch, Math.round(phone ? w * 0.5 + h * 0.34 : w * 0.9 + h * 0.7), 23, { deep: phone ? 25 : 44, tip: phone ? 11 : 20, size: phone ? 1.05 : 1.25 });
+    climb(vine, s, arch, Math.round(phone ? w * 0.5 + h * 0.34 : w * 0.9 + h * 0.7), 23, { deep: slim ? 25 : 44, tip: slim ? 11 : 20, size: slim ? 1.05 : 1.25 });
     vine.ready();
 
     const paintSky = (shown: number, count: number, up: number) => {
       a.scene(g0, { w, h: pad + horizon + 8, scale }, 2, {
         ...pal, uSun: [sun.x, pad + sunY(up)], uSunR: sun.r, uHz: pad + horizon, uRayN: count, uLit: shown,
-        uRing0: sun.r + 9, uRing1: Math.hypot(w / 2, horizon) * 1.05, uFaint: 2,
+        uRing0: sun.r + 9, uRing1: Math.hypot(Math.max(mid, w - mid), horizon) * 1.05, uFaint: 2,
       });
       grain(g0, 0.1, 0, 0, w, pad + horizon + 8);
     };
@@ -165,7 +171,7 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
       gm.fillStyle = dark ? "#7c84dd" : "#15110f";
       gm.font = `400 ${size}px ${type.family}`;
       gm.textAlign = "center";
-      words.forEach((line, i) => gm.fillText(line, w / 2, first + cap + i * (cap + size * LINE_GAP)));
+      words.forEach((line, i) => gm.fillText(line, mid, first + cap + i * (cap + size * LINE_GAP)));
       gm.drawImage(cf, box.x, box.y, box.w, box.h);
       tex.mirror(mirror);
     };
@@ -227,7 +233,7 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
         g1.translate(0, -seaTop);
         a.scene(g1, { w, h, scale }, 1, {
           ...pal, uSun: [sun.x, horizon], uSunR: sun.r * 0.8, uHz: horizon, T: time % 600, ring, uShine: 0.8,
-          uFade: shore < h ? [shore + 24, h - 2] : [1e5, 1e6], ...water.uniforms(time),
+          uFade: shore < h ? [Math.min(shore + 24, h - 12), h - 2] : [1e5, 1e6], ...water.uniforms(time),
         }, tex, [seaTop, h]);
         g1.restore();
         grain(g1, 0.09, 0, 8, w, Math.min(shore + 14, h) - seaTop - 8);
@@ -245,11 +251,11 @@ export function FocusPoster({ id, w, h, pad = 0, top, horizon, shore, text, rays
     <div ref={host} aria-hidden className={cx("scene", className)} style={{ width: w, height: h }} data-scene="focus">
       <canvas ref={back} className="absolute left-0" style={{ top: -pad, width: w, height: pad + horizon + 8 }} />
       {type && (
-        <div className="poster absolute inset-x-0 top-0 text-ink" style={{ fontSize: size, lineHeight: 1 }}>
+        <div className="poster absolute top-0 text-ink" style={{ left: mid - w / 2, width: w, fontSize: size, lineHeight: 1 }}>
           {text.map((line, i) => (
             <span key={i} className="absolute inset-x-0 flex justify-center" style={{ top: first + i * (cap + size * LINE_GAP), height: cap }}>
               {[...line].map((c, j) => (
-                <BigDigit key={line.length - j} c={c} width={(c === "+" ? type.plus : type.digit) * size} drop={type.drop * size} />
+                <BigDigit key={line.length - j} c={c} width={advance(type, c) * size} drop={type.drop * size} />
               ))}
             </span>
           ))}

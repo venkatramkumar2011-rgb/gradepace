@@ -60,7 +60,7 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
     const wide = w >= 640;
     const g0 = brush(cb, w, UP + horizon + 6, scale);
     const g1 = brush(cf, w, SEA.h + 6, scale);
-    const sun = { x: box.left + box.width / 2, y: horizon + 4, r: wide ? 148 : 116 };
+    const sun = { x: box.left + box.width / 2, y: horizon + 4, r: Math.min(wide ? 148 : 116, horizon * 0.42) };
     const sky0 = { w, h: UP + horizon + 6, scale };
     const tex = a.textures();
     tex.coast(shore.ys);
@@ -71,7 +71,7 @@ export function CourseScene({ horizon, history, req, today, goal, now, hidden, c
     const gf = brush(fan, w, SEA.h + 6, scale);
     if (open) {
       const [y0, y1] = [shore.yFor(Math.min(req.maxAchievable, 104)), shore.yFor(req.minAchievable)];
-      const far = end + 40;
+      const far = wide ? end + 40 : Math.max(end + 40, w + 2);
       const n = 9;
       const reach = (y: number) => ty + ((y - ty) * (far - tx)) / (end - tx);
       for (let i = 0; i < n * 2; i++) {

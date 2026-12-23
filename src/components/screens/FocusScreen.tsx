@@ -13,6 +13,7 @@ import { todosBetween } from "@/lib/dayPlan";
 import { play } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
 import type { Course } from "@/lib/types";
+import { useShort } from "@/lib/useShort";
 import { AnimatedDuration, AnimatedNumber, Modal, cx } from "../ui";
 import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
@@ -175,6 +176,9 @@ export function FocusScreen(p: ScreenProps) {
   const screen = useSize(stage);
   const space = usePlace(room4, stage, plan);
   const base = usePlace(dock, stage, plan);
+  // Beside the controls on a short screen; everywhere else as wide as the screen, in line with them.
+  const short = useShort() !== null;
+  const mid = space ? (space.left + space.right) / 2 : 0;
   const planned = pomodoro ? pomodoro.work : state.minutes;
   const rays = raysFor(planned);
   const bump = (dir: 1 | -1) => {
@@ -198,13 +202,14 @@ export function FocusScreen(p: ScreenProps) {
     <div>
       <div ref={setStage} className="focus-stage absolute inset-x-0 top-0">
         {screen.w > 0 && space && base && (
-          <FocusPoster id="focus-plan" className="absolute left-0 top-0" w={screen.w} h={screen.h} pad={72}
-            top={space.top} horizon={space.bottom} shore={base.bottom + 26} text={[String(amount)]}
+          <FocusPoster id="focus-plan" className="absolute left-0 top-0" w={screen.w} h={screen.h} pad={100}
+            mid={mid} span={short ? space.right - space.left + 36 : 2 * Math.min(mid, screen.w - mid)}
+            top={space.top} horizon={space.bottom} shore={short ? screen.h - 34 : base.bottom + 26} text={[String(amount)]}
             rays={rays.count} lit={1} bloom={0.34} grow={Math.min(1, (pomodoro ? pomodoroTotalMin(pomodoro) : state.minutes) / 110)} />
         )}
       </div>
 
-      <section ref={setPlan} className="focus-plan relative z-10 mx-auto flex max-w-md flex-col text-center" aria-label="Plan a focus session">
+      <section ref={setPlan} className="focus-plan relative z-10 mx-auto flex max-w-md flex-col text-center short:max-w-none short:justify-center short:pb-4" aria-label="Plan a focus session">
         {due && !due.schedule.auto && (
           <DueFocusBanner due={due} onStart={startScheduled}
             onSkip={() => save({ ...state, skipped: skipKey(due.schedule.id, clockNow) })} />
@@ -225,9 +230,9 @@ export function FocusScreen(p: ScreenProps) {
 
         {/* The numbers themselves are painted behind this. */}
         <p className="sr-only" aria-live="polite">{amount} {unit}</p>
-        <div ref={setRoom4} className="mt-4 min-h-24 flex-1" />
+        <div ref={setRoom4} className="focus-room mt-4 min-h-24 flex-1" />
 
-        <div className="on-sea pt-[clamp(48px,9svh,84px)]">
+        <div className="focus-controls pt-[clamp(48px,9svh,84px)] short:pt-3">
           <button type="button" onClick={() => setSheet("class")} disabled={p.courses.length === 0}
             className="press group mx-auto flex h-11 max-w-full items-center gap-1.5 text-[17px] font-semibold tracking-[-0.01em] text-ink">
             <span className="truncate">{unit} {course ? <>of <span key={course.id} className="swap-in inline-block">{course.name}</span></> : "of focus"}</span>
@@ -243,7 +248,7 @@ export function FocusScreen(p: ScreenProps) {
             ) : PRESETS.map((m) => (
               <button key={m} type="button" onClick={() => save({ ...state, minutes: m })} aria-pressed={state.minutes === m} aria-label={`${m} minutes`}
                 className={cx("press poster focus-dot rounded-full text-[25px] leading-none transition-colors",
-                  state.minutes === m ? "bg-[#fffaf0] text-[#15110f]" : "bg-white/18 text-[#fffaf0] hover:bg-white/28")}>
+                  state.minutes === m ? "bg-[#fffaf0] text-[#15110f]" : "focus-chip")}>
                 {m}
               </button>
             ))}
@@ -321,22 +326,23 @@ function Step({ dir, label, onClick }: { dir: 1 | -1; label: string; onClick: ()
   const Icon = dir < 0 ? Minus : Plus;
   return (
     <button type="button" onClick={onClick} aria-label={label}
-      className="press focus-dot grid place-items-center rounded-full bg-white/18 text-[#fffaf0] hover:bg-white/28">
+      className="press focus-dot focus-chip grid place-items-center rounded-full">
       <Icon className="size-5" strokeWidth={2.6} />
     </button>
   );
 }
 
 /** Where an element sits inside another, measured again whenever either changes size. */
-function usePlace(el: HTMLElement | null, inside: HTMLElement | null, watch: HTMLElement | null): { top: number; bottom: number } | null {
-  const [at, setAt] = useState<{ top: number; bottom: number } | null>(null);
+interface Place { top: number; bottom: number; left: number; right: number }
+function usePlace(el: HTMLElement | null, inside: HTMLElement | null, watch: HTMLElement | null): Place | null {
+  const [at, setAt] = useState<Place | null>(null);
   useLayoutEffect(() => {
     if (!el || !inside) return;
     const read = () => {
       const [a, b] = [el.getBoundingClientRect(), inside.getBoundingClientRect()];
       const zoom = b.width / Math.max(1, inside.offsetWidth);
-      const next = { top: (a.top - b.top) / zoom, bottom: (a.bottom - b.top) / zoom };
-      setAt((p) => (p && Math.abs(p.top - next.top) + Math.abs(p.bottom - next.bottom) < 0.5 ? p : next));
+      const next = { top: (a.top - b.top) / zoom, bottom: (a.bottom - b.top) / zoom, left: (a.left - b.left) / zoom, right: (a.right - b.left) / zoom };
+      setAt((p) => (p && (Object.keys(next) as (keyof Place)[]).every((k) => Math.abs(p[k] - next[k]) < 0.5) ? p : next));
     };
     read();
     const ro = new ResizeObserver(read);
@@ -426,19 +432,28 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
   // Each stretch of focus or break gets its own sun; the flowers climb over the whole session.
   const span = raysFor(phase ? phase.phaseTotalMs / 60_000 : session.plannedMin);
   const whole = Math.min(1, ((done ? (session.endedAt ?? now) : now) - session.startedAt) / total);
-  const [win, setWin] = useState({ w: 0, h: 0 });
+  const [win, setWin] = useState({ w: 0, h: 0, top: 0, left: 0, right: 0 });
+  const edges = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     // Large text zooms the page, so measure in the page's own pixels.
     const zoom = () => parseFloat(getComputedStyle(document.body).zoom) || 1;
-    const read = () => setWin({ w: window.innerWidth / zoom(), h: window.innerHeight / zoom() });
+    const read = () => {
+      const e = getComputedStyle(edges.current!);
+      const [top, right, left] = [e.paddingTop, e.paddingRight, e.paddingLeft].map(parseFloat);
+      setWin({ w: window.innerWidth / zoom(), h: window.innerHeight / zoom(), top, right, left });
+    };
     read();
-    window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
+    // Watched here, not by the window's "resize": that comes too early when an iPhone Duo unfolds.
+    const ro = new ResizeObserver(read);
+    ro.observe(edges.current!.parentElement!);
+    ro.observe(edges.current!, { box: "border-box" });
+    return () => ro.disconnect();
   }, []);
   const friends = room.friends.length > 0;
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const foot = useSize(panel).h;
-  const [notch, setNotch] = useState(0);
+  // One line when the screen is wider than it is tall, so the numbers can be bigger.
+  const oneLine = useShort() !== null;
   const total_ = Math.max(0, Math.ceil(left / 1000));
   const pad2 = (v: number) => String(v).padStart(2, "0");
   // The numbers end where the water starts, a little above the words.
@@ -454,16 +469,16 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
 
   return (
     <div className="focus-overlay fixed inset-0 z-[60] overflow-hidden" role="dialog" aria-modal="true" aria-label="Focus session">
-      <span ref={(el) => setNotch(el?.offsetHeight ?? 0)} aria-hidden className="absolute h-[env(safe-area-inset-top)] w-0" />
+      <span ref={edges} aria-hidden className="invisible absolute pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]" />
       {win.w > 0 && foot > 0 && (
         <FocusPoster id={`focus-${session.id}`} className="absolute left-0 top-0" w={win.w} h={win.h}
-          top={notch + 22} horizon={horizon} shore={win.h + 90}
-          text={done ? [`+${minutes}`] : [pad2(Math.floor(total_ / 60)), pad2(total_ % 60)]}
+          mid={(win.left + win.w - win.right) / 2} span={win.w - win.left - win.right} top={win.top + 22} horizon={horizon} shore={win.h + 90}
+          text={done ? [`+${minutes}`] : oneLine ? [`${pad2(Math.floor(total_ / 60))}:${pad2(total_ % 60)}`] : [pad2(Math.floor(total_ / 60)), pad2(total_ % 60)]}
           rays={span.count} lit={done ? (session.completed ? 1 : whole) : progress}
           bloom={done && session.completed ? 1 : mix(0.16, 1, whole)} grow={done && session.completed ? 1 : mix(0.08, 1, whole)}
           sunUp={done ? 1 : mix(0.12, 1, Math.min(1, whole * 1.5))} />
       )}
-      <div ref={setPanel} className="on-sea absolute inset-x-0 bottom-0 mx-auto flex max-w-md flex-col items-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-ink">
+      <div ref={setPanel} className="on-sea absolute bottom-0 left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] mx-auto flex max-w-md flex-col items-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-ink">
         {!done && <span role="timer" className="sr-only">{Math.floor(total_ / 60)} minutes {total_ % 60} seconds left</span>}
         <p className="poster max-w-full truncate text-[36px] leading-[1.02]">
           {done ? (session.completed ? (together.length ? `You and ${together.join(" and ")} did it` : "You did it") : "Session ended")
@@ -479,7 +494,7 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
 
         {friends && <div className="mt-3"><FriendsRow room={room} mine={mine} now={now} small /></div>}
 
-        <div className="mt-4 w-full">
+        <div className="mt-4 w-full short:mt-2.5">
           {done ? (
             <button type="button" onClick={onClose} className="press sun-button poster h-[62px] w-full rounded-full text-[28px] leading-none">
               Done

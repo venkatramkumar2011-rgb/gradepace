@@ -18,7 +18,16 @@ export interface ArcadeClass {
 
 /** Heights in the picture, top to bottom, in CSS px. The sky also runs UP px above it, behind banners. */
 const UP = 320;
-export const HOME = { roof: 212, crown: 238, base: 408, foot: 478, shoreTop: 500, shoreBottom: 548, h: 612 };
+const TALL = { roof: 212, crown: 238, base: 408, foot: 478, shoreTop: 500, shoreBottom: 548, h: 612 };
+/** The same picture on a phone lying on its side. */
+const LOW: typeof TALL = { roof: 92, crown: 112, base: 222, foot: 286, shoreTop: 304, shoreBottom: 344, h: 404 };
+export type HomeSize = typeof TALL;
+
+/** How tall to build it: whole on most screens, lower on a short one so the shore still fits on it. */
+export function homeSize(short: number | null): HomeSize {
+  const k = short === null ? 1 : clamp((short - 400) / 300);
+  return Object.fromEntries(Object.entries(TALL).map(([name, v]) => [name, Math.round(mix(LOW[name as keyof HomeSize], v, k))])) as HomeSize;
+}
 const NARROW = 64; // slimmest an arch bay can get before the arcade scrolls sideways
 
 export const signed = (v: number, decimals = 1) => {
@@ -43,7 +52,7 @@ function bays(count: number, w: number, column: { left: number; width: number })
  * wall are points to spare. The coastline in front is your average over the term,
  * with a pink dot on today.
  */
-export function HomeScene({ classes, history, average, today, hidden, column, onOpen, children }: {
+export function HomeScene({ classes, history, average, today, hidden, column, size, onOpen, children }: {
   classes: ArcadeClass[];
   history: GradePoint[];
   average: number | null;
@@ -52,6 +61,7 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
   hidden: boolean;
   /** The element whose left edge and width the arches line up with. */
   column: HTMLElement | null;
+  size: HomeSize;
   onOpen: (id: string) => void;
   children?: ReactNode;
 }) {
@@ -65,12 +75,12 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
   const b = box && bays(classes.length, box.w, box);
   const shore = useMemo(
     () => (box ? shoreline(hidden ? [] : history, {
-      width: box.w, top: HOME.shoreTop, bottom: HOME.shoreBottom, today, now: hidden ? null : average,
+      width: box.w, top: size.shoreTop, bottom: size.shoreBottom, today, now: hidden ? null : average,
       todayX: Math.min(box.left + box.width * 0.72, box.w - 60),
     }) : null),
-    [box, history, average, today, hidden],
+    [box, history, average, today, hidden, size],
   );
-  const look = JSON.stringify([classes.map((c) => c.gap), history.length, average, hidden, b]);
+  const look = JSON.stringify([classes.map((c) => c.gap), history.length, average, hidden, b, size.h]);
 
   useLive(host, "home", look, ({ w, scale, dark, sky, paper, still, host: el0 }) => {
     const [cb, cw, cf] = [back.current, wall.current, front.current];
@@ -78,8 +88,9 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
     const a = artist();
     const pal = paletteFor("gold", { sky, paper });
     const st = STUCCO[sky.time];
-    const { roof, crown, base, foot, h } = HOME;
+    const { roof, crown, base, foot, h } = size;
     const tall = base - crown;
+    const fit = (base - roof) / (TALL.base - TALL.roof);
     const wide = w >= 640;
     const g0 = brush(cb, w, UP + foot + 6, scale);
     const g1 = brush(cw, b.width, foot + 6, Math.min(scale, 4000 / b.width));
@@ -89,8 +100,8 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
     const high = dark ? 0 : Math.sin(Math.PI * clamp(sky.sun));
     const sun = {
       x: b.left + Math.min(box!.width, 1080) * (wide ? mix(0.5, 0.78, sky.sun) : dark ? 0.62 : mix(0.26, 0.7, sky.sun)),
-      y: roof + (wide ? mix(4, -70, high) : mix(2, -46, high)),
-      r: wide ? 128 : 92,
+      y: roof + (wide ? mix(4, -70, high) : mix(2, -46, high)) * fit,
+      r: (wide ? Math.min(128, w * 0.16) : 92) * fit,
     };
     const sky0 = { w, h: UP + foot + 6, scale };
     const sea0 = { w, h, scale };
@@ -98,7 +109,7 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
     // How full each arch is. A quarter-full arch is a long way off; it never looks dead.
     const reach = Math.max(9, ...classes.map((c) => Math.min(30, -(c.gap ?? 0)) * 1.12));
     const level = (gap: number | null) => (hidden ? 0.8 : gap === null ? 0 : clamp(1 + Math.min(0, gap) / reach, 0.14, 1));
-    const spill = (gap: number | null) => (hidden || gap === null || gap <= 0 ? 0 : 26 + Math.min(gap, 8) * 7.5);
+    const spill = (gap: number | null) => (hidden || gap === null || gap <= 0 ? 0 : (26 + Math.min(gap, 8) * 7.5) * fit);
     const x = (i: number) => b.left + i * b.pitch + (b.pitch - b.arch) / 2;
 
     const paths = classes.map((_, i) => archPath(x(i), b.arch, crown, base));
@@ -201,9 +212,9 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
       g2.clearRect(0, 0, w, h);
       g2.save();
       g2.translate(0, -foot + 3);
-      a.scene(g2, sea0, 1, { ...pal, uSun: [sun.x, roof], uSunR: sun.r, uHz: foot, T: time % 600, uFade: [HOME.shoreBottom + 22, h - 2], ...water.uniforms(time) }, tex, [foot - 3, h]);
+      a.scene(g2, sea0, 1, { ...pal, uSun: [sun.x, roof], uSunR: sun.r, uHz: foot, T: time % 600, uFade: [size.shoreBottom + 22, h - 2], ...water.uniforms(time) }, tex, [foot - 3, h]);
       g2.restore();
-      grain(g2, 0.1, 0, 6, w, HOME.shoreBottom + 18 - foot);
+      grain(g2, 0.1, 0, 6, w, size.shoreBottom + 18 - foot);
       if (shore.real) {
         const { x: dx, y: dy } = shore.today;
         g2.fillStyle = st.wall;
@@ -216,7 +227,7 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
         g2.fill();
       }
     };
-    const water = stirWater(el0, still, { top: foot, bottom: HOME.shoreBottom + 10 });
+    const water = stirWater(el0, still, { top: foot, bottom: size.shoreBottom + 10 });
     const onScroll = () => reflect();
     const el = scroller.current;
     el?.addEventListener("scroll", onScroll, { passive: true });
@@ -250,22 +261,22 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
   // The night/dawn/day sky colors sit under the canvas, so nothing flashes white before it paints.
   const empty = classes.length === 0;
   return (
-    <div ref={host} className="scene absolute inset-x-0 z-0" style={{ height: HOME.h }} data-scene="home">
-      <canvas ref={back} aria-hidden className="absolute left-0 w-full" style={{ top: -UP, height: UP + HOME.foot + 6 }} />
-      <div ref={scroller} className="no-bar absolute inset-x-0 top-0 overflow-x-auto overflow-y-hidden" style={{ height: HOME.foot + 6 }}>
-        <div className="relative" style={{ width: b?.width ?? "100%", height: HOME.foot + 6 }}>
-          <canvas ref={wall} aria-hidden className="absolute left-0 top-0" style={{ width: b?.width, height: HOME.foot + 6 }} />
+    <div ref={host} className="scene absolute inset-x-0 z-0" style={{ height: size.h }} data-scene="home">
+      <canvas ref={back} aria-hidden className="absolute left-0 w-full" style={{ top: -UP, height: UP + size.foot + 6 }} />
+      <div ref={scroller} className="no-bar absolute inset-x-0 top-0 overflow-x-auto overflow-y-hidden" style={{ height: size.foot + 6 }}>
+        <div className="relative" style={{ width: b?.width ?? "100%", height: size.foot + 6 }}>
+          <canvas ref={wall} aria-hidden className="absolute left-0 top-0" style={{ width: b?.width, height: size.foot + 6 }} />
           {b && !empty && (
-            <ul className="absolute inset-x-0 z-10" style={{ top: HOME.crown }}>
+            <ul className="absolute inset-x-0 z-10" style={{ top: size.crown }}>
               {classes.map((c, i) => (
-                <li key={c.id} className="absolute" style={{ left: b.left + i * b.pitch, width: b.pitch, height: HOME.foot - HOME.crown }}>
+                <li key={c.id} className="absolute" style={{ left: b.left + i * b.pitch, width: b.pitch, height: size.foot - size.crown }}>
                   <button
                     type="button"
                     onClick={() => onOpen(c.id)}
                     aria-label={`Open ${c.name}: ${c.gap === null ? "no grades yet" : `${Math.abs(c.gap).toFixed(1)} points ${c.gap < 0 ? "below" : "above"} your goal`}`}
                     className="arch-button group flex size-full flex-col items-center justify-end rounded-t-full"
                   >
-                    <ArchLabel name={c.name} gap={c.gap} wide={b.pitch > 120} />
+                    <ArchLabel name={c.name} gap={c.gap} wide={b.pitch > 120} height={size.foot - size.base - 6} />
                   </button>
                 </li>
               ))}
@@ -273,7 +284,7 @@ export function HomeScene({ classes, history, average, today, hidden, column, on
           )}
         </div>
       </div>
-      <canvas ref={front} aria-hidden className="pointer-events-none absolute left-0 w-full" style={{ top: HOME.foot - 3, height: HOME.h - HOME.foot + 6 }} />
+      <canvas ref={front} aria-hidden className="pointer-events-none absolute left-0 w-full" style={{ top: size.foot - 3, height: size.h - size.foot + 6 }} />
       {children}
     </div>
   );
@@ -286,9 +297,9 @@ export function shortName(name: string, room = 11): string {
   return words.join(" ");
 }
 
-function ArchLabel({ name, gap, wide }: { name: string; gap: number | null; wide: boolean }) {
+function ArchLabel({ name, gap, wide, height }: { name: string; gap: number | null; wide: boolean; height: number }) {
   return (
-    <span className="block w-full px-0.5 text-center" style={{ height: HOME.foot - HOME.base - 6 }}>
+    <span className="block w-full px-0.5 text-center" style={{ height }}>
       <span className={cx("block truncate pt-1 font-semibold leading-tight tracking-[-0.01em] text-ink", wide ? "text-[15px]" : "text-[12.5px]")}>{wide ? name : shortName(name)}</span>
       <span className={cx("poster pv mt-0.5 inline-block leading-none", wide ? "text-[34px]" : "text-[27px]", gap !== null && gap > 0 ? "text-bloom" : "text-ink")}>
         {gap === null ? "new" : signed(gap)}

@@ -60,7 +60,7 @@ export function TimerDock({ onOpenCourse }: { onOpenCourse: (courseId: string) =
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 lg:bottom-6 lg:left-24"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex justify-center px-float rail:bottom-6 rail:left-24"
       aria-live="polite"
     >
       {timer && course ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { RAIL, SHORT } from "@/lib/screen";
 import { Bower, clamp, mix, smooth, sprites } from "./flora";
 import { artist } from "./gl";
 import { paletteFor, rgb } from "./palettes";
@@ -9,7 +10,7 @@ import { brush, lessMotion, useLive } from "./useLive";
 import { stirWater } from "./water";
 
 /** How tall the tide stands at the bottom of the screen, above any phone's home bar: enough to show over the tab bar. */
-const TIDE = { phone: 134, wide: 104 };
+const TIDE = { phone: 134, wide: 104, short: 72 };
 /** The longest a vine gets, so a very long page can't ask for a giant canvas. */
 const LONGEST = 6000;
 
@@ -83,7 +84,10 @@ function Vines({ side }: { side: "left" | "right" }) {
       const end = pictureEnd(page);
       const top = Math.round((end ?? 360) - page.getBoundingClientRect().top - window.scrollY - 24);
       const h = Math.min(LONGEST, page.offsetHeight - top);
-      const w = page.clientWidth >= 640 ? 74 : 26;
+      // On a big screen it fills whatever space there is beside the words, and no more.
+      const [all, words] = [page.getBoundingClientRect(), page.querySelector("main")?.getBoundingClientRect()];
+      const beside = !words ? parseFloat(getComputedStyle(page).getPropertyValue("--edge")) : side === "left" ? words.left - all.left : all.right - words.right;
+      const w = page.clientWidth >= 640 ? Math.round(Math.min(74, Math.max(40, beside + 8))) : 26;
       setSize((s) => (h < 160 ? null : s && s.w === w && s.top === top && Math.abs(s.h - h) < 8 ? s : { w, top, h }));
     };
     read();
@@ -96,7 +100,7 @@ function Vines({ side }: { side: "left" | "right" }) {
       ro.disconnect();
       scene.disconnect();
     };
-  }, []);
+  }, [side]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -116,7 +120,7 @@ function Vines({ side }: { side: "left" | "right" }) {
       // Thick clumps with thinner stretches between them, mostly off the edge of the screen.
       vine.scatter(s, Math.round(h * (phone ? 0.13 : 0.3)), side === "left" ? 11 : 58, [0, 0, w, h], (x, y, rnd) => {
         const wave = 0.5 + 0.5 * Math.sin(y * 0.0135 + (side === "left" ? 0 : 2.4)) * Math.cos(y * 0.0047 + 1.3);
-        const reach = (phone ? mix(0, 6, wave) : mix(8, 46, wave)) * smooth(0, 90, y) + (phone ? 0 : 3);
+        const reach = (phone ? mix(0, 6, wave) : mix(8, Math.min(46, w - 28), wave)) * smooth(0, 90, y) + (phone ? 0 : 3);
         const off = side === "left" ? x : w - x;
         return off < reach * (0.55 + rnd() * 0.6) ? y / h : null;
       }, { size: phone ? 0.68 : 1.1 });
@@ -187,11 +191,19 @@ function Tide() {
   const [h, setH] = useState(TIDE.phone);
 
   useLayoutEffect(() => {
-    const wide = window.matchMedia("(min-width: 1024px)");
-    const read = () => setH((wide.matches ? TIDE.wide : TIDE.phone) + (safe.current?.offsetHeight ?? 0));
+    const [short, rail] = [SHORT, RAIL].map((q) => window.matchMedia(q));
+    const read = () => setH((short.matches ? TIDE.short : rail.matches ? TIDE.wide : TIDE.phone) + (safe.current?.offsetHeight ?? 0));
     read();
-    wide.addEventListener("change", read);
-    return () => wide.removeEventListener("change", read);
+    // Unfolding an iPhone Duo sends "resize" before these questions have their new answers.
+    const asks: EventTarget[] = [window, short, rail];
+    for (const ask of asks) ask.addEventListener(ask === window ? "resize" : "change", read);
+    // The strip for the home bar can change on its own too, when the phone turns.
+    const ro = new ResizeObserver(read);
+    if (safe.current) ro.observe(safe.current);
+    return () => {
+      for (const ask of asks) ask.removeEventListener(ask === window ? "resize" : "change", read);
+      ro.disconnect();
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -236,8 +248,9 @@ function Tide() {
     tex.coast(Array.from({ length: 65 }, (_, i) => shore + 7 * Math.sin((i / 64) * w * 0.013 + 0.6)));
     const stir = stirWater(el, still, { top: 30, bottom: h }, (y) => h - y);
     const wide = w >= 640;
+    const low = window.matchMedia(SHORT).matches;
     const lilies = lotuses(a, wide
-      ? [{ x: w * 0.3, y: 72, r: 23 }, { x: w * 0.92, y: 80, r: 29 }]
+      ? [{ x: w * 0.3, y: low ? 52 : 72, r: low ? 16 : 23 }, { x: w * 0.92, y: low ? 58 : 80, r: low ? 20 : 29 }]
       : [{ x: w * 0.86, y: 61, r: 17 }], scale, dark);
     const ring = new Float32Array(lilies.ring);
     for (let i = 0; i < 12; i += 3) if (ring[i + 2] > 0) ring[i + 1] = h - ring[i + 1];

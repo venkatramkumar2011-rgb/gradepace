@@ -75,8 +75,9 @@ The iPhone launch screen is set in `Info.plist` (`UILaunchScreen`): the `LaunchL
 picture on the `Paper` color, which has a light and a dark version. (Testing a change to
 it? The simulator keeps the old picture: run `xcrun simctl spawn booted launchctl stop
 com.apple.splashboard`, delete the app's `Library/SplashBoard`, and install again.)
-Android's is `res/drawable/splash.xml` on `@color/paper`. The old
-storyboard version showed a black screen, then no logo, on the simulator.
+Android's is `res/drawable/splash_icon.xml` on `@color/paper`; it must fill its box, because a size in dp there comes out too big and gets cut off. The old
+storyboard version showed a black screen, then no logo, on the simulator. Both stay up until
+the site has painted (`LaunchCover` in `CapacitorView.swift`, `MainActivity.java`).
 
 The website saved to an iPhone's Home Screen opens on a picture too: `public/launch`, one
 per screen size, day and night, listed in `src/lib/launch.ts`. Repaint them with
@@ -122,7 +123,7 @@ where the browser allows it.
   team's reverse domain, before the first store upload. It can't change after. On
   iPhone, change the four extensions' bundle ids and the App Group to match
   (`FocusWall.swift`, `WidgetSnapshot.swift` and the `.entitlements` files).
-- App icons: `npx @capacitor/assets generate` from a 1024×1024 icon. (Leave its splash
-  screens out; ours are above.)
+- App icons and opening screens come from `scripts/logo-art` (how to run it is at the top of
+  `page.tsx`). `@capacitor/assets` isn't needed.
 - Apple asks why an app isn't just a website. The study rooms, haptics, offline
   use, the widget and Focus blocking are the answer.

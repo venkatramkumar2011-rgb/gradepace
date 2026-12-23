@@ -16,28 +16,37 @@ const D = Math.PI / 180;
 const HALF = 9.6;
 const angle = (i: number) => (168 - i * 26) * D;
 
-/** Sizes for the sun and its rays at this width. */
-function sunFor(box: Box) {
-  const wide = box.width >= 640;
+/** How wide the text column has to be for the big sun. */
+const BIG = 560;
+
+/** Sizes for the sun and its rays at this width. `beside` is how far they may reach when the sun stands at the right of the words. */
+function sunFor(box: Box, beside: number) {
+  if (beside > 0) {
+    const r = beside * 0.35;
+    return { wide: false, cx: box.left + box.width - beside * 0.95, r, r0: r + 8, min: r + 20, max: beside * 0.7 };
+  }
+  const wide = box.width >= BIG;
   const r = wide ? 104 : Math.min(70, box.w * 0.175);
   // Every ray shares one scale, so a longer ray always means a busier day.
-  const max = wide ? 226 : Math.min((box.w / 2 - 22) / Math.cos(12 * D) - 24, sunHeight(box.w) - 78);
+  const max = wide ? 226 : Math.min((Math.min(box.w, box.width + 40) / 2 - 22) / Math.cos(12 * D) - 24, Math.min(216, box.w / 2 + 26) - 78);
   return { wide, cx: box.left + box.width / 2, r, r0: r + 9, min: r + 26, max };
 }
 
 /** How tall the sun and its labels stand, given the text column's width. */
-export const sunHeight = (column: number) => (column >= 640 ? 326 : Math.min(216, column / 2 + 26));
+export const sunHeight = (column: number) => (column >= BIG ? 326 : Math.min(216, column / 2 + 26));
 
 /**
  * The week as a sun: one ray a day, longer when the day is busier. Days gone by
  * are pink, today burns red-orange, and a tulip opens on days with a test.
  */
-export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
+export function WeekSun({ rays, today, selected, horizon, column, beside = 0, onSelect }: {
   rays: DayRay[];
   today: string;
   selected: string;
   horizon: number;
   column: HTMLElement | null;
+  /** On a short screen the sun stands at the right of the heading, and its rays and labels reach this far. */
+  beside?: number;
   onSelect: (date: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -45,11 +54,11 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
   const front = useRef<HTMLCanvasElement>(null);
   const box = useBox(host, column);
   const top = Math.max(120, ...rays.map((r) => r.load));
-  const s = box && sunFor(box);
+  const s = box && sunFor(box, beside);
   const len = (r: DayRay) => (s ? mix(s.min, s.max, Math.pow(clamp(r.load / top), 0.8)) : 0);
   const sea = { shore: 58, h: 112 };
 
-  useLive(host, "week", JSON.stringify([rays, today, horizon, box]), ({ w, scale, dark, sky, paper, still, host: el }) => {
+  useLive(host, "week", JSON.stringify([rays, today, horizon, box, beside]), ({ w, scale, dark, sky, paper, still, host: el }) => {
     const [cb, cf] = [back.current, front.current];
     if (!cb || !cf || !s || horizon < 1) return null;
     const a = artist();
@@ -106,7 +115,7 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
       gm.drawImage(k.canvas, 0, -UP, w, hz + 6);
       tex.mirror(mirror);
     };
-    const water = lotuses(a, ([[-0.4, 40, 34], [0.37, 48, 26]] as const).map(([x, y, r]) => ({ x: s.cx + x * Math.min(w, 900), y: horizon + y, r: r * (s.wide ? 1.25 : 1) })), scale, dark);
+    const water = lotuses(a, ([[-0.4, 40, 34], [0.37, 48, 26]] as const).map(([x, y, r]) => ({ x: (beside ? w / 2 : s.cx) + x * Math.min(w, 900), y: horizon + y, r: r * (s.wide ? 1.25 : 1) })), scale, dark);
 
     const stir = stirWater(el, still, { top: horizon, bottom: horizon + sea.shore + 8 });
     let settled = -1;
@@ -167,7 +176,7 @@ export function WeekSun({ rays, today, selected, horizon, column, onSelect }: {
                   className={cx("pointer-events-none absolute flex w-12 -translate-x-1/2 -translate-y-1/2 flex-col items-center text-ink", day.date < today && !on && "opacity-80")}
                   style={{ left: clamp(x, 24, (box?.w ?? 0) - 24), top: y }}
                 >
-                  <span className={cx("poster rounded-full px-1.5 leading-[1.08] transition-colors duration-200", day.date === today ? "text-[31px] sm:text-[42px]" : "text-[25px] sm:text-[34px]", on && "bg-ink text-paper")}>
+                  <span className={cx("poster rounded-full px-1.5 leading-[1.08] transition-colors duration-200", day.date === today ? (s.wide ? "text-[42px]" : "text-[31px]") : s.wide ? "text-[34px]" : "text-[25px]", on && "bg-ink text-paper")}>
                     {d.getDate()}
                   </span>
                   <span className="text-[13px] font-semibold leading-tight">{d.toLocaleDateString(undefined, { weekday: "narrow" })}</span>

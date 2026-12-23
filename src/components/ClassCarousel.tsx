@@ -38,19 +38,22 @@ const PHONE_GLASS: Omit<Glass, "cardHeight"> = {
   lensWidth: 0.84, lensHeight: 1.22, bend: 0.38, reach: 0.37, dispersion: 0.6,
 };
 const PHONE_CARD_WIDTH = 0.36;
-const isPhone = (width: number) => width < 640;
+/** Too narrow for the big middle card with a whole card on each side. */
+const isPhone = (width: number) => width < 700;
 
 /** Fits the cards and the glass lens to the strip's real size. */
 function fitGlass(width: number, height: number): Glass {
-  if (isPhone(width)) {
+  // A short strip can't spare the space above and below the cards.
+  const share = height < 340 ? 0.76 : CARD_HEIGHT;
+  if (isPhone(width) && height >= 340) {
     return { ...PHONE_GLASS, cardHeight: Math.min(0.62, (width * PHONE_CARD_WIDTH) / CARD_ASPECT / height) };
   }
   // The middle card sits just inside the lens's sharp zone, so the bend and
   // rainbow edges start right past it.
-  const cardH = CARD_HEIGHT * height;
+  const cardH = share * height;
   const halfDiag = 0.5 * POP * Math.hypot(cardH * CARD_ASPECT, cardH);
   const lens = Math.min(1.8, Math.max(0.9, (2 * (halfDiag + 12)) / (1 - REACH) / width));
-  return { ...WIDE_GLASS, lensWidth: lens, lensHeight: lens };
+  return { ...WIDE_GLASS, cardHeight: share, lensWidth: lens, lensHeight: lens };
 }
 
 /** The last set of card pictures, kept so coming back to this screen doesn't redraw them. */
@@ -130,7 +133,7 @@ export function ClassCarousel({
 
   return (
     <div>
-      <div ref={stripRef} className="relative -mx-4 h-[360px] max-w-3xl sm:mx-auto sm:h-[460px] sm:[mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+      <div ref={stripRef} className="class-strip relative -mx-4 h-[360px] max-w-3xl sm:mx-[calc((100%-min(768px,100%+80px))/2)] sm:h-[460px] short:mx-auto short:h-(--strip) short:max-w-[calc(var(--strip)*1.75)]">
         {/* Under the middle card: a soft shadow that settles in each time a class lands. */}
         {ready && mode === "glass" && (
           <div key={selectedId} aria-hidden className="class-glow pointer-events-none absolute inset-0">
@@ -163,13 +166,13 @@ export function ClassCarousel({
       <div className="relative -mt-11 flex min-h-11 items-center justify-center gap-3 sm:mt-0">
         {cards.length > 1 && (
           <>
-          <IconButton label="Previous class" className="!text-ink" onClick={() => step(-1)}>
+          <IconButton label="Previous class" className="on-disc !text-ink" onClick={() => step(-1)}>
             <ChevronLeft className="size-4" />
           </IconButton>
-          <span className="tabular min-w-14 text-center text-sm font-semibold text-ink" aria-live="polite">
+          <span className="on-disc tabular min-w-14 text-center text-sm font-semibold text-ink" aria-live="polite">
             {index + 1} of {cards.length}
           </span>
-          <IconButton label="Next class" className="!text-ink" onClick={() => step(1)}>
+          <IconButton label="Next class" className="on-disc !text-ink" onClick={() => step(1)}>
             <ChevronRight className="size-4" />
           </IconButton>
           </>
