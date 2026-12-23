@@ -9,7 +9,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
   - [x] iPhone: Apple's Vision framework (`ios/App/App/TextReader.swift`). Built with Xcode and tested in the app on a virtual iPhone 18 Pro: every score and weight right on a blurry and a tilted dark made-up gradebook. A real iPhone and real MiStar pictures still to try.
   - [x] Android: Google ML Kit Text Recognition v2 (`TextReaderPlugin.java`). Tested in the app on a virtual Pixel 8: every score and weight right on 7 made-up gradebooks, blurry and tilted ones included. Real MiStar pictures still to try.
   - Keep everything after the read the same: map each kit's word boxes to `OcrWord` (`src/lib/ocrLayout.ts`) and the table rebuilding, fixes, parser and review screen all carry over. Keep Tesseract.js for the website.
-- [ ] Real push notifications through the app (APNs / FCM) for due-date reminders and grade alerts. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
+- [ ] Real push notifications through the app (APNs / FCM) for due-date reminders. **Blocked:** needs the Apple Developer account (APNs key) and a Firebase project.
 - [x] A Home Screen widget: what's due next and the grade you need. iPhone: small, wide and Lock Screen (`ios/App/GradePaceWidget`). Android: resizable (`NextUpWidget.java`). Both have the painted arch. Both tested on virtual phones, light and dark; the days roll over at midnight with the app closed.
   - [x] iPhone: the Mediterranean look, matching the app (December 2026).
   - [x] Android: the same look (December 2026).
@@ -24,7 +24,7 @@ What's next, roughly in order. The end goal is a phone app; the website is the e
 
 ## Website and accounts
 
-- [ ] Link Vercel to the GitHub repo so pushes to `main` deploy on their own (the repo owner has to authorize the Vercel GitHub app). **Blocked:** only the repo owner can authorize it.
+- ~~Link Vercel to the GitHub repo so pushes to `main` deploy on their own.~~ Not possible for the live site: it's on Krishav's Vercel, and for a repo on a personal GitHub account Vercel only lets the owner connect it ([their docs](https://vercel.com/docs/git/vercel-for-github#personal-account-repositories)). The owner's own Vercel projects do build every push, but they're separate copies. The live site is deployed by hand with `vercel deploy --prod` after each push.
 - [ ] Test the scanner on real MiStar screenshots and photos from a few different classes and phones; tune `ocrLayout.ts` with anything it misreads (add each case as a test).
 
 ## Ideas
@@ -49,9 +49,9 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 - [x] Final exam calculator: "what do I need on the final for an A / B / C?" from Home or any class, or by hand.
 - [x] Weighted vs unweighted GPA, with honors / AP / IB / dual-enrollment boosts per school.
 - [x] Semester and cumulative GPA history, and a "what if I get these grades this term" projection.
-- [ ] College: credit hours per class, so GPA weights by credits.
+- ~~College: credit hours per class, so GPA weights by credits.~~ Dropped.
 - [x] Missing-work radar: anything past due with no grade, at the top of Home.
-- [ ] Grade-change alerts that say what changed ("Midterm 2 posted: 84%, class now 88.1%").
+- ~~Grade-change alerts.~~ Dropped: students enter the grades themselves.
 
 ### Planning the week
 - [x] Calendar with classes, own events, drag to move, study plan placed on free evenings.
@@ -84,4 +84,4 @@ Thought through from a real week: classes, homework, tests, sports and jobs, fri
 - [x] UI sounds on a few moments only (session or Pomodoro round done, week cleared), with an off switch in Settings. Our own Web Audio tones for now: Bencho sounds need a Pro plan to download; swap them in through `src/lib/sounds.ts` if that changes.
 - [x] Haptics on the phone app for hold-to-end, tab switches and finishing a session.
 - [x] Full Settings, in sections: your school's letter scale (presets or custom), plus/minus, rounding, GPA out of 4, 5 or 100, missing work as 0, how grades show and how many decimals, default goal and categories for new classes; term and finals dates (Home counts down), school hours and school days; planner limits (daily cap, no-study days, earliest time, block and break length, test prep days and length, weekly hours); reminder timing, quiet hours, focus nudges; week start, default calendar view, 12/24-hour time, class times; less motion, hide tips, Home card order; hide grades until tapped; focus defaults; backup; start a new school year; erase everything.
-- [ ] Final color palette (the team plans to change it): every color is a token in `src/app/globals.css`, the logo gradient is `--sun-1` to `--sun-4`. The team's call.
+- [x] Final look: Mediterranean arches with the painted sun, sea and flowers (December 2026). Every color is a token in `src/app/globals.css`.
