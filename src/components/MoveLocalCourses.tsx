@@ -3,19 +3,24 @@
 import { Upload } from "lucide-react";
 import { useState } from "react";
 import { useAccount } from "@/lib/account";
+import { withoutSample } from "@/lib/seed";
 import { readLocalState } from "@/lib/storage";
 import { useStore } from "@/lib/store";
 import { Button } from "./ui";
 
 /**
- * A brand-new account starts empty. If this browser has courses saved from
- * before (guest mode or the laptop version), offer to move them in.
+ * A brand-new account starts empty. If this browser has courses of your own
+ * saved from before (guest mode or the laptop version), offer to move them in.
+ * The demo classes don't count and are never moved.
  */
 export function MoveLocalCourses() {
   const { mode } = useAccount();
   const { state, restore } = useStore();
   const [dismissed, setDismissed] = useState(false);
-  const [local] = useState(() => (typeof window === "undefined" ? null : readLocalState()));
+  const [local] = useState(() => {
+    const saved = typeof window === "undefined" ? null : readLocalState();
+    return saved ? withoutSample(saved) : null;
+  });
 
   if (mode !== "account" || dismissed || state.courses.length > 0 || !local || local.courses.length === 0) return null;
   const n = local.courses.length;
