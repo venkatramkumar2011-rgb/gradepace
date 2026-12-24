@@ -26,7 +26,7 @@ export function GpaModal({ onClose }: { onClose: () => void }) {
   const check = checkMinimum(total ?? term, settings);
 
   return (
-    <Modal title="GPA" subtitle="Unweighted and weighted, this term and overall." onClose={onClose} wide>
+    <Modal title="GPA" onClose={onClose} wide>
       <div className="grid grid-cols-2 gap-3">
         <GpaTile label="Unweighted" value={term?.unweighted ?? null} note="4.0 scale" />
         <GpaTile label="Weighted" value={term?.weighted ?? null} note="Honors, AP, IB, DE boosts" />
@@ -130,7 +130,7 @@ function Classes() {
               value={settings.advancedBoost ?? DEFAULT_ADVANCED_BOOST}
               onChange={(e) => store.setSettings({ advancedBoost: clampBoost(e.target.value) })} />
           </Field>
-          <Field label="GPA to stay above" hint="A scholarship or program minimum. Leave empty for none.">
+          <Field label="GPA to stay above" hint="Optional">
             <input type="number" step={0.01} min={0} max={5} className={inputClass} placeholder="e.g. 3.0"
               value={settings.gpaMinimum ?? ""}
               onChange={(e) => {
@@ -169,7 +169,7 @@ function WhatIf({ terms }: { terms: PastTerm[] }) {
   if (!base.length) return <p className="text-ink-soft">Log a grade in a class first.</p>;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink-soft">Drag where each class ends the term. Nothing here changes your real grades.</p>
+      <p className="text-sm text-ink-soft">Your real grades don&apos;t change.</p>
       <ul className="space-y-3">
         {base.map((c) => {
           const v = Math.round(overrides[c.id] ?? c.percent);
@@ -232,7 +232,7 @@ function Terms({ terms }: { terms: PastTerm[] }) {
     <div className="space-y-4">
       {terms.length === 0 && (
         <p className="text-sm text-ink-soft">
-          Add finished semesters to see your cumulative GPA. Save this term when it ends, or type in an old report card.
+          Add finished semesters to see your cumulative GPA.
         </p>
       )}
       <ul className="space-y-2">

@@ -108,7 +108,6 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
       <Modal
         wide
         title="Import syllabus"
-        subtitle="Paste the text or upload a file. You'll review everything before it's saved."
         onClose={onClose}
         footer={
           <>
@@ -235,7 +234,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
     <Modal
       wide
       title="Review import"
-      subtitle="Check what was extracted and fix anything that looks off."
+      subtitle="Check that it looks right."
       onClose={onClose}
       footer={
         <>
@@ -264,7 +263,7 @@ export function ImportSyllabusModal({ onClose }: { onClose: () => void }) {
           )}
           <span>
             {preview.source === "ai"
-              ? "Extracted with Claude. Nothing is saved until you create the course."
+              ? "Read by Claude, an AI. It can make mistakes."
               : (preview.notice ?? "Parsed with the built-in pattern parser.")}
           </span>
         </div>

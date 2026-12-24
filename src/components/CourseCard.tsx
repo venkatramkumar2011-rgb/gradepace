@@ -209,7 +209,6 @@ export function WhatIfPanel({
 
       <WhatIfSlider
         label="Everything left"
-        hint="Sets every assignment below at once"
         value={all}
         onChange={(v) => {
           setAll(v);
@@ -239,7 +238,7 @@ function WhatIfSlider({
   label, hint, value, onChange, strong,
 }: {
   label: string;
-  hint: string;
+  hint?: string;
   value: number;
   onChange: (v: number) => void;
   strong?: boolean;
@@ -250,7 +249,7 @@ function WhatIfSlider({
         <span className={cx("whole min-w-0", strong ? "font-semibold" : "font-medium")}>{label}</span>
         <AnimatedNumber value={value} decimals={value % 1 ? 1 : 0} suffix="%" className="shrink-0 font-semibold" />
       </span>
-      <span className="block text-xs text-ink-faint">{hint}</span>
+      {hint && <span className="block text-xs text-ink-faint">{hint}</span>}
       <input
         type="range"
         min={0}

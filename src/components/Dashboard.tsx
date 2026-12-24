@@ -79,37 +79,31 @@ export function Dashboard() {
   const allItems: MenuItem[] = [
     {
       label: "Connect Canvas",
-      hint: "Import courses, weights and grades",
       icon: <Link2 className="size-4" />,
       onSelect: () => setModal({ kind: "canvas" }),
     },
     {
       label: "Scan MiStar grades",
-      hint: "Take a photo or use screenshots",
       icon: <Camera className="size-4" />,
       onSelect: () => setModal({ kind: "scan" }),
     },
     {
       label: "Paste from MiStar",
-      hint: "Or any school portal's grade table",
       icon: <ClipboardPaste className="size-4" />,
       onSelect: () => setModal({ kind: "paste" }),
     },
     {
       label: "Import a syllabus",
-      hint: "Paste text or upload a PDF",
       icon: <FileUp className="size-4" />,
       onSelect: () => setModal({ kind: "import" }),
     },
     {
       label: "Join with a class code",
-      hint: "Start from a friend's setup",
       icon: <Users className="size-4" />,
       onSelect: () => setModal({ kind: "join" }),
     },
     {
       label: "Add manually",
-      hint: "Set up categories yourself",
       icon: <Plus className="size-4" />,
       onSelect: () => setModal({ kind: "course", course: null }),
     },

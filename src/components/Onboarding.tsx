@@ -67,7 +67,6 @@ export function QuickStartClass({ onAdded }: { onAdded: (courseId: string) => vo
           Add class <ArrowRight className="size-4" />
         </Button>
       </div>
-      <p className="text-xs text-ink-faint">You can rename categories and change weights anytime.</p>
     </form>
   );
 }

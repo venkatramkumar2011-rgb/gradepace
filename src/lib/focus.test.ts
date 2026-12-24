@@ -4,6 +4,7 @@ import {
   STRICTNESS, endRule, focusedMinutes, parseFocusState, pomodoroFocusMinutes, pomodoroPhase, pomodoroTotalMin,
   remainingMs, streakDays, type FocusSession,
   DEFAULT_FOCUS, dueSchedule, nextScheduledStart, raysFor, scheduleWindow, skipKey, type FocusSchedule,
+  mixParts, mixRounds, partNow, sessionClasses, splitMinutes, studiedByClass,
 } from "./focus.ts";
 
 const at = (d: string) => new Date(d).getTime();
@@ -140,4 +141,90 @@ test("a sun ray stands for a round amount of time, and there are never too few o
     const { count } = raysFor(m);
     assert.ok(count >= 4 && count <= 60, `${m} minutes gives ${count} rays`);
   }
+});
+
+const MIN = 60_000;
+const add = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+test("a block splits into even fives that add up", () => {
+  assert.deepEqual(splitMinutes(45, [1]), [45]);
+  assert.deepEqual(splitMinutes(60, [1, 1]), [30, 30]);
+  assert.deepEqual(splitMinutes(45, [1, 1]), [25, 20]);
+  assert.deepEqual(splitMinutes(45, [1, 1, 1]), [15, 15, 15]);
+  assert.deepEqual(splitMinutes(60, [40, 20]), [40, 20]);
+  assert.deepEqual(splitMinutes(90, [40, 20]), [60, 30]);
+  // Too short for fives, or a friend's odd time left.
+  assert.deepEqual(splitMinutes(5, [1, 1]), [3, 2]);
+  assert.deepEqual(splitMinutes(3, [1, 1, 1, 1]), [1, 1, 1]);
+  assert.deepEqual(splitMinutes(0.5, [1, 1]), [0.5]);
+  for (const total of [5, 10, 25, 23.47, 45, 61, 90, 240])
+    for (const shares of [[1, 1], [9, 1], [1, 50], [1, 2, 3], [5, 1, 1, 1, 1, 1], [100, 1, 1, 1]]) {
+      const got = splitMinutes(total, shares);
+      assert.ok(Math.abs(add(got) - total) < 1e-6, `${total} ${shares} ${got}`);
+      assert.ok(got.every((m) => m >= 1));
+    }
+});
+
+test("rounds take turns, or follow what you picked", () => {
+  const picks = [{ id: "bio", share: 1 }, { id: "calc", share: 1 }];
+  assert.deepEqual(mixRounds({ picks }, 4), ["bio", "calc", "bio", "calc"]);
+  assert.deepEqual(mixRounds({ picks, rounds: ["bio", "bio", "calc"] }, 5), ["bio", "bio", "calc", "bio", "bio"]);
+  assert.deepEqual(mixRounds({ picks }, 1), ["bio"]);
+  assert.deepEqual(mixParts({ picks }, { mode: "pomodoro", rounds: 2 }), [{ courseId: "bio", minutes: 25 }, { courseId: "calc", minutes: 25 }]);
+  assert.deepEqual(sessionClasses(mixParts({ picks }, { mode: "pomodoro", rounds: 1 })), { courseId: "bio" });
+});
+
+const shared = (minutes: number, endedMin: number | null, pomodoro = false): FocusSession => {
+  const s = session("2026-12-16T10:00:00", minutes);
+  const parts = pomodoro ? ["bio", "calc", "bio", "calc"].map((courseId) => ({ courseId, minutes: 25 })) : [{ courseId: "bio", minutes: 25 }, { courseId: "calc", minutes: 20 }];
+  return { ...s, courseId: "bio", parts, endedAt: endedMin === null ? null : s.startedAt + endedMin * MIN, ...(pomodoro ? { pomodoro: { rounds: 4, work: 25, rest: 5 } } : {}) };
+};
+
+test("a shared block moves on to the next class on time", () => {
+  const s = shared(45, null);
+  assert.deepEqual({ ...partNow(s, 0)!, part: null }, { index: 0, part: null, totalMs: 25 * MIN, leftMs: 25 * MIN, next: { courseId: "calc", minutes: 20 } });
+  assert.equal(partNow(s, 25 * MIN - 1)!.part.courseId, "bio");
+  assert.equal(partNow(s, 25 * MIN)!.part.courseId, "calc");
+  assert.equal(partNow(s, 30 * MIN)!.leftMs, 15 * MIN);
+  assert.equal(partNow(s, 30 * MIN)!.next, undefined);
+  assert.equal(partNow(s, 60 * MIN)!.leftMs, 0);
+  assert.equal(partNow(session("2026-12-16T10:00:00", 45), 0), null);
+});
+
+test("in a break, the class is the one coming up", () => {
+  const s = shared(115, null, true);
+  assert.equal(partNow(s, 24 * MIN)!.part.courseId, "bio");
+  assert.equal(partNow(s, 27 * MIN)!.part.courseId, "calc");
+  assert.equal(partNow(s, 31 * MIN)!.part.courseId, "calc");
+  assert.equal(partNow(s, 61 * MIN)!.part.courseId, "bio");
+});
+
+test("each class gets the minutes it really had", () => {
+  const start = at("2026-12-16T10:00:00");
+  assert.deepEqual(studiedByClass(shared(45, 45)), [
+    { courseId: "bio", minutes: 25, startedAt: start }, { courseId: "calc", minutes: 20, startedAt: start + 25 * MIN },
+  ]);
+  // Ended early: the second class only counts if it was reached.
+  assert.deepEqual(studiedByClass(shared(45, 20)), [{ courseId: "bio", minutes: 20, startedAt: start }]);
+  assert.deepEqual(studiedByClass(shared(45, 32)).map((x) => x.minutes), [25, 7]);
+  // Pomodoro: two rounds each, breaks left out.
+  assert.deepEqual(studiedByClass(shared(115, 115, true)), [
+    { courseId: "bio", minutes: 50, startedAt: start }, { courseId: "calc", minutes: 50, startedAt: start + 30 * MIN },
+  ]);
+  assert.deepEqual(studiedByClass(shared(115, 28, true)).map((x) => x.minutes), [25]);
+  // One class works as it always has.
+  assert.deepEqual(studiedByClass({ ...session("2026-12-16T10:00:00", 30), courseId: "bio" }), [{ courseId: "bio", minutes: 30, startedAt: start }]);
+  assert.deepEqual(studiedByClass(shared(45, null)), []);
+});
+
+test("a saved mix and shared sessions survive a reload, broken ones don't", () => {
+  const mix = { day: "2026-12-16", picks: [{ id: "bio", share: 2 }, { id: null, share: 1 }], rounds: ["bio", null] };
+  const s = shared(45, null);
+  const back = parseFocusState(JSON.stringify({ ...DEFAULT_FOCUS, sessions: [s], mix }));
+  assert.deepEqual(back.mix, mix);
+  assert.deepEqual(back.sessions[0], s);
+  const bad = parseFocusState(JSON.stringify({ ...DEFAULT_FOCUS, sessions: [{ ...s, parts: [{ courseId: "bio", minutes: -5 }, 3] }], mix: { day: "x", picks: [{ id: 4, share: 1 }] } }));
+  assert.equal(bad.mix, undefined);
+  assert.equal(bad.sessions[0].parts, undefined);
+  assert.equal(bad.sessions[0].courseId, "bio");
 });

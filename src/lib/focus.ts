@@ -12,19 +12,19 @@ export const STRICTNESS: { value: Strictness; label: string; line: string; detai
     value: "gentle",
     label: "Gentle",
     line: "A nudge, not a wall",
-    detail: "Blocked apps show a reminder. You can end the session with one tap.",
+    detail: "One tap ends it.",
   },
   {
     value: "firm",
     label: "Firm",
     line: "Pause before you quit",
-    detail: "Ending early takes a 3-second hold, so quitting is a choice, not a reflex.",
+    detail: "Hold for 3 seconds to end early.",
   },
   {
     value: "locked",
     label: "Locked",
     line: "No way out until it's done",
-    detail: "Apps stay blocked until the timer ends. An emergency unlock exists, but it breaks your streak.",
+    detail: "No ending early. The emergency unlock breaks your streak.",
   },
 ];
 
@@ -53,6 +53,9 @@ export const DISTRACTIONS = [
   { id: "games", label: "Games" },
 ] as const;
 
+/** A stretch of focus for one class. null is "Anything": just the timer. */
+export type FocusPart = { courseId: string | null; minutes: number };
+
 export type FocusSession = {
   id: string;
   startedAt: number;
@@ -64,6 +67,8 @@ export type FocusSession = {
   strictness: Strictness;
   blocked: string[];
   courseId: string | null;
+  /** Only when several classes share the time: in order, adding up to all of it (one per round in a Pomodoro). */
+  parts?: FocusPart[];
   /** Set for a Pomodoro run: rounds of focus with short breaks between them. */
   pomodoro?: Pomodoro;
 };
@@ -99,14 +104,18 @@ export function pomodoroPhase(p: Pomodoro, elapsedMs: number): PomodoroPhase {
   return { phase: "break", round, phaseTotalMs: rest, phaseLeftMs: cycle - into };
 }
 
-/** Minutes actually spent in focus rounds (breaks don't count as study time). */
-export function pomodoroFocusMinutes(p: Pomodoro, elapsedMs: number): number {
+function pomodoroFocusMs(p: Pomodoro, elapsedMs: number): number {
   const work = p.work * 60_000;
   const cycle = work + p.rest * 60_000;
   const t = Math.max(0, Math.min(elapsedMs, pomodoroTotalMin(p) * 60_000));
   const full = Math.floor(t / cycle);
   const into = t - full * cycle;
-  return Math.round((full * work + Math.min(into, work)) / 60_000);
+  return full * work + Math.min(into, work);
+}
+
+/** Minutes actually spent in focus rounds (breaks don't count as study time). */
+export function pomodoroFocusMinutes(p: Pomodoro, elapsedMs: number): number {
+  return Math.round(pomodoroFocusMs(p, elapsedMs) / 60_000);
 }
 
 /** Minutes of real focus in a finished session. */
@@ -114,6 +123,123 @@ export function sessionFocusMinutes(s: FocusSession): number {
   if (s.endedAt === null) return 0;
   const elapsed = s.endedAt - s.startedAt;
   return s.pomodoro ? pomodoroFocusMinutes(s.pomodoro, elapsed) : elapsed / 60_000;
+}
+
+// ---------- several classes in one session ----------
+
+export const MAX_MIX = 6;
+
+/** What you're studying: one class, or several sharing the time. */
+export type FocusMix = {
+  /** In the order you'll study them, with each one's share of a single block. */
+  picks: { id: string | null; share: number }[];
+  /** The class of each Pomodoro round, when they were picked one by one. Otherwise the picks take turns. */
+  rounds?: (string | null)[];
+  /** The day it was made. A new day starts from what's due next again. */
+  day: string;
+};
+
+/** Cuts a block by shares into minutes that add up exactly: in fives when they fit, never less than a minute each. */
+export function splitMinutes(total: number, shares: number[]): number[] {
+  const whole = Math.floor(total);
+  const step = whole % 5 === 0 && whole / 5 >= shares.length ? 5 : 1;
+  const units = whole / step;
+  const some = shares.slice(0, Math.max(1, units));
+  if (some.length <= 1) return [total];
+  const sum = some.reduce((a, b) => a + b, 0);
+  const want = some.map((x) => (x / sum) * units);
+  const got = want.map((x) => Math.max(1, Math.floor(x + 1e-9)));
+  for (let left = units - got.reduce((a, b) => a + b, 0); left !== 0; left -= Math.sign(left)) {
+    let at = -1;
+    got.forEach((g, i) => {
+      if (left < 0 && g <= 1) return;
+      if (at < 0 || Math.sign(left) * (want[i] - g - (want[at] - got[at])) > 1e-9) at = i;
+    });
+    got[at] += Math.sign(left);
+  }
+  return got.map((g, i) => g * step + (i === got.length - 1 ? total - whole : 0));
+}
+
+/** The class of each round. */
+export function mixRounds(mix: Pick<FocusMix, "picks" | "rounds">, rounds: number): (string | null)[] {
+  const from = mix.rounds?.length ? mix.rounds : mix.picks.map((x) => x.id);
+  return Array.from({ length: rounds }, (_, i) => from[i % from.length] ?? null);
+}
+
+/** The classes of a session about to start, with their minutes. */
+export function mixParts(mix: Pick<FocusMix, "picks" | "rounds">, plan: { mode: "block"; minutes: number } | { mode: "pomodoro"; rounds: number }): FocusPart[] {
+  if (plan.mode === "pomodoro") return mixRounds(mix, plan.rounds).map((courseId) => ({ courseId, minutes: POMODORO_WORK }));
+  return splitMinutes(plan.minutes, mix.picks.map((x) => x.share)).map((minutes, i) => ({ courseId: mix.picks[i]?.id ?? null, minutes }));
+}
+
+/** How a session keeps its classes: one is just a courseId, several keep their parts. */
+export function sessionClasses(parts: FocusPart[]): Pick<FocusSession, "courseId" | "parts"> {
+  const courseId = parts[0]?.courseId ?? null;
+  return parts.some((x) => x.courseId !== courseId) ? { courseId, parts } : { courseId };
+}
+
+/** Real focus in `elapsedMs` of a session, breaks left out. */
+function focusMs(s: FocusSession, elapsedMs: number): number {
+  return s.pomodoro ? pomodoroFocusMs(s.pomodoro, elapsedMs) : Math.max(0, Math.min(elapsedMs, s.plannedMin * 60_000));
+}
+
+export interface PartNow {
+  index: number;
+  part: FocusPart;
+  totalMs: number;
+  leftMs: number;
+  /** The next different class, or undefined when this is the last one. */
+  next?: FocusPart;
+}
+
+/** Which class a shared session is on. In a break it's already the one that comes next. */
+export function partNow(s: FocusSession, elapsedMs: number): PartNow | null {
+  if (!s.parts?.length) return null;
+  let at = focusMs(s, elapsedMs);
+  let index = 0;
+  while (index < s.parts.length - 1 && at >= s.parts[index].minutes * 60_000) at -= s.parts[index++].minutes * 60_000;
+  const part = s.parts[index];
+  const totalMs = part.minutes * 60_000;
+  return { index, part, totalMs, leftMs: Math.max(0, totalMs - at), next: s.parts.slice(index + 1).find((x) => x.courseId !== part.courseId) };
+}
+
+/** What a finished session gave each class: whole minutes, and when that class first came up. */
+export function studiedByClass(s: FocusSession): { courseId: string | null; minutes: number; startedAt: number }[] {
+  if (s.endedAt === null) return [];
+  if (!s.parts?.length) return [{ courseId: s.courseId, minutes: Math.round(sessionFocusMinutes(s)), startedAt: s.startedAt }];
+  let left = focusMs(s, s.endedAt - s.startedAt);
+  let startsAt = s.startedAt;
+  const out = new Map<string | null, { ms: number; startedAt: number }>();
+  for (const x of s.parts) {
+    const ms = Math.min(left, x.minutes * 60_000);
+    if (ms <= 0) break;
+    const was = out.get(x.courseId);
+    out.set(x.courseId, { ms: (was?.ms ?? 0) + ms, startedAt: was?.startedAt ?? startsAt });
+    left -= ms;
+    startsAt += (x.minutes + (s.pomodoro?.rest ?? 0)) * 60_000;
+  }
+  return [...out].map(([courseId, x]) => ({ courseId, minutes: Math.round(x.ms / 60_000), startedAt: x.startedAt })).filter((x) => x.minutes >= 1);
+}
+
+const isClass = (v: unknown): v is string | null => v === null || typeof v === "string";
+
+function parseMix(v: unknown): FocusMix | undefined {
+  const m = v as FocusMix | null | undefined;
+  if (!m || typeof m.day !== "string" || !Array.isArray(m.picks)) return undefined;
+  const picks = m.picks.filter((x, i) => x && isClass(x.id) && x.share > 0 && Number.isFinite(x.share) && m.picks.findIndex((y) => y?.id === x.id) === i).slice(0, MAX_MIX);
+  if (!picks.length) return undefined;
+  const rounds = Array.isArray(m.rounds) && m.rounds.length > 0 && m.rounds.every(isClass) ? m.rounds.slice(0, 8) : undefined;
+  return { day: m.day, picks: picks.map((x) => ({ id: x.id, share: x.share })), ...(rounds ? { rounds } : {}) };
+}
+
+/** Parts that don't make sense are dropped, and the session falls back to its one class. */
+function cleanSession(s: FocusSession): FocusSession {
+  if (s.parts === undefined) return s;
+  const ok = Array.isArray(s.parts) && s.parts.length > 1 && s.parts.every((x) => x && isClass(x.courseId) && x.minutes > 0 && Number.isFinite(x.minutes));
+  if (ok) return s;
+  const plain = { ...s };
+  delete plain.parts;
+  return plain;
 }
 
 export type FocusState = {
@@ -126,6 +252,8 @@ export type FocusState = {
   rounds: number;
   /** Repeating focus times, like 7 to 9 pm on school nights. */
   schedules: FocusSchedule[];
+  /** What today's sessions are for. */
+  mix?: FocusMix;
   /** `${scheduleId}@${day}` for a scheduled focus the student skipped today. */
   skipped?: string;
 };
@@ -286,8 +414,9 @@ export function parseFocusState(raw: string | null): FocusState {
       ? v.sessions.filter(
           (s: FocusSession) =>
             s && typeof s.startedAt === "number" && typeof s.plannedMin === "number" && isStrictness(s.strictness),
-        )
+        ).map(cleanSession)
       : [];
+    const mix = parseMix(v.mix);
     return {
       sessions,
       strictness: isStrictness(v.strictness) ? v.strictness : DEFAULT_FOCUS.strictness,
@@ -296,6 +425,7 @@ export function parseFocusState(raw: string | null): FocusState {
       mode: v.mode === "pomodoro" ? "pomodoro" : "block",
       rounds: Number.isInteger(v.rounds) && v.rounds >= 1 && v.rounds <= 8 ? v.rounds : DEFAULT_FOCUS.rounds,
       schedules: parseSchedules(v.schedules),
+      ...(mix ? { mix } : {}),
       ...(typeof v.skipped === "string" ? { skipped: v.skipped } : {}),
     };
   } catch {

@@ -92,7 +92,7 @@ export function ClassInfoModal({ courseId, onClose }: { courseId: string; onClos
   };
 
   return (
-    <Modal title={`${course.name} info`} subtitle="Only you see notes. Sharing a class shares the rest." onClose={onClose} wide
+    <Modal title={`${course.name} info`} onClose={onClose} wide
       footer={<>
         <Button variant="ghost" onClick={onClose}>Cancel</Button>
         <Button variant="primary" disabled={badLinks.length > 0 || badMeetings.length > 0} onClick={save}>Save</Button>
@@ -109,8 +109,7 @@ export function ClassInfoModal({ courseId, onClose }: { courseId: string; onClos
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">When class meets</legend>
           <p className="mb-3 text-xs text-ink-faint">
-            Shows on your calendar, and study isn&apos;t planned over it.
-            {rotation ? " Pick A or B for a rotating schedule." : " On a rotating A/B schedule? Set it up in Settings first."}
+            {rotation ? "Pick A or B for a rotating schedule." : "On an A/B schedule? Set it up in Settings first."}
           </p>
           <ul className="space-y-3">
             {meetings.map((m, i) => (
@@ -171,8 +170,8 @@ export function ClassInfoModal({ courseId, onClose }: { courseId: string; onClos
           </Button>
         </fieldset>
 
-        <Field label="Notes" hint="Just for you, never shared.">
-          <textarea rows={4} className={cx(inputClass, "h-auto py-2")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="What to bring, how the teacher grades, anything." />
+        <Field label="Notes" hint="Never shared">
+          <textarea rows={4} className={cx(inputClass, "h-auto py-2")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Anything" />
         </Field>
       </div>
     </Modal>
@@ -196,7 +195,7 @@ export function ShareClassModal({ courseId, onClose }: { courseId: string; onClo
     }
   };
   return (
-    <Modal title={`Share ${course.name}`} subtitle="Friends in this class skip the setup." onClose={onClose}>
+    <Modal title={`Share ${course.name}`} onClose={onClose}>
       <ul className="mb-4 space-y-1 text-sm text-ink-soft">
         <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" />Categories, weights and assignments</li>
         <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-ok" />Teacher, meeting times and links</li>
@@ -206,7 +205,7 @@ export function ShareClassModal({ courseId, onClose }: { courseId: string; onClo
         <div className="rounded-2xl bg-accent-soft/50 p-5 text-center">
           <p className="text-[13px] text-ink-soft">Class code</p>
           <p className="mt-1 font-mono text-[40px] font-semibold tracking-[0.2em]" aria-live="polite">{state.code}</p>
-          <p className="mt-1 text-xs text-ink-faint">Works for 60 days. Friends tap Add class, then Join with a code.</p>
+          <p className="mt-1 text-xs text-ink-faint">Works for 60 days.</p>
           <Button className="mt-3" onClick={async () => { await navigator.clipboard?.writeText(state.code!); setCopied(true); }}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy code"}
           </Button>
@@ -244,7 +243,7 @@ export function JoinClassModal({ onClose, onJoined }: { onClose: () => void; onJ
     setBusy(false);
   };
   return (
-    <Modal title="Join with a class code" subtitle="Start from a friend's setup. Your grades stay yours." onClose={onClose}
+    <Modal title="Join with a class code" onClose={onClose}
       footer={found ? <>
         <Button variant="ghost" onClick={() => setFound(null)}>Back</Button>
         <Button variant="primary" onClick={() => { onJoined(store.addCourse(courseFromTemplate(found, newId))); onClose(); }}>Add {found.name}</Button>

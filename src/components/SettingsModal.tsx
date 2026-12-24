@@ -72,8 +72,7 @@ export function SettingsModal({ onClose, onAlerts, onBackup }: { onClose: () => 
             icon={<PenLine className="size-4" />}
             title="Add and customize my own"
           >
-            Type grades in, paste them, or scan MiStar with your camera. Edit categories, weights and
-            assignments however you like.
+            Type, paste or scan them.
           </Choice>
           <Choice
             checked={s.gradeEntry === "canvas"}
@@ -81,8 +80,7 @@ export function SettingsModal({ onClose, onAlerts, onBackup }: { onClose: () => 
             icon={<Link2 className="size-4" />}
             title="Just use Canvas"
           >
-            Grades come straight from Canvas and update on their own. Logging and editing grades is
-            hidden for Canvas classes so nothing drifts out of sync.
+            They update on their own, so you can&apos;t edit them here.
           </Choice>
         </fieldset>
 
@@ -109,7 +107,7 @@ export function SettingsModal({ onClose, onAlerts, onBackup }: { onClose: () => 
             <CalendarSettings s={s} set={set} />
           </Group>
           <Group {...group("look")} icon={<Palette className="size-4" />} title="Look and feel"
-            summary="Text size, motion, Home cards">
+            summary="Text size, motion, haptics">
             <LookSettings s={s} set={set} />
           </Group>
           <Group {...group("focus")} icon={<ShieldCheck className="size-4" />} title="Focus sessions"
@@ -241,7 +239,7 @@ function GradeSettings({ s, set }: SetProps) {
   return (
     <>
       <div>
-        <Seg label="Letter grade scale" hint="Where each letter starts at your school." value={preset}
+        <Seg label="Letter grade scale" value={preset}
           options={[...SCALE_PRESETS.map((p) => ({ value: p.id, label: p.label })), { value: "custom", label: "Custom" }]}
           onChange={(id) => { const p = SCALE_PRESETS.find((x) => x.id === id); if (p) set({ letterCutoffs: p.id === "10" ? undefined : p.cutoffs }); }} />
         <div className="mt-3 grid grid-cols-4 gap-2">
@@ -254,22 +252,22 @@ function GradeSettings({ s, set }: SetProps) {
           ))}
         </div>
         <p className={cx("mt-2 text-sm", valid ? "text-ink-soft" : "text-bad")}>
-          {valid ? `${example(cleanCutoffs(s.letterCutoffs).A - 0.5)}. ${example(cleanCutoffs(s.letterCutoffs).B + 1)}.` : "Each letter has to start lower than the one above it. Until then, the usual 90 / 80 / 70 / 60 is used."}
+          {valid ? `${example(cleanCutoffs(s.letterCutoffs).A - 0.5)}. ${example(cleanCutoffs(s.letterCutoffs).B + 1)}.` : "Each letter has to start lower than the one above it."}
         </p>
       </div>
-      <Switch title="Plus and minus letters" hint="B+ and B−, not just B." checked={s.plusMinus !== false} onChange={(v) => set({ plusMinus: v ? undefined : false })} />
+      <Switch title="Plus and minus letters" checked={s.plusMinus !== false} onChange={(v) => set({ plusMinus: v ? undefined : false })} />
       {s.plusMinus !== false && (
-        <Switch title="Plus and minus change your GPA" hint="A B+ counts 3.3 and a B− 2.7. Off: every B counts 3.0."
+        <Switch title="Plus and minus change your GPA" hint="A B+ counts 3.3 and a B− 2.7."
           checked={s.plusMinusGpa !== false} onChange={(v) => set({ plusMinusGpa: v ? undefined : false })} />
       )}
-      <Seg label="Rounding" hint="Before the letter is picked. Some schools round 89.5% up to an A." value={s.rounding ?? "none"}
+      <Seg label="Rounding" value={s.rounding ?? "none"}
         options={[{ value: "none", label: "Never" }, { value: "whole", label: "To a whole number" }, { value: "tenth", label: "To one decimal" }]}
         onChange={(v) => set({ rounding: v === "none" ? undefined : v })} />
-      <Seg label="GPA scale" hint={s.gpaScale === 100 ? "Your GPA is your average percent. Honors and AP boosts still add to the weighted one." : undefined}
+      <Seg label="GPA scale"
         value={s.gpaScale ?? 4}
         options={[{ value: 4, label: "Out of 4.0" }, { value: 5, label: "Out of 5.0" }, { value: 100, label: "Out of 100" }]}
         onChange={(v) => set({ gpaScale: v === 4 ? undefined : v })} />
-      <Switch title="Count missing work as 0" hint="Past-due work with no grade counts as a zero until you log a grade. Off: it's left out."
+      <Switch title="Count missing work as 0"
         checked={Boolean(s.missingAsZero)} onChange={(v) => set({ missingAsZero: v || undefined })} />
       <Seg label="Show class grades as" value={s.gradeDisplay ?? "both"}
         options={[{ value: "both", label: "91.4% and A-" }, { value: "percent", label: "91.4%" }, { value: "letter", label: "A-" }]}
@@ -283,7 +281,6 @@ function GradeSettings({ s, set }: SetProps) {
       </Field>
       <div>
         <span className="block font-medium">Categories new classes start with</span>
-        <span className="mt-0.5 block text-sm text-ink-soft">Your school&apos;s usual setup, so each new class needs fewer edits.</span>
         <ul className="arrive mt-2 space-y-2">
           {cats.map((c, i) => (
             <li key={i} className="flex items-center gap-2">
@@ -312,13 +309,13 @@ function GradeSettings({ s, set }: SetProps) {
 function SchoolYear({ s, set }: SetProps) {
   return (
     <>
-      <Pair label="This term" hint="A semester or trimester. Home counts down the weeks left." type="date"
+      <Pair label="This term" type="date"
         a={s.termStart} b={s.termEnd} aLabel="starts" bLabel="ends" onA={(v) => set({ termStart: v })} onB={(v) => set({ termEnd: v })} />
-      <Pair label="Finals week" hint="Home counts down to it, and tests that week get two extra days of prep." type="date"
+      <Pair label="Finals week" type="date"
         a={s.finalsStart} b={s.finalsEnd} aLabel="starts" bLabel="ends" onA={(v) => set({ finalsStart: v })} onB={(v) => set({ finalsEnd: v })} />
-      <Pair label="School hours" hint="Study is never planned during school, only from half an hour after it ends." type="time"
+      <Pair label="School hours" type="time"
         a={s.schoolStart} b={s.schoolEnd} aLabel="starts" bLabel="ends" onA={(v) => set({ schoolStart: v })} onB={(v) => set({ schoolEnd: v })} />
-      <Days label="School days" hint="For A/B days and which nights are school nights." value={schoolDaysOf(s)}
+      <Days label="School days" value={schoolDaysOf(s)}
         onChange={(v) => set({ schoolDays: v.length === 0 || v.join() === "1,2,3,4,5" ? undefined : v })} />
     </>
   );
@@ -327,11 +324,11 @@ function SchoolYear({ s, set }: SetProps) {
 function PlannerSettings({ s, set, budget, setBudget }: SetProps & { budget: number; setBudget: (h: number) => void }) {
   return (
     <>
-      <Field label="Study hours a week" hint="Split across your classes by how much each one needs.">
+      <Field label="Study hours a week">
         <input type="number" inputMode="decimal" min={0} max={80} className={cx(inputClass, "w-28")} value={budget}
           onChange={(e) => { const n = Number(e.target.value); if (n >= 0 && n <= 80) setBudget(n); }} />
       </Field>
-      <Field label="Earliest study time" hint="Plans never start before this.">
+      <Field label="Earliest study time">
         <input type="time" className={cx(inputClass, "w-36")} value={s.earliestStudy ?? "16:00"}
           onChange={(e) => set({ earliestStudy: e.target.value && e.target.value !== "16:00" ? e.target.value : undefined })} />
       </Field>
@@ -345,10 +342,10 @@ function PlannerSettings({ s, set, budget, setBudget }: SetProps & { budget: num
       <Seg label="Break between blocks" value={s.breakMinutes ?? 15}
         options={[5, 10, 15, 30].map((m) => ({ value: m, label: `${m} min` }))}
         onChange={(v) => set({ breakMinutes: v === 15 ? undefined : v })} />
-      <Seg label="Start test prep" hint="Short sessions on each of these days before a test or quiz." value={s.prepDays ?? 3}
+      <Seg label="Start test prep" value={s.prepDays ?? 3}
         options={[1, 2, 3, 4, 5].map((d) => ({ value: d, label: d === 1 ? "The day before" : `${d} days before` }))}
         onChange={(v) => set({ prepDays: v === 3 ? undefined : v })} />
-      <Seg label="Test prep session length" hint="The night before and big tests get 15 minutes more." value={s.prepMinutes ?? 30}
+      <Seg label="Test prep session length" value={s.prepMinutes ?? 30}
         options={[20, 30, 45].map((m) => ({ value: m, label: `${m} min` }))}
         onChange={(v) => set({ prepMinutes: v === 30 ? undefined : v })} />
     </>
@@ -358,7 +355,7 @@ function PlannerSettings({ s, set, budget, setBudget }: SetProps & { budget: num
 function ReminderSettings({ s, set, onAlerts }: SetProps & { onAlerts: () => void }) {
   return (
     <>
-      <Switch title="Remind me about work that's due" hint="A phone notification listing what's due, for every class."
+      <Switch title="Remind me about work that's due"
         checked={s.dueReminders} onChange={(v) => set({ dueReminders: v })} />
       {s.dueReminders && (
         <Seg label="When" value={s.reminderTiming ?? "evening"}
@@ -369,9 +366,9 @@ function ReminderSettings({ s, set, onAlerts }: SetProps & { onAlerts: () => voi
         <BellRing className="size-3.5" />
         Phone notifications
       </Button>
-      <Pair label="Quiet hours" hint="No reminders or focus nudges between these times." type="time"
+      <Pair label="Quiet hours" type="time"
         a={s.quietStart} b={s.quietEnd} aLabel="from" bLabel="until" onA={(v) => set({ quietStart: v })} onB={(v) => set({ quietEnd: v })} />
-      <Switch title="Scheduled focus nudges" hint="The card that asks if you're ready when a scheduled focus time starts."
+      <Switch title="Ask when a scheduled focus starts"
         checked={s.focusNudge !== false} onChange={(v) => set({ focusNudge: v ? undefined : false })} />
       <SoundSwitch />
     </>
@@ -390,7 +387,7 @@ function CalendarSettings({ s, set }: SetProps) {
       <Seg<string> label="Time" value={s.clock ?? "auto"}
         options={[{ value: "auto", label: "Like my device" }, { value: "12", label: "4:30 PM" }, { value: "24", label: "16:30" }]}
         onChange={(v) => set({ clock: v === "auto" ? undefined : (v as Settings["clock"]) })} />
-      <Switch title="Show class times" hint="Your school day, on the calendar."
+      <Switch title="Show class times"
         checked={s.showClassTimes !== false} onChange={(v) => set({ showClassTimes: v ? undefined : false })} />
     </>
   );
@@ -399,13 +396,13 @@ function CalendarSettings({ s, set }: SetProps) {
 function LookSettings({ s, set }: SetProps) {
   return (
     <>
-      <Switch title="Larger text" hint="Makes everything in GradePace bigger and easier to read."
+      <Switch title="Larger text"
         checked={Boolean(s.largeText)} onChange={(v) => set({ largeText: v || undefined })} />
-      <Switch title="Less motion" hint="Turns off sliding and fading across the app, even if your device allows it."
+      <Switch title="Less motion"
         checked={Boolean(s.reduceMotion)} onChange={(v) => set({ reduceMotion: v || undefined })} />
-      <Switch title="Haptics" hint="A small tap you can feel when you move things on the calendar and when a session ends."
+      <Switch title="Haptics"
         checked={s.haptics !== false} onChange={(v) => set({ haptics: v ? undefined : false })} />
-      <Switch title="Hide tips" hint="No sample-classes note or tips."
+      <Switch title="Hide tips"
         checked={Boolean(s.hideTips)} onChange={(v) => set({ hideTips: v || undefined })} />
     </>
   );
@@ -458,17 +455,16 @@ function DataSettings({ s, set, onBackup }: SetProps & { onBackup: () => void })
   const [done, setDone] = useState<string | null>(null);
   return (
     <>
-      <Switch title="Hide grades" hint="Blurs grades and GPA until you tap them. For class or a shared screen."
+      <Switch title="Hide grades" hint="Tap a grade to show it."
         checked={Boolean(s.hideGrades)} onChange={(v) => set({ hideGrades: v || undefined })} />
       <div>
         <span className="block font-medium">Backup</span>
-        <span className="mt-0.5 block text-sm text-ink-soft">Save everything to a file, or bring a saved file back.</span>
         <Button size="sm" className="mt-2" onClick={onBackup}><Download className="size-3.5" />Back up or restore</Button>
       </div>
       <div>
         <span className="block font-medium">New school year</span>
         <span className="mt-0.5 block text-sm text-ink-soft">
-          Saves this year&apos;s grades as a past term (your GPA keeps them), then clears classes, study time and term dates. Your own events and settings stay.
+          Saves your grades as a past term, then clears classes, study time and term dates.
         </span>
         {step === "year" ? (
           <div className="mt-2 flex flex-wrap items-end gap-2">
@@ -515,9 +511,6 @@ function SoundSwitch() {
       <label className="flex cursor-pointer items-start justify-between gap-4">
         <span>
           <span className="block font-medium">Play a soft chime on big moments</span>
-          <span className="mt-0.5 block text-sm text-ink-soft">
-            When a focus session or Pomodoro round ends, and when the whole week&apos;s work is done. Nothing else.
-          </span>
         </span>
         <input
           type="checkbox"
@@ -531,12 +524,12 @@ function SoundSwitch() {
   );
 }
 
-function Switch({ title, hint, checked, onChange }: { title: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Switch({ title, hint, checked, onChange }: { title: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex cursor-pointer items-start justify-between gap-4">
       <span>
         <span className="block font-medium">{title}</span>
-        <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>
+        {hint && <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>}
       </span>
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)}
         className="mt-0.5" />
@@ -576,10 +569,7 @@ function SchoolSchedule({ s, set }: { s: Settings; set: (patch: Partial<Settings
     <>
       <div>
         <span className="block font-medium">A/B days</span>
-        <span className="mt-0.5 block text-sm text-ink-soft">
-          For a rotating schedule. Classes set to A or B days show on the right days.
-          {s.rotationAnchor && todayType ? ` Today is ${todayType === "A" ? "an" : "a"} ${todayType} day.` : ""}
-        </span>
+        {s.rotationAnchor && todayType && <span className="mt-0.5 block text-sm text-ink-soft">Today is {todayType === "A" ? "an" : "a"} {todayType} day.</span>}
         <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="A/B schedule">
           {(["A", "B"] as const).map((t) => {
             const on = Boolean(s.rotationAnchor) && dayType(first, s.rotationAnchor, s.offDays) === t;
@@ -595,7 +585,6 @@ function SchoolSchedule({ s, set }: { s: Settings; set: (patch: Partial<Settings
 
       <div>
         <span className="block font-medium">Days off</span>
-        <span className="mt-0.5 block text-sm text-ink-soft">Holidays and breaks. Classes don&apos;t show, and A/B days skip them.</span>
         <div className="mt-2 flex items-end gap-2">
           <input type="date" aria-label="Day off" className={cx(inputClass, "w-44")} value={offDay} min={today} onChange={(e) => setOffDay(e.target.value)} />
           <Button size="sm" disabled={!offDay} onClick={() => { set({ offDays: [...new Set([...(s.offDays ?? []), offDay])].sort() }); setOffDay(""); }}>Add</Button>
@@ -614,7 +603,7 @@ function SchoolSchedule({ s, set }: { s: Settings; set: (patch: Partial<Settings
         )}
       </div>
 
-      <Field label="Bedtime on school nights" hint="Study isn't planned in the last half hour before it, and you get a heads-up if something runs late.">
+      <Field label="Bedtime on school nights">
         <input type="time" className={cx(inputClass, "w-36")} value={s.bedtime ?? ""} onChange={(e) => set({ bedtime: e.target.value || undefined })} />
       </Field>
     </>

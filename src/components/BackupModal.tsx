@@ -49,14 +49,13 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="Backup & move to another device"
-      subtitle="Your courses are saved on this device only. Use a backup file to copy them to your phone or another computer."
       onClose={onClose}
       footer={<Button onClick={onClose}>Done</Button>}
     >
       <div className="space-y-4 text-sm">
         <div className="rounded-xl border border-line p-4">
           <p className="font-medium">1. On the device that has your courses</p>
-          <p className="mt-1 text-ink-soft">Save a backup file, then send it to your other device (AirDrop, email, Google Drive…).</p>
+          <p className="mt-1 text-ink-soft">Save a backup file and send it over.</p>
           <Button variant="primary" className="mt-3" onClick={download}>
             <Download className="size-4" />
             Save backup ({state.courses.length} course{state.courses.length === 1 ? "" : "s"})
@@ -64,7 +63,7 @@ export function BackupModal({ onClose }: { onClose: () => void }) {
         </div>
         <div className="rounded-xl border border-line p-4">
           <p className="font-medium">2. On the other device</p>
-          <p className="mt-1 text-ink-soft">Open GradePace there, choose the backup file, and its courses replace what&apos;s on that device.</p>
+          <p className="mt-1 text-ink-soft">Its courses replace what&apos;s on that device.</p>
           <Button className="mt-3" onClick={() => fileInput.current?.click()}>
             <Upload className="size-4" />
             Restore from backup

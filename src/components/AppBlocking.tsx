@@ -89,7 +89,7 @@ export function BlockingSheet({ state, save, iphone, onClose }: {
   const toggle = (id: string) =>
     save({ ...state, blocked: state.blocked.includes(id) ? state.blocked.filter((x) => x !== id) : [...state.blocked, id] });
   return (
-    <Modal poster title="Blocking" subtitle="What stays shut while you focus." onClose={onClose}>
+    <Modal poster title="Blocking" onClose={onClose}>
       <div className="seg relative flex rounded-full p-1" role="radiogroup" aria-label="How strict" style={{ "--i": level, "--n": STRICTNESS.length } as CSSProperties}>
         <span aria-hidden className="seg-pill" />
         {STRICTNESS.map((s) => (
@@ -149,7 +149,6 @@ function IphoneBlocking({ blocker, state }: { blocker: ScreenTime; state: FocusS
         <Step title="Choose what to block" detail="Apps, whole categories like Games, or websites." done={picked}
           doneText={pickedText(on)} disabled={!on.allowed || busy} onClick={() => ask("pick")} />
       </div>
-      <p className="mt-3 text-center text-[13px] text-ink-soft">Apple keeps what you pick private, even from GradePace.</p>
       {problem && <p role="alert" className="mt-3 text-center text-[14px] text-bad">{problem}</p>}
     </>
   );
@@ -157,8 +156,8 @@ function IphoneBlocking({ blocker, state }: { blocker: ScreenTime; state: FocusS
 
 const STEPS = [
   { kind: "usage", title: "See which app is open", detail: "Find GradePace in the list and turn on usage access." },
-  { kind: "overlay", title: "Cover blocked apps", detail: "Let GradePace show its focus screen on top of them." },
-  { kind: "alarms", title: "Start right on time", detail: "Let GradePace set alarms, so focus times start with the app closed." },
+  { kind: "overlay", title: "Cover blocked apps", detail: "Turn on display over other apps." },
+  { kind: "alarms", title: "Start right on time", detail: "Turn on alarms." },
 ] as const;
 
 /** Android: the settings blocking still needs, or nothing once they're all on. */
@@ -184,7 +183,7 @@ export function AndroidSettings({ state, className }: { state: FocusState; class
   return (
     <div className={className}>
       <p className="mb-2.5 text-center text-[14px] text-ink-soft">
-        {steps.length === 3 ? "Three" : "Two"} settings to turn on first. GradePace only looks at which app is open while you focus, and saves none of it.
+        GradePace only looks at which app is open while you focus, and saves none of it.
       </p>
       <div className={list}>
         {steps.map((s) => (
@@ -223,8 +222,8 @@ function AppBlocking({ state, onToggle }: { state: FocusState; onToggle: (id: st
       {!blocker && (
         <p className="mt-3 text-center text-[13px] leading-relaxed text-ink-soft">
           {platform() === "ios"
-            ? "Blocking needs the newest GradePace app. Until you update, Focus still runs your timer."
-            : "Websites can't block apps, so this kicks in on the phone app. Here, Focus runs your timer."}
+            ? "Blocking needs the newest GradePace app."
+            : "Blocking works in the phone app."}
         </p>
       )}
       {picking &&
@@ -239,7 +238,7 @@ function AppPicker({ apps, blocked, onToggle, onClose }: {
   const [query, setQuery] = useState("");
   const shown = apps.filter((a) => a.label.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <Modal poster title="More apps to block" subtitle="Calls and Settings always stay open." onClose={onClose}
+    <Modal poster title="More apps to block" onClose={onClose}
       footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
       <label className="relative block">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-faint" />

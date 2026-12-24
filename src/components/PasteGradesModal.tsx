@@ -133,7 +133,6 @@ export function PasteGradesModal({
       <Modal
         wide
         title="Paste grades from MiStar"
-        subtitle="Works with MiStar Student Connection or any portal that shows grades in a table."
         onClose={onClose}
         footer={
           <>
@@ -147,12 +146,11 @@ export function PasteGradesModal({
       >
         <div className="space-y-4">
           <ol className="list-decimal space-y-1 rounded-xl bg-line-soft/60 py-3 pr-4 pl-8 text-sm text-ink-soft">
-            <li>Sign in to MiStar Student Connection and open one class&apos;s assignments or progress page.</li>
+            <li>Open one class&apos;s assignments in MiStar.</li>
             <li>
-              Select the grades table, from its header row to the last assignment (drag, or click
-              in it and press Ctrl+A / Cmd+A), then copy.
+              Copy the whole grades table, header row included.
             </li>
-            <li>Paste it below. Include the category weights if the page shows them.</li>
+            <li>Paste it below, with the category weights if you see them.</li>
           </ol>
 
           <div>
@@ -192,10 +190,6 @@ export function PasteGradesModal({
               ))}
             </select>
           </Field>
-
-          <p className="text-xs text-ink-faint">
-            Everything is read in your browser. Nothing you paste is sent anywhere.
-          </p>
 
           {error && (
             <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
@@ -274,7 +268,7 @@ export function PasteGradesModal({
       subtitle={
         updating
           ? `${matched} existing assignment${matched === 1 ? "" : "s"} will be updated and ${preview.rows.length - matched} added.`
-          : "Check what was read and fix anything that looks off."
+          : "Check that it looks right."
       }
       onClose={onClose}
       footer={

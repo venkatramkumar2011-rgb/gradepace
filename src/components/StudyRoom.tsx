@@ -3,16 +3,16 @@
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/haptics";
-import { NICKNAME_KEY as NAME_KEY } from "@/lib/name";
-import { prefs } from "@/lib/prefs";
-import type { RoomMember } from "@/lib/rooms";
+import { myName } from "@/lib/name";
+import { CHECK_IN_MS, MAX_MEMBERS, fitRow, type RoomMember } from "@/lib/rooms";
 import { inviteIn, normalizeCode } from "@/lib/share";
 import { play } from "@/lib/sounds";
+import { useStore } from "@/lib/store";
+import { settingsOf } from "@/lib/types";
 import { Modal, cx } from "./ui";
 
 const ROOM_KEY = "gradepace-room";
 const ID_KEY = "gradepace-room-id";
-const CHECK_IN_MS = 15_000;
 
 export type Friend = Omit<RoomMember, "seen">;
 /** My own timer, as friends see it. */
@@ -36,15 +36,18 @@ function readInvite(): string | null {
   return code && code !== read(ROOM_KEY) ? code : null;
 }
 
+const FULL = "That room is full.";
+
 const inviteLink = (code: string) => `${window.location.origin}/#/focus?room=${code}`;
 
 /**
  * Study with friends: a room you're in while Focus is open, with everyone's
- * timer in it. Nicknames only, no chat, no account. Checks in every 15 seconds.
+ * timer in it, under the name on their account. No chat. Checks in every 15 seconds.
  */
 export function useStudyRoom(mine: MyFocus) {
   const [code, setCode] = useState<string | null>(() => read(ROOM_KEY) || null);
-  const [name, setName] = useState(() => read(NAME_KEY) || prefs().name || "");
+  const { state, setSettings } = useStore();
+  const name = myName(settingsOf(state));
   const [invite, setInvite] = useState(readInvite);
   const [members, setMembers] = useState<Friend[]>([]);
   const [error, setError] = useState("");
@@ -68,7 +71,7 @@ export function useStudyRoom(mine: MyFocus) {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  // Check in now and every 15 seconds; again right away when my timer changes.
+  // Check in now and every 15 seconds; again right away when my timer or my name changes.
   const seen = useRef(new Set<string>());
   useEffect(() => {
     if (!code) return;
@@ -92,10 +95,11 @@ export function useStudyRoom(mine: MyFocus) {
           seen.current = new Set(next.map((m) => m.id));
           setMembers(next);
           setError("");
-        } else if (res.status === 404) {
+        } else if (res.status === 404 || res.status === 409) {
           localStorage.removeItem(ROOM_KEY);
           setCode(null);
-          setError("That room closed. Start a new one any time.");
+          setMembers([]);
+          setError(res.status === 409 ? FULL : "That room closed. Start a new one any time.");
         } else setError(data.error ?? "Couldn't reach the room.");
       } catch {
         if (!stopped) setError("You're offline. The room catches up when you're back.");
@@ -112,7 +116,7 @@ export function useStudyRoom(mine: MyFocus) {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [code, mine.endsAt, mine.phase]);
+  }, [code, mine.endsAt, mine.phase, name]);
 
   // Leave when the page closes.
   useEffect(() => {
@@ -122,12 +126,9 @@ export function useStudyRoom(mine: MyFocus) {
     return () => window.removeEventListener("pagehide", bye);
   }, [code]);
 
-  const enter = (c: string, as: string) => {
+  const enter = (c: string) => {
     localStorage.setItem(ROOM_KEY, c);
-    localStorage.setItem(NAME_KEY, as.trim());
-    latest.current.name = as.trim();
     seen.current = new Set();
-    setName(as.trim());
     setCode(c);
     setInvite(null);
     setError("");
@@ -140,11 +141,13 @@ export function useStudyRoom(mine: MyFocus) {
     friends: code ? members.filter((m) => m.id !== me) : [],
     dismissInvite: () => setInvite(null),
     join: enter,
-    create: async (as: string) => {
+    /** Only asked when the account has no name yet. */
+    saveName: (v: string) => setSettings({ name: v.replace(/\s+/g, " ").trim() }),
+    create: async () => {
       try {
         const res = await fetch("/api/rooms", { method: "POST" });
         const data = await res.json();
-        if (res.ok) enter(data.code, as);
+        if (res.ok) enter(data.code);
         else setError(data.error ?? "Couldn't open a room.");
       } catch {
         setError("You're offline. Rooms need a connection.");
@@ -193,7 +196,7 @@ export function FriendSun({ name, focus, now, small, you }: {
   const lit = on ? Math.min(RAYS, Math.max(1, Math.ceil(((now - from) / Math.max(1, focus!.endsAt! - from)) * RAYS))) : 0;
   const left = on ? Math.max(1, Math.ceil((focus!.endsAt! - now) / 60_000)) : 0;
   return (
-    <div className={cx("friend-sun pop-in flex flex-col items-center text-center", small ? "w-[72px]" : "w-[84px]", rest && "is-rest", on && "is-on")}>
+    <div className={cx("friend-sun pop-in flex flex-col items-center text-center", small ? "min-w-0 max-w-[88px] flex-1" : "w-[88px]", rest && "is-rest", on && "is-on")}>
       <svg viewBox="0 0 80 80" className={small ? "size-[58px]" : "size-[76px]"} aria-hidden>
         {Array.from({ length: RAYS }, (_, i) => (
           <rect key={i} className={cx("ray", i < lit && "is-lit")} x="37" y="2" width="6" height="12.5" rx="3" transform={`rotate(${i * 30} 40 40)`} style={{ transitionDelay: `${i * 30}ms` }} />
@@ -201,8 +204,8 @@ export function FriendSun({ name, focus, now, small, you }: {
         <circle className="disc" cx="40" cy="40" r="21" />
         <text x="40" y="49.5" textAnchor="middle" className="poster" fontSize="27">{(name.trim()[0] ?? "?").toUpperCase()}</text>
       </svg>
-      <span className="whole mt-1 line-clamp-2 w-full text-[14px] font-semibold leading-tight">{you ? "You" : name}</span>
-      <span className="w-full truncate text-[13px] leading-tight text-ink-soft">{rest ? `Break, ${left} min` : on ? `${left} min left` : "Here"}</span>
+      <span className={cx("whole mt-1 line-clamp-2 w-full font-semibold leading-tight", !you && /\S{11}/.test(name) ? "text-[12.5px]" : "text-[14px]")}>{you ? "You" : name}</span>
+      <span className="w-full text-balance text-[13px] leading-tight text-ink-soft">{rest ? `Break, ${left} min` : on ? `${left} min left` : "Here"}</span>
     </div>
   );
 }
@@ -215,12 +218,24 @@ export function FriendsRow({ room, mine, now, small, onInvite }: {
   small?: boolean;
   onInvite?: () => void;
 }) {
+  // During a session it's one row, so the timer stays the big thing on the screen.
+  const { shown, more } = fitRow(room.friends, small ? 4 : MAX_MEMBERS);
   return (
-    <div className="flex flex-wrap items-start justify-center gap-x-1.5 gap-y-3" aria-live="polite">
+    <div className={cx("flex items-start justify-center", small ? "w-full gap-x-0.5" : "flex-wrap gap-x-0.5 gap-y-3")}>
+      <span className="sr-only" aria-live="polite">{room.friends.length > 0 && `In the room: ${room.friends.map((m) => m.name).join(", ")}`}</span>
       {!small && <FriendSun name={room.name || "You"} focus={mine} now={now} you />}
-      {room.friends.map((m) => <FriendSun key={m.id} name={m.name} focus={m} now={now} small={small} />)}
+      {shown.map((m) => <FriendSun key={m.id} name={m.name} focus={m} now={now} small={small} />)}
+      {more > 0 && (
+        <div className="friend-sun pop-in flex min-w-0 max-w-[88px] flex-1 flex-col items-center text-center" aria-hidden>
+          <svg viewBox="0 0 80 80" className="size-[58px]">
+            <circle className="disc" cx="40" cy="40" r="21" />
+            <text x="40" y="49" textAnchor="middle" className="poster" fontSize="26">+{more}</text>
+          </svg>
+          <span className="mt-1 text-[14px] font-semibold leading-tight">more</span>
+        </div>
+      )}
       {onInvite && (
-        <button type="button" onClick={onInvite} className="press flex w-[84px] flex-col items-center text-center">
+        <button type="button" onClick={onInvite} className="press flex w-[88px] flex-col items-center text-center">
           <span className="grid size-[76px] place-items-center">
             <span className="grid size-[52px] place-items-center rounded-full border-2 border-dashed border-ink-faint/60 text-ink-soft"><Plus className="size-5" /></span>
           </span>
@@ -237,9 +252,8 @@ const wide = "press h-14 w-full rounded-full text-[17px] font-semibold disabled:
 function NameField({ name, setName }: { name: string; setName: (v: string) => void }) {
   return (
     <label className="block text-center">
-      <input className={cx(bigInput, "text-[28px] font-semibold tracking-[-0.02em]")} value={name} maxLength={24} autoComplete="nickname"
-        onChange={(e) => setName(e.target.value)} placeholder="Your nickname" />
-      <span className="mt-2 block text-[14px] text-ink-soft">It&apos;s all your friends see, along with your timer.</span>
+      <input className={cx(bigInput, "text-[28px] font-semibold tracking-[-0.02em]")} value={name} maxLength={24} autoComplete="given-name"
+        onChange={(e) => setName(e.target.value)} aria-label="Your name" placeholder="Your name" />
     </label>
   );
 }
@@ -247,6 +261,7 @@ function NameField({ name, setName }: { name: string; setName: (v: string) => vo
 /** Start a room, join one with a code, or invite people to the one you're in. */
 export function FriendsSheet({ room, mine, onClose }: { room: StudyRoomState; mine: MyFocus; onClose: () => void }) {
   const [name, setName] = useState(room.name);
+  const [asks] = useState(!room.name);
   const [byCode, setByCode] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -263,7 +278,7 @@ export function FriendsSheet({ room, mine, onClose }: { room: StudyRoomState; mi
         return;
       }
       await navigator.clipboard?.writeText(`${text} ${inviteLink(code)}`);
-      setSent("Copied. Paste it in your group chat.");
+      setSent("Copied");
     };
     return (
       <Modal poster title="Study with friends" onClose={onClose}>
@@ -271,10 +286,10 @@ export function FriendsSheet({ room, mine, onClose }: { room: StudyRoomState; mi
           <FriendsRow room={room} mine={mine} now={now} />
           <div>
             <button type="button" onClick={share} className={cx(wide, "sun-button")}>Send an invite</button>
-            <p className="mt-2 min-h-5 text-[14px] text-ink-soft" role="status">{sent || "One link, any group chat. They tap it and they're in."}</p>
+            <p className={cx("text-[14px] text-ink-soft", sent && "mt-2")} role="status">{sent}</p>
           </div>
           <div>
-            <p className="text-[14px] text-ink-soft">Sitting together? Read them this code.</p>
+            <p className="text-[14px] text-ink-soft">Room code</p>
             <p className="poster mt-1 text-[54px] leading-none tracking-[0.08em]" aria-label={`Room code ${code.split("").join(" ")}`}>{code}</p>
           </div>
           {room.error && <p role="alert" className="text-[14px] text-bad">{room.error}</p>}
@@ -286,20 +301,21 @@ export function FriendsSheet({ room, mine, onClose }: { room: StudyRoomState; mi
 
   const code = normalizeCode(typed);
   return (
-    <Modal poster title="Study with friends" subtitle="Separate desks, same timer. No chat, nothing to scroll." onClose={onClose}>
+    <Modal poster title="Study with friends" onClose={onClose}>
       <form
-        className="space-y-7 pt-3"
+        className={cx("seat-form flex flex-col gap-7 pt-3", byCode && "has-code")}
         onSubmit={async (e) => {
           e.preventDefault();
           if (!ready || (byCode && !code)) return;
-          if (byCode) return room.join(code!, name);
+          if (!room.name) room.saveName(name);
+          if (byCode) return room.join(code!);
           setBusy(true);
-          await room.create(name);
+          await room.create();
           setBusy(false);
         }}
       >
-        <div className="flex justify-center"><FriendSun name={name || "?"} focus={mine} now={now} you /></div>
-        <NameField name={name} setName={setName} />
+        <div className="seat-who flex justify-center"><FriendSun name={name || "?"} focus={mine} now={now} you /></div>
+        {asks && <NameField name={name} setName={setName} />}
         {byCode && (
           <input className={cx(bigInput, "swap-in poster text-[44px] uppercase leading-none tracking-[0.12em]")} aria-label="Room code" placeholder="Code" maxLength={7} autoFocus
             value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} />
@@ -319,7 +335,7 @@ export function FriendsSheet({ room, mine, onClose }: { room: StudyRoomState; mi
 }
 
 /** Opened from a friend's link: who's in there, and one button to sit down with them. */
-export function InviteSheet({ code, room }: { code: string; room: StudyRoomState }) {
+export function InviteSheet({ code, room, onJoined }: { code: string; room: StudyRoomState; onJoined: () => void }) {
   const [name, setName] = useState(room.name);
   const [there, setThere] = useState<Friend[] | null>(null);
   const [gone, setGone] = useState("");
@@ -330,7 +346,9 @@ export function InviteSheet({ code, room }: { code: string; room: StudyRoomState
       .then(async (r) => ({ ok: r.ok, data: await r.json() }))
       .then(({ ok, data }) => {
         if (stopped) return;
-        if (ok) setThere(data.members ?? []);
+        const inside = (data.members ?? []) as Friend[];
+        if (ok && inside.length >= MAX_MEMBERS) setGone(FULL);
+        else if (ok) setThere(inside);
         else setGone(data.error ?? "That room is closed.");
       })
       .catch(() => !stopped && setGone("You're offline. Open the link again when you're back."));
@@ -343,7 +361,6 @@ export function InviteSheet({ code, room }: { code: string; room: StudyRoomState
     <Modal
       poster
       title={who ? `${who} saved you a seat` : "Study with friends"}
-      subtitle={gone ? undefined : there && there.length > 1 ? `${there.length} people are in there now.` : "Separate desks, same timer."}
       onClose={room.dismissInvite}
     >
       {gone ? (
@@ -352,11 +369,11 @@ export function InviteSheet({ code, room }: { code: string; room: StudyRoomState
           <button type="button" onClick={room.dismissInvite} className={cx(wide, "sun-button")}>Okay</button>
         </div>
       ) : (
-        <form className="space-y-7 pt-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) room.join(code, name); }}>
-          <div className="flex min-h-[112px] flex-wrap items-start justify-center gap-x-1.5 gap-y-3">
+        <form className="seat-form flex flex-col gap-7 pt-3" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; if (!room.name) room.saveName(name); room.join(code); onJoined(); }}>
+          <div className="seat-who flex min-h-[112px] flex-wrap items-start justify-center gap-x-0.5 gap-y-3">
             {there?.map((m) => <FriendSun key={m.id} name={m.name} focus={m} now={now} />)}
           </div>
-          <NameField name={name} setName={setName} />
+          {!room.name && <NameField name={name} setName={setName} />}
           <button type="submit" disabled={!name.trim()} className={cx(wide, "sun-button")}>{who ? `Join ${who}` : "Join"}</button>
         </form>
       )}

@@ -30,7 +30,7 @@ function dayLabel(t: number, now: number) {
 }
 
 /** A session that runs from now to the end of the scheduled window. */
-export function scheduledSession(state: FocusState, due: DueFocus, courseId: string | null): FocusSession {
+export function scheduledSession(state: FocusState, due: DueFocus, classes: Pick<FocusSession, "courseId" | "parts">): FocusSession {
   return {
     id: newId(),
     startedAt: Date.now(),
@@ -39,7 +39,7 @@ export function scheduledSession(state: FocusState, due: DueFocus, courseId: str
     completed: false,
     strictness: state.strictness,
     blocked: state.blocked,
-    courseId,
+    ...classes,
   };
 }
 
@@ -111,7 +111,7 @@ export function ScheduleSheet({ state, save, onClose }: { state: FocusState; sav
   const ideas = IDEAS.filter((i) => !state.schedules.some((s) => daysText(s.days) === daysText(i.set.days!)));
 
   return (
-    <Modal poster title="Schedule" subtitle="Focus at the same time every week, without having to remember." onClose={onClose}>
+    <Modal poster title="Schedule" onClose={onClose}>
       <ul className="space-y-9">
         {state.schedules.map((s) => (
           <li key={s.id} className="pop-in text-center">
@@ -143,7 +143,6 @@ export function ScheduleSheet({ state, save, onClose }: { state: FocusState; sav
               <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
                 <span>
                   <span className="block text-[17px] font-semibold tracking-[-0.01em]">Start by itself</span>
-                  <span className="block text-[14px] text-ink-soft">{s.auto ? "It just begins." : "It asks you first."}</span>
                 </span>
                 <input type="checkbox" role="switch" checked={s.auto} onChange={(e) => set(s.id, { auto: e.target.checked })} />
               </label>
@@ -192,7 +191,7 @@ export function ScheduledFocusNudge({ onFocus }: { onFocus: () => void }) {
   const begin = (d: DueFocus) => {
     const cur = parseFocusState(localStorage.getItem(FOCUS_KEY));
     if (cur.sessions.some((x) => x.endedAt === null)) return onFocus();
-    localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...cur, sessions: [...cur.sessions, scheduledSession(cur, d, null)] }));
+    localStorage.setItem(FOCUS_KEY, JSON.stringify({ ...cur, sessions: [...cur.sessions, scheduledSession(cur, d, { courseId: null })] }));
     haptic("medium");
     onFocus();
   };

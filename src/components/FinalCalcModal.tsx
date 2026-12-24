@@ -13,7 +13,7 @@ export function FinalCalcModal({ courseId, onClose }: { courseId?: string; onClo
   const courses = state.courses;
   const [mode, setMode] = useState<"class" | "hand">(courses.length ? "class" : "hand");
   return (
-    <Modal title="What do I need on the final?" subtitle="The score that gets you each grade." onClose={onClose}>
+    <Modal title="What do I need on the final?" onClose={onClose}>
       <div className="seg relative mb-5 flex rounded-full p-1" role="tablist" aria-label="How to work it out"
         style={{ "--i": mode === "class" ? 0 : 1, "--n": 2 } as CSSProperties}>
         <span aria-hidden className="seg-pill" />
@@ -110,7 +110,7 @@ function ByHand() {
         </Field>
       </div>
       {ok ? <Needs needs={finalNeedsByHand(c, w)} /> : (
-        <p className="text-sm text-ink-faint">Enter your grade and how much the final counts (1 to 100%).</p>
+        <p className="text-sm text-ink-faint">Fill in both to see it.</p>
       )}
     </div>
   );

@@ -659,6 +659,28 @@ html.theme-vt::view-transition-new(root) {
   --cal-ink: hsl(var(--h) 70% 92%);
   --cal-dot: hsl(var(--h) 75% 64%);
 }
+/* Several classes sharing one focus session: a slim line on the poster, and the bar you split in the sheet. */
+.mix-part { --mix: var(--track); }
+.mix-part.cal-tint { --mix: var(--cal-dot); }
+.mix-line .mix-part { background: color-mix(in oklab, var(--mix) 34%, transparent); }
+.mix-fill { background: var(--mix); transition: transform 1s linear; }
+/* On open water every class has to stand out from the blue. */
+.on-sea .mix-part, .focus-controls .mix-part { --mix: #fffaf0; }
+.on-sea .mix-part.cal-tint, .focus-controls .mix-part.cal-tint { --mix: hsl(var(--h) 92% 78%); }
+.mix-solid {
+  color: var(--ink);
+  background: var(--track);
+  transition: flex-grow 220ms var(--ease-out), background-color 260ms var(--ease-out), color 260ms var(--ease-out);
+}
+.mix-solid.cal-tint { color: var(--cal-ink); background: var(--cal-bg); }
+.mix-top { background: linear-gradient(180deg, var(--card) calc(100% - 12px), transparent); }
+.mix-grip { transition: transform 200ms var(--ease-out); }
+.mix-cut:focus-visible .mix-grip { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
+.mix-cut[data-held="true"] .mix-grip { transform: scale(1.25, 1.2); }
+.mix-round[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .mix-solid, .mix-fill, .mix-grip { transition: none; }
+}
 /* While something is being dragged on the calendar: no text selection, no scroll bounce. */
 .cal-dragging, .cal-dragging * {
   user-select: none;
@@ -1563,7 +1585,11 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 
 /* A friend as a small sun: a ray lights for every twelfth of their session. */
 .friend-sun svg { overflow: visible; }
-.friend-sun .disc { fill: var(--color-track); transition: fill 400ms ease; }
+.friend-sun .disc { fill: var(--color-track); transform-box: fill-box; transform-origin: center; transition: fill 400ms ease, transform 500ms var(--ease-out); }
+/* Not focusing: a full moon that fills the space. Starting shrinks it back and the rays come out. */
+.friend-sun:not(.is-on) .disc { transform: scale(1.42); }
+.on-sea .friend-sun:not(.is-on) .disc { fill: #fffaf0; }
+.on-sea .friend-sun .poster { fill: #15110f; }
 .friend-sun .poster { fill: var(--ink); }
 .friend-sun .ray { fill: var(--color-track); transform-box: view-box; transition: fill 400ms ease; }
 .friend-sun:not(.is-on) .ray { fill: transparent; }
@@ -1573,6 +1599,11 @@ input[type="checkbox"]:not([role="switch"]):disabled {
 .friend-sun.is-rest .disc { fill: #ff86b8; }
 .friend-sun.is-rest .ray.is-lit { fill: var(--bloom); }
 @media (prefers-reduced-motion: reduce) { .friend-sun * { transition: none; } }
+/* With the keyboard up, the button to join has to fit above it. */
+.sheet-room[data-keys] .seat-form { gap: 14px; padding-top: 0; }
+.sheet-room[data-keys] .seat-who { min-height: 0; }
+.sheet-room[data-keys] .seat-who .friend-sun svg { width: 54px; height: 54px; }
+.sheet-room[data-keys] .seat-form.has-code .seat-who { display: none; }
 
 
 

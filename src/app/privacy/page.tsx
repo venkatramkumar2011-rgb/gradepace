@@ -16,7 +16,8 @@ export default function Privacy() {
       <ul>
         <li><b>Your account:</b> your email address and your password, stored only as a scrambled hash (scrypt) that can&apos;t be turned back into the password. A one-time recovery code is stored the same way.</li>
         <li><b>Your courses:</b> the classes, grading categories, assignments, scores and settings you add or import.</li>
-        <li><b>Your name</b> (only if you add one): what GradePace calls you when it says hello. Any name works, and you can change or clear it.</li>
+        <li><b>Your name</b> (only if you add one): what GradePace calls you, and what friends see in a study room you join. Any name works, and you can change or clear it.</li>
+        <li><b>Study rooms</b> (only if you join one): the people in the room see your name and your focus timer, never your email or grades. A room is deleted 12 hours after it&apos;s last used.</li>
         <li><b>Your Canvas connection</b> (only if you connect Canvas): your school&apos;s Canvas address and your Canvas access token, encrypted. GradePace uses it only to read your courses, assignments and grades, and never changes anything in Canvas.</li>
         <li><b>Your Google, Apple or Outlook calendar</b> (only if you connect one): its private address, encrypted. GradePace uses it only to read your events and show them to you while you&apos;re signed in; it doesn&apos;t keep a copy of the events on its server and never changes anything in your calendar. A copy of the events is kept in your browser for offline use and removed when you sign out.</li>
         <li><b>Changes that haven&apos;t been sent yet:</b> if you make changes offline and your sign-in runs out, they stay in your browser until you sign back in. Signing out yourself removes them.</li>
@@ -25,7 +26,7 @@ export default function Privacy() {
       </ul>
       <p>
         If you use GradePace without an account, everything stays in your own browser and nothing about
-        your courses is sent to GradePace&apos;s servers.
+        your courses is sent to GradePace&apos;s servers. A study room is the one exception: it shares your name and timer.
       </p>
 
       <h2>Who else handles it</h2>

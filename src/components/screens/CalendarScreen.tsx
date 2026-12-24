@@ -186,8 +186,6 @@ export function CalendarScreen(p: ScreenProps) {
   const horizon = size.h === 0 ? 0 : beside ? Math.max(size.h + 14, beside + 60) : size.h + (view === "rays" ? sunHeight(size.w) : 24);
   const big = short === null ? (size.w >= 560 ? 124 : 100) : Math.min(124, short * 0.17);
 
-  const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-
   // Swipe the picture sideways for the next or last week, month or day.
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const openDay = (
@@ -233,8 +231,8 @@ export function CalendarScreen(p: ScreenProps) {
             <Menu
               label="Add to calendar"
               items={[
-                { label: "Event", hint: "Practice, work, plans", icon: <CalendarPlus className="size-4" />, onSelect: () => setModal({ kind: "event", id: null, date: selected }) },
-                { label: "Study time", hint: "A block for one class", icon: <Plus className="size-4" />, onSelect: () => setModal({ kind: "study", id: null, date: selected }) },
+                { label: "Event", icon: <CalendarPlus className="size-4" />, onSelect: () => setModal({ kind: "event", id: null, date: selected }) },
+                { label: "Study time", icon: <Plus className="size-4" />, onSelect: () => setModal({ kind: "study", id: null, date: selected }) },
               ]}
               trigger={({ toggle, open: isOpen }) => (
                 <button
@@ -251,9 +249,9 @@ export function CalendarScreen(p: ScreenProps) {
             <Menu
               label="Calendar options"
               items={[
-                { label: "Import a schedule", hint: "Practice, games, work or club (.ics)", icon: <Upload className="size-4" />, onSelect: () => setModal({ kind: "import" }) },
+                { label: "Import a schedule", icon: <Upload className="size-4" />, onSelect: () => setModal({ kind: "import" }) },
                 { label: "Class colors", icon: <Palette className="size-4" />, onSelect: () => setModal({ kind: "colors" }) },
-                { label: "Google & Apple Calendar", hint: external.status === "on" ? "Connected" : "Show yours here, or add GradePace there", icon: <Share2 className="size-4" />, onSelect: () => setModal({ kind: "sync" }) },
+                { label: "Google & Apple Calendar", hint: external.status === "on" ? "Connected" : undefined, icon: <Share2 className="size-4" />, onSelect: () => setModal({ kind: "sync" }) },
               ]}
               trigger={({ toggle, open: isOpen }) => (
                 <button
@@ -354,9 +352,6 @@ export function CalendarScreen(p: ScreenProps) {
             Plan my study time
           </button>
         )}
-        <p className="mt-5 text-center text-[13px] text-ink-faint">
-          {view === "rays" ? "The longer the ray, the busier the day. A tulip means a test." : `${touch ? "Press and hold" : "Drag"} anything to move it.`}
-        </p>
       </div>
 
       {/* The screen is its own layer (for screen transitions), so windows open on the page body, above the tab bar. */}

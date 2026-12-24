@@ -69,7 +69,7 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
     if (mode === "guest") {
       return (
         <div className="space-y-3">
-          <p>Alerts need a free account, so GradePace can check your classes for you while the app is closed.</p>
+          <p>Alerts need a free account.</p>
           <Button variant="primary" onClick={showSignIn}>Sign in or create account</Button>
         </div>
       );
@@ -83,7 +83,6 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
       return (
         <div className="space-y-2">
           <p className="font-medium">First, add GradePace to your Home Screen</p>
-          <p className="text-ink-soft">iPhones only send notifications to apps opened from the Home Screen.</p>
           <ol className="list-decimal space-y-1.5 pl-5 text-ink-soft">
             <li>
               In Safari, tap Share <Share className="inline size-3.5 align-[-2px]" />.
@@ -107,7 +106,6 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="Alerts and reminders"
-      subtitle="A reminder the evening before work is due, plus a notification when Canvas posts a grade, even when GradePace is closed."
       onClose={onClose}
       footer={
         <>
@@ -152,9 +150,7 @@ export function NotificationsModal({ onClose }: { onClose: () => void }) {
             )}
             {linked.length > 0 && (
               <p className="text-ink-soft">
-                GradePace checks Canvas about every 15 minutes. To do that while the app is closed, your
-                Canvas access token is stored on the GradePace server, encrypted. Turning alerts off
-                deletes it.
+                Your Canvas token is stored encrypted on the GradePace server. Turning alerts off deletes it.
               </p>
             )}
           </>

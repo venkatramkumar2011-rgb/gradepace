@@ -123,7 +123,7 @@ Four tabs, and each thing lives in one of them:
 - **Home**: hello, by name (`src/lib/greeting.ts`), arches (a second row when they don't fit in one, never off the side), coastline, then one list of what's next. It never opens with what's going wrong. Nothing to set up or start here.
 - **Courses**: one class. Glass carousel, what you need, its work. A card is one color, one flower, the name and the grade, nothing else, and neighbors never share either. The words keep well clear of the edges, where the glass bends. Always three whole cards, none cut off. Tapping a side card switches to it; tapping the middle one enlarges it.
 - **Calendar**: Week (the sun and its rays), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
-- **Focus**: the only place a timer starts. A poster you set: the minutes, one row of round buttons, Lock in. What's blocked, scheduled and who's with you are plain rows below that open a sheet. Friends are little suns whose rays fill in.
+- **Focus**: the only place a timer starts. A poster you set: the minutes, one row of round buttons, Lock in. What's blocked, scheduled and who's with you are plain rows below that open a sheet. Friends are little suns whose rays fill in. Several classes can share a session (`ClassMix`): drag the cuts in a block, or give each Pomodoro round its own class. Each class keeps its color, and its own minutes.
 
 ### Screen sizes
 GradePace fits every iPhone and iPad, both ways up, and an iPhone Duo folded, open or half open.
@@ -143,6 +143,7 @@ GradePace fits every iPhone and iPad, both ways up, and an iPhone Duo folded, op
 - Status colors (`ok`, `warn`, `bad`) only mean status.
 - Text on yellow is always ink (`on-accent`), never white.
 - UI colors only through tokens. Scene code may use its own palette.
+- Say it once. No line that explains what the screen already shows; hints are only for things you couldn't guess, can't undo, or need to know about your privacy.
 - A class or assignment name is never cut off with "…". It wraps, then shrinks (`fitText.ts`, `.whole`).
 - Deleting anything asks first (`confirmFirst`) and can be undone after (`offerUndo`).
 - Only say "Offline" after checking: Safari's own flag is wrong sometimes (`online.ts`).

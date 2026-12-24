@@ -115,7 +115,7 @@ export function CourseScreen(p: ScreenProps & { course: Course; onSeen: (id: str
         )}
         <div className="mt-5 flex items-center gap-2">
           {fromCanvas ? (
-            <span className="text-sm text-ink-soft">Grades update from Canvas on their own.</span>
+            <span className="text-sm text-ink-soft">Synced with Canvas</span>
           ) : (
             <button type="button" onClick={logNext} className="sun-button press flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-[30px] py-2.5 pl-6 pr-4 text-left text-[18px] font-bold tracking-[-0.02em] sm:flex-none sm:pr-8">
               {logTitle ? <PenLine className="size-[18px] shrink-0" /> : <Plus className="size-[18px] shrink-0" />}

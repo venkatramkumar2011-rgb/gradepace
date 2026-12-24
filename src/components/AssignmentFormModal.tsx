@@ -220,9 +220,7 @@ function StepsEditor({ steps, setSteps, dueDate, suggest }: {
   return (
     <fieldset className="rounded-2xl border border-line p-3">
       <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold"><ListChecks className="size-4" aria-hidden />Steps</legend>
-      {steps.length === 0 ? (
-        <p className="text-sm text-ink-soft">Big project or test? Split it into smaller steps with their own dates.</p>
-      ) : (
+      {steps.length > 0 && (
         <ul className="space-y-2">
           {steps.map((st, i) => (
             <li key={st.id} className="flex items-center gap-2">

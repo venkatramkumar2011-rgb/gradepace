@@ -172,12 +172,12 @@ export function EventModal({ event, date, start, onClose }: {
             </select>
           </Field>
           {repeat && (
-            <Field label="Until" hint="Leave empty to keep going">
+            <Field label="Until" hint="Optional">
               <Input type="date" value={until} min={day} onChange={(e) => setUntil(e.target.value)} />
             </Field>
           )}
         </div>
-        <Field label="Class" hint="Optional: a review session, tutoring, a club for that class">
+        <Field label="Class" hint="Optional">
           <select value={courseId} onChange={(e) => setCourseId(e.target.value)} className={inputClass}>
             <option value="">None</option>
             {courses.map((c) => (
@@ -317,7 +317,6 @@ export function PlanModal({ budget, setBudget, allocations, minutesLeft, replaci
     <Modal
       poster
       title="Plan my study time"
-      subtitle="Finds free time around school, practice and the rest."
       onClose={onClose}
       footer={
         <Button variant="primary" className="h-12 w-full !rounded-full text-[16px]" disabled={!ok || (minutesLeft <= 0 && !prep)} onClick={() => setDone(onPlan({ start: toMinutes(from), end: toMinutes(to) }, prep))}>
@@ -360,7 +359,6 @@ export function PlanModal({ budget, setBudget, allocations, minutesLeft, replaci
         <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
           <span>
             <span className="block font-semibold">Start early on tests</span>
-            <span className="block text-[14px] text-ink-soft">A little each day before one, not one long night.</span>
           </span>
           <input type="checkbox" role="switch" checked={prep} onChange={(e) => setPrep(e.target.checked)} />
         </label>
@@ -381,7 +379,7 @@ export function ColorsModal({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const courses = store.state.courses;
   return (
-    <Modal title="Class colors" subtitle="Used on the calendar and your class cards." onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
+    <Modal title="Class colors" onClose={onClose} footer={<Button variant="primary" onClick={onClose}>Done</Button>}>
       <ul className="space-y-5">
         {courses.map((c, i) => (
           <li key={c.id}>
@@ -453,7 +451,7 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
           <h3 className="text-[15px] font-semibold">Show GradePace in your calendar</h3>
           {!signedIn ? (
             <p className="mt-1 text-sm text-ink-soft">
-              Sign in to get a private link your calendar app follows, so new assignments, events and study time show up there on their own.
+              Sign in to get your private calendar link.
             </p>
           ) : link.url ? (
             <>
@@ -497,9 +495,6 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
             </>
           ) : (
             <>
-              <p className="mt-1 text-sm text-ink-soft">
-                Make a private link your calendar app follows, so new assignments, events and study time show up there on their own.
-              </p>
               <Button variant="primary" className="mt-3" disabled={link.loading} onClick={() => call("POST")}>
                 <Link2 className="size-4" />
                 {link.loading ? "Working…" : "Make my calendar link"}
@@ -511,7 +506,7 @@ export function SyncModal({ onClose }: { onClose: () => void }) {
         <section className="border-t border-line-soft pt-4">
           <h3 className="text-[15px] font-semibold">Or add a one-time copy</h3>
           <p className="mt-1 text-sm text-ink-soft">
-            A calendar file with everything on it now. Open it to add it to Apple Calendar, or import it in Google Calendar (Settings, Import). It won&apos;t update later.
+            It won&apos;t update later.
           </p>
           <Button className="mt-3" onClick={download}>
             <Download className="size-4" />
@@ -559,7 +554,7 @@ function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
       <h3 className="text-[15px] font-semibold">Show your Google Calendar here</h3>
       {!signedIn ? (
         <p className="mt-1 text-sm text-ink-soft">
-          Sign in to see your Google Calendar events inside GradePace, so study time is planned around practices, work and plans.
+          Sign in to connect your calendar.
         </p>
       ) : cal.status === "on" || (cal.status === "error" && cal.provider) ? (
         <>
@@ -569,7 +564,7 @@ function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
               Showing <b className="font-semibold">{cal.name || PROVIDER_NAME[cal.provider ?? "google"]}</b>
               {cal.fetchedAt ? <span className="text-ink-soft"> · updated {ago(cal.fetchedAt)}</span> : null}
               <span className="block text-ink-soft">
-                Its events appear on your calendar and count as busy when GradePace plans study time. Change them in {PROVIDER_NAME[cal.provider ?? "google"]}; GradePace only reads them.
+                Change events in {PROVIDER_NAME[cal.provider ?? "google"]}.
               </span>
             </span>
           </p>
@@ -587,11 +582,8 @@ function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
         </>
       ) : (
         <>
-          <p className="mt-1 text-sm text-ink-soft">
-            See your Google Calendar events inside GradePace. Study time gets planned around them, and new events show up on their own.
-          </p>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-soft">
-            <li>On a computer, open <b className="font-medium text-ink">calendar.google.com</b>. (The Google Calendar phone app doesn&apos;t show this.)</li>
+            <li>On a computer, open <b className="font-medium text-ink">calendar.google.com</b>. </li>
             <li>Click the <b className="font-medium text-ink">gear</b>, then <b className="font-medium text-ink">Settings</b>.</li>
             <li>On the left, under <b className="font-medium text-ink">Settings for my calendars</b>, click your calendar.</li>
             <li>Scroll to <b className="font-medium text-ink">Integrate calendar</b> and copy <b className="font-medium text-ink">Secret address in iCal format</b>.</li>
@@ -620,11 +612,11 @@ function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
           </form>
           {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
           <p className="mt-3 text-sm text-ink-soft">
-            <b className="font-medium text-ink">School account?</b> If you don&apos;t see that address, your school may have turned it off. A personal Google Calendar will work.
+            <b className="font-medium text-ink">School account?</b> If that address is missing, use a personal Google Calendar.
           </p>
           <p className="mt-2 text-xs text-ink-faint">
-            That address works like a password for your calendar, so keep it private. GradePace stores it encrypted, only reads from it, and you can disconnect any time.
-            Apple or Outlook calendar? Paste its subscription link (it starts with webcal:// or https://) the same way.
+            Keep that address private: it works like a password. GradePace stores it encrypted.
+            For Apple or Outlook, paste the calendar&apos;s subscription link.
           </p>
         </>
       )}
@@ -672,7 +664,7 @@ export function ExternalEventModal({ item, provider, onClose }: {
           </p>
         )}
         <p className="pt-2 text-sm text-ink-faint">
-          {item.free ? "It's marked free, so study time can still go here." : "GradePace plans study time around this."} To change or delete it, do it in {where}; it updates here on its own.
+          Change or delete it in {where}.
         </p>
       </div>
     </Modal>
@@ -699,7 +691,6 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="Import a schedule"
-      subtitle="Practice, games, shifts or club meetings, so study time gets planned around them."
       onClose={onClose}
       footer={
         added !== null ? <Button variant="primary" onClick={onClose}>Done</Button>
@@ -730,11 +721,10 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
       ) : (
         <div className="space-y-3 text-[15px]">
           <p className="text-ink-soft">
-            Most team apps and calendars can export or share an <b className="text-ink">.ics</b> file (look for &ldquo;Export&rdquo;, &ldquo;Subscribe&rdquo; or &ldquo;Add to calendar&rdquo;). Download it, then pick it here.
+            Export an <b className="text-ink">.ics</b> file from your team app or calendar, then pick it here.
           </p>
           <label className="press flex h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-line text-sm font-medium hover:bg-line-soft">
             <span>Choose an .ics file</span>
-            <span className="text-xs font-normal text-ink-faint">Stays on your device until you add it</span>
             <input type="file" accept=".ics,text/calendar" className="sr-only" onChange={(e) => void read(e.target.files?.[0])} />
           </label>
           {error && <p role="alert" className="text-sm text-bad">{error}</p>}

@@ -1,13 +1,13 @@
 /**
  * Study rooms: friends join with a code and see each other's focus timers.
- * No chat, no accounts needed, nothing kept: a room disappears 12 hours after
+ * No chat, nothing kept: a room disappears 12 hours after
  * it was last used, and a person drops off when their page stops checking in.
  */
 
 export interface RoomMember {
   /** A random id the browser picks; never an account id. */
   id: string;
-  /** A nickname, shown to the room. */
+  /** The name on their account, shown to the room. */
   name: string;
   /** When their focus session ends (ms since epoch), or null when they're not focusing. */
   endsAt: number | null;
@@ -30,6 +30,18 @@ export const ROOM_TTL_SEC = 12 * 3600;
 /** A member who hasn't checked in for this long is gone. */
 export const MEMBER_TIMEOUT_MS = 45_000;
 export const MAX_MEMBERS = 12;
+/** How often a page in a room checks in. */
+export const CHECK_IN_MS = 15_000;
+/**
+ * Check-ins allowed from one internet address in 10 minutes. A whole school shares one
+ * address, so this has to fit a few full rooms at once, not one person.
+ */
+export const ADDRESS_CHECK_INS = 2400;
+
+/** A row with only so many spots: everyone, or the first few and how many more there are. */
+export function fitRow<T>(all: T[], spots: number): { shown: T[]; more: number } {
+  return all.length <= spots ? { shown: all, more: 0 } : { shown: all.slice(0, spots - 1), more: all.length - spots + 1 };
+}
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max).trim() : "");
 

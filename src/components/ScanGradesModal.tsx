@@ -138,7 +138,7 @@ export function ScanGradesModal({ onClose }: { onClose: () => void }) {
       <Modal
         wide
         title={`Found ${found.length} class${found.length === 1 ? "" : "es"}`}
-        subtitle="Review each one and fix anything that was misread before you add it."
+        subtitle="Check that each one looks right."
         onClose={onClose}
         footer={
           <>
@@ -215,7 +215,7 @@ export function ScanGradesModal({ onClose }: { onClose: () => void }) {
   const status =
     progress &&
     (progress.stage === "loading"
-      ? "Getting the grade reader ready. The first time downloads it (about 7 MB)."
+      ? "Getting ready. The first time downloads about 7 MB."
       : `Reading ${progress.of === 1 ? "your photo" : `photo ${progress.photo} of ${progress.of}`}…`);
   const overall = progress
     ? ((progress.photo - 1 + (progress.stage === "reading" ? progress.pct : 0)) / progress.of) * 100
@@ -225,7 +225,6 @@ export function ScanGradesModal({ onClose }: { onClose: () => void }) {
     <Modal
       wide
       title="Scan your MiStar grades"
-      subtitle="Take a photo of your screen or use screenshots. They're read right here on your device."
       onClose={onClose}
       footer={
         <>
@@ -239,9 +238,9 @@ export function ScanGradesModal({ onClose }: { onClose: () => void }) {
     >
       <div className="space-y-4">
         <ol className="list-decimal space-y-1 rounded-xl bg-line-soft/60 py-3 pr-4 pl-8 text-sm text-ink-soft">
-          <li>Open MiStar Student Connection and go to one class&apos;s assignments.</li>
-          <li>Screenshot it (best), or take a straight-on photo of the screen without glare.</li>
-          <li>Add one picture per class, up to {MAX_PHOTOS}. A long list can take two. Include the category weights if the page shows them.</li>
+          <li>Open one class&apos;s assignments in MiStar.</li>
+          <li>Screenshot it, or take a straight-on photo without glare.</li>
+          <li>Add up to {MAX_PHOTOS} pictures, with the category weights if you see them.</li>
         </ol>
 
         <div className="flex flex-wrap gap-2">

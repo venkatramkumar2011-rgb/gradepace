@@ -86,7 +86,6 @@ function AuthPanel({ view, setView }: { view: View; setView: (v: View) => void }
       ) : (
         <div className="mb-5">
           <h2 className="text-lg font-semibold tracking-[-0.01em]">Reset your password</h2>
-          <p className="mt-1 text-sm text-ink-soft">Use the recovery code you saved when you made your account.</p>
         </div>
       )}
 
@@ -109,7 +108,7 @@ function AuthPanel({ view, setView }: { view: View; setView: (v: View) => void }
         )}
         <Field
           label={view === "signin" ? "Password" : "New password"}
-          hint={view === "signin" ? undefined : "At least 10 characters. A few random words works well."}
+          hint={view === "signin" ? undefined : "At least 10 characters."}
         >
           <Input
             type="password"

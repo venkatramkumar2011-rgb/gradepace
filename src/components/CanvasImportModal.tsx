@@ -15,7 +15,6 @@ export function CanvasImportModal({ onClose }: { onClose: () => void }) {
     return (
       <Modal
         title="Connect Canvas"
-        subtitle="Canvas needs an account, so your connection is kept safely and your courses stay in sync on every device."
         onClose={onClose}
         footer={
           <>
@@ -27,9 +26,7 @@ export function CanvasImportModal({ onClose }: { onClose: () => void }) {
           </>
         }
       >
-        <p className="text-sm text-ink-soft">
-          Accounts are free. You can still paste grades from MiStar or add courses by hand without one.
-        </p>
+        <p className="text-ink-soft">Canvas needs a free account.</p>
       </Modal>
     );
   }
@@ -186,10 +183,6 @@ function CanvasConnect({ onClose, account }: { onClose: () => void; account: boo
             Stopped early: {error}
           </p>
         )}
-        <p className="mt-4 text-sm text-ink-soft">
-          New courses start with a 90% target and medium difficulty. Adjust them from the settings
-          icon on each course card.
-        </p>
       </Modal>
     );
   }
@@ -286,7 +279,6 @@ function CanvasConnect({ onClose, account }: { onClose: () => void; account: boo
   return (
     <Modal
       title="Connect Canvas"
-      subtitle="Pull in your courses, grading weights, due dates and posted grades."
       onClose={onClose}
       footer={
         <>
@@ -351,8 +343,7 @@ function CanvasConnect({ onClose, account }: { onClose: () => void; account: boo
           <span>
             Stay connected and update automatically
             <span className="block text-ink-soft">
-              New assignments and grades from Canvas show up on their own. Saves the token in this
-              browser, so leave it off on a shared computer.
+              Saves the token in this browser, so leave it off on a shared computer.
             </span>
           </span>
         </label>}
@@ -360,9 +351,9 @@ function CanvasConnect({ onClose, account }: { onClose: () => void; account: boo
         <p className="flex items-start gap-2 text-xs text-ink-faint">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
           {account
-            ? "The token is saved to your account, encrypted, so your courses keep updating on every device. It's only ever sent to your Canvas site. "
+            ? "The token is encrypted and only sent to your Canvas site. "
             : "The token is only sent to your Canvas site, through this app's own server. "}
-          GradePace reads your courses and grades and never changes anything in Canvas.
+          GradePace never changes anything in Canvas.
         </p>
 
         {error && (

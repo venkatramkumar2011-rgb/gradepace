@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const g = needKV();
   if (!g.ok) return g.response;
-  const wait = await limited(g.kv, "room-new", clientIp(request), 10, 3600);
+  const wait = await limited(g.kv, "room-new", clientIp(request), 60, 3600);
   if (wait) return tooMany(wait);
   for (let i = 0; i < 5; i++) {
     const code = newShareCode((n) => crypto.getRandomValues(new Uint32Array(1))[0] % n);

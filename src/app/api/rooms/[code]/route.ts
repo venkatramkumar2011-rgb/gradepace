@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { needKV, needSameSite } from "@/lib/server/guard";
 import { clientIp, fail, limited, readJson, reply, tooMany } from "@/lib/server/http";
-import { ROOM_TTL_SEC, checkIn, leave, roomView, sanitizeCheckIn, type Room } from "@/lib/rooms";
+import { ADDRESS_CHECK_INS, ROOM_TTL_SEC, checkIn, leave, roomView, sanitizeCheckIn, type Room } from "@/lib/rooms";
 import { normalizeCode } from "@/lib/share";
 
 type Ctx = { params: Promise<{ code: string }> };
@@ -28,14 +28,14 @@ export async function GET(request: Request, ctx: Ctx) {
   return reply({ code: r.code, members: roomView(r.room, Date.now()) });
 }
 
-/** Check in: your nickname and when your focus ends. Every 15 seconds while the room is open. */
+/** Check in: your name and when your focus ends. Every 15 seconds while the room is open. */
 export async function POST(request: Request, ctx: Ctx) {
   await connection();
   const blocked = needSameSite(request);
   if (blocked) return blocked;
   const r = await open(ctx);
   if ("error" in r) return r.error;
-  const wait = await limited(r.kv, "room-in", clientIp(request), 240, 600);
+  const wait = await limited(r.kv, "room-in", clientIp(request), ADDRESS_CHECK_INS, 600);
   if (wait) return tooMany(wait);
   // A closing page leaves with navigator.sendBeacon, which can only POST.
   const params = new URL(request.url).searchParams;

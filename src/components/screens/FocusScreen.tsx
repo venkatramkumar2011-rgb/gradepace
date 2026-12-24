@@ -1,27 +1,27 @@
 "use client";
 
-import { Check, ChevronDown, ChevronRight, Minus, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Minus, Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
   dueSchedule, skipKey, POMODORO_REST, POMODORO_WORK, STRICTNESS, endRule, focusedMinutes, parseFocusState,
-  pomodoroPhase, pomodoroTotalMin, raysFor, remainingMs, sessionFocusMinutes, streakDays,
-  type FocusSession, type FocusState,
+  mixParts, partNow, pomodoroPhase, pomodoroTotalMin, raysFor, remainingMs, sessionClasses, sessionFocusMinutes, streakDays, studiedByClass,
+  type FocusMix, type FocusPart, type FocusSession, type FocusState,
 } from "@/lib/focus";
 import { lockScroll } from "@/lib/lockScroll";
-import { addDays, courseHues, dateKey, parseKey } from "@/lib/calendar";
+import { addDays, courseHues, dateKey } from "@/lib/calendar";
 import { todosBetween } from "@/lib/dayPlan";
 import { play } from "@/lib/sounds";
 import { newId, useStore } from "@/lib/store";
-import type { Course } from "@/lib/types";
 import { useShort } from "@/lib/useShort";
-import { AnimatedDuration, AnimatedNumber, Modal, cx } from "../ui";
+import { AnimatedDuration, AnimatedNumber, cx } from "../ui";
 import type { ScreenProps } from "./types";
 import { haptic } from "@/lib/haptics";
 import { screenTime } from "@/lib/appBlock";
+import { ClassMixSheet, MixLine, classesIn, mixName } from "../ClassMix";
 import { BlockingSheet, useAppBlocking, useBlockSchedules } from "../AppBlocking";
 import { FocusPoster } from "../scene/FocusPoster";
-import { useSize } from "../scene/useLive";
+import { lessMotion, useSize } from "../scene/useLive";
 import {
   FriendsRow, FriendsSheet, InviteSheet, minutesLeft, useStudyRoom, useTick,
   type Friend, type MyFocus, type StudyRoomState,
@@ -36,7 +36,7 @@ function load(): FocusState {
 }
 
 /** A session starting now, from what's picked on screen. */
-function newSession(state: FocusState, courseId: string | null): FocusSession {
+function newSession(state: FocusState, parts: FocusPart[]): FocusSession {
   const pomodoro = state.mode === "pomodoro" ? { rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST } : null;
   return {
     id: newId(),
@@ -47,21 +47,22 @@ function newSession(state: FocusState, courseId: string | null): FocusSession {
     completed: false,
     strictness: state.strictness,
     blocked: state.blocked,
-    courseId,
+    ...sessionClasses(parts),
   };
 }
 
 /** One that ends when a friend's does, to the second, so you both finish together. */
-function joinSession(state: FocusState, m: Friend, courseId: string | null): FocusSession {
+function joinSession(state: FocusState, m: Friend, mix: Pick<FocusMix, "picks">): FocusSession {
   const left = ((m.until ?? 0) - Date.now()) / 60_000;
-  return newSession({ ...state, mode: "block", minutes: Math.max(1, Math.round(left * 100) / 100) }, courseId);
+  const minutes = Math.max(1, Math.round(left * 100) / 100);
+  return newSession({ ...state, mode: "block", minutes }, mixParts(mix, { mode: "block", minutes }));
 }
 
 export function FocusScreen(p: ScreenProps) {
   const store = useStore();
   const [state, setState] = useState<FocusState>(load);
   // For the class with the soonest thing due, until you pick another.
-  const [courseId, setCourseId] = useState<string | null>(() => {
+  const [firstUp] = useState<string | null>(() => {
     const at = new Date();
     const next = todosBetween(p.courses, dateKey(at), addDays(dateKey(at), 7), at).find((t) => !t.done);
     return next?.courseId ?? p.courses[0]?.id ?? null;
@@ -86,8 +87,7 @@ export function FocusScreen(p: ScreenProps) {
     const endedAt = completed ? run.startedAt + run.plannedMin * 60_000 : Date.now();
     const done = { ...run, endedAt, completed };
     save({ ...cur, sessions: cur.sessions.map((s) => (s.id === run.id ? done : s)) });
-    const minutes = Math.round(sessionFocusMinutes(done));
-    if (run.courseId && minutes >= 1) store.addSession(run.courseId, minutes, new Date(run.startedAt));
+    for (const x of studiedByClass(done)) if (x.courseId && x.minutes >= 1) store.addSession(x.courseId, x.minutes, new Date(x.startedAt));
     if (completed) play("complete");
     // Whoever's timer was still going, or ran out along with mine.
     setTogether(roomRef.current.friends.filter((m) => m.endsAt).map((m) => m.name).slice(0, 2));
@@ -106,8 +106,9 @@ export function FocusScreen(p: ScreenProps) {
   // Tick once a second while a session runs; finish it when time is up.
   useEffect(() => {
     if (!active) return;
+    // A new round, a break, or the next class: each gets a soft chime.
     const phaseKey = (t: number) => {
-      if (!active.pomodoro) return "";
+      if (!active.pomodoro) return `${partNow(active, t - active.startedAt)?.index ?? ""}`;
       const ph = pomodoroPhase(active.pomodoro, t - active.startedAt);
       return `${ph.phase}-${ph.round}`;
     };
@@ -127,20 +128,31 @@ export function FocusScreen(p: ScreenProps) {
   }, [active]);
 
   const pomodoro = state.mode === "pomodoro" ? { rounds: state.rounds, work: POMODORO_WORK, rest: POMODORO_REST } : null;
+  const clockNow = useMinuteClock(!active);
+  // What today's sessions are for: what you picked earlier today, or the class that's up first.
+  const day = dateKey(new Date(clockNow));
+  const known = (id: string | null) => id === null || p.courses.some((c) => c.id === id);
+  const kept = state.mix?.day === day ? state.mix.picks.filter((x) => known(x.id)) : [];
+  const mix: Pick<FocusMix, "picks" | "rounds"> = kept.length
+    ? { picks: kept, ...(state.mix!.rounds?.every(known) ? { rounds: state.mix!.rounds } : {}) }
+    : { picks: [{ id: known(firstUp) ? firstUp : null, share: 1 }] };
+  const parts = mixParts(mix, pomodoro ? { mode: "pomodoro", rounds: state.rounds } : { mode: "block", minutes: state.minutes });
+  const hues = courseHues(p.courses);
+  const names = classesIn(parts).map((id) => p.courses.find((c) => c.id === id)?.name ?? "anything");
   const start = () => {
-    const session = newSession(state, courseId);
+    const session = newSession(state, parts);
     setNow(session.startedAt);
     save({ ...state, sessions: [...state.sessions, session] });
   };
 
   // Scheduled focus: offer (or auto-start) when a repeating focus time opens.
-  const clockNow = useMinuteClock(!active);
   const due = active ? null : dueSchedule(state, clockNow);
   const startScheduled = () => {
     if (!due || load().sessions.some((x) => x.endedAt === null)) return;
-    setNow(Date.now());
+    const session = scheduledSession(state, due, sessionClasses(mixParts(mix, { mode: "block", minutes: due.minutes })));
+    setNow(session.startedAt);
     haptic("medium");
-    save({ ...state, sessions: [...state.sessions, scheduledSession(state, due, courseId)] });
+    save({ ...state, sessions: [...state.sessions, session] });
   };
   const autoRef = useRef(startScheduled);
   useEffect(() => {
@@ -187,10 +199,14 @@ export function FocusScreen(p: ScreenProps) {
     save(pomodoro ? { ...state, rounds: Math.min(8, Math.max(1, state.rounds + dir)) } : { ...state, minutes: Math.min(240, Math.max(5, state.minutes + dir * 5)) });
   };
 
-  const course = p.courses.find((c) => c.id === courseId) ?? null;
   const joinable = active ? null : room.friends.find((m) => minutesLeft(m, tick) >= 2) ?? null;
+  // Fresh from an invite, the friends you came for are below the poster: go to them once the sheet and keyboard are gone.
+  const friendsRef = useRef<HTMLElement>(null);
+  const showFriends = () => {
+    window.setTimeout(() => friendsRef.current?.scrollIntoView({ block: "center", behavior: lessMotion() ? "auto" : "smooth" }), 550);
+  };
   const joinFriend = (m: Friend) => {
-    const session = joinSession(state, m, courseId);
+    const session = joinSession(state, m, mix);
     setNow(session.startedAt);
     haptic("medium");
     save({ ...state, sessions: [...state.sessions, session] });
@@ -235,10 +251,13 @@ export function FocusScreen(p: ScreenProps) {
 
         <div className="focus-controls pt-[clamp(48px,9svh,84px)] short:pt-3">
           <button type="button" onClick={() => setSheet("class")} disabled={p.courses.length === 0}
-            className="press group mx-auto flex min-h-11 max-w-full items-center gap-1.5 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
-            <span className="whole text-balance">{unit} {course ? <>of <span key={course.id} className="swap-in">{course.name}</span></> : "of focus"}</span>
-            {p.courses.length > 0 && <ChevronDown aria-hidden className="size-4 shrink-0 opacity-80 transition-transform duration-200 group-hover:translate-y-0.5" />}
+            className="press group mx-auto flex min-h-11 max-w-full items-center text-[17px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+            <span className="whole text-balance">
+              {unit} {names.length > 1 && mixName(names).endsWith(" classes") ? "across" : "of"} <span key={mixName(names)} className="swap-in">{names.length > 1 || parts[0].courseId ? mixName(names) : "focus"}</span>
+              {p.courses.length > 0 && <>{"\u00a0"}<ChevronDown aria-hidden className="inline size-4 align-[-2px] opacity-80 transition-transform duration-200 group-hover:translate-y-0.5" /></>}
+            </span>
           </button>
+          {names.length > 1 && <MixLine parts={parts} hues={hues} className="pop-in mx-auto mt-1 max-w-64" />}
 
           <div className="mt-2 flex items-center justify-between gap-1.5">
             <Step dir={-1} label={pomodoro ? "One round less" : "5 minutes less"} onClick={() => bump(-1)} />
@@ -272,7 +291,7 @@ export function FocusScreen(p: ScreenProps) {
       )}
 
       {room.code && (
-        <section className="reveal mb-7" aria-label="Studying with friends">
+        <section ref={friendsRef} className="reveal mb-7" aria-label="Studying with friends">
           <FriendsRow room={room} mine={mine} now={tick} onInvite={() => setSheet("friends")} />
           {joinable && (
             <button type="button" onClick={() => joinFriend(joinable)} className="pop-in press mt-4 h-12 w-full rounded-full bg-card text-[16px] font-semibold ring-1 ring-line hover:bg-line-soft">
@@ -294,14 +313,17 @@ export function FocusScreen(p: ScreenProps) {
       {sheet &&
         createPortal(
           <>
-            {sheet === "class" && <StudyingSheet courses={p.courses} value={courseId} onPick={setCourseId} onClose={() => setSheet(null)} />}
+            {sheet === "class" && (
+              <ClassMixSheet courses={p.courses} mix={mix} parts={parts} pomodoro={Boolean(pomodoro)}
+                onMix={(m) => save({ ...state, mix: { ...m, day } })} onClose={() => setSheet(null)} />
+            )}
             {sheet === "blocking" && <BlockingSheet state={state} save={save} iphone={iphone} onClose={() => setSheet(null)} />}
             {sheet === "schedule" && <ScheduleSheet state={state} save={save} onClose={() => setSheet(null)} />}
             {sheet === "friends" && <FriendsSheet room={room} mine={mine} onClose={() => setSheet(null)} />}
           </>,
           document.body,
         )}
-      {room.invite && !active && createPortal(<InviteSheet key={room.invite} code={room.invite} room={room} />, document.body)}
+      {room.invite && !active && createPortal(<InviteSheet key={room.invite} code={room.invite} room={room} onJoined={showFriends} />, document.body)}
 
       {(active || finished) &&
         createPortal(
@@ -309,7 +331,8 @@ export function FocusScreen(p: ScreenProps) {
             session={active ?? finished!}
             now={now}
             done={!active}
-            courseName={p.courses.find((c) => c.id === (active ?? finished)!.courseId)?.name}
+            nameOf={(id) => p.courses.find((c) => c.id === id)?.name}
+            hues={hues}
             room={room}
             mine={mine}
             together={together}
@@ -370,51 +393,12 @@ function blockingLine(s: FocusState, iphone: boolean): string {
   return s.blocked.length === 0 ? "Nothing" : `${s.blocked.length} ${s.blocked.length === 1 ? "app" : "apps"}, ${level.toLowerCase()}`;
 }
 
-/** Which class this is for, with what's due there next to help you choose. */
-function StudyingSheet({ courses, value, onPick, onClose }: {
-  courses: Course[];
-  value: string | null;
-  onPick: (id: string | null) => void;
-  onClose: () => void;
-}) {
-  const now = new Date();
-  const today = dateKey(now);
-  const hues = courseHues(courses);
-  const next = new Map<string, string>();
-  for (const t of todosBetween(courses, today, addDays(today, 7), now)) {
-    if (t.done || next.has(t.courseId)) continue;
-    const when = t.date === today ? "today" : t.date === addDays(today, 1) ? "tomorrow" : parseKey(t.date).toLocaleDateString(undefined, { weekday: "long" });
-    next.set(t.courseId, `${t.title}, ${when}`);
-  }
-  const pick = (id: string | null) => {
-    haptic("light");
-    onPick(id);
-    onClose();
-  };
-  return (
-    <Modal poster title="What are you studying?" subtitle="Your time counts toward that class." onClose={onClose}>
-      <div className="divide-y-2 divide-line border-y-2 border-line">
-        {[...courses.map((c) => ({ id: c.id as string | null, name: c.name, line: next.get(c.id) ?? "Nothing due this week" })), { id: null, name: "Anything", line: "Just the timer" }].map((c) => (
-          <button key={c.id ?? "any"} type="button" aria-pressed={value === c.id} onClick={() => pick(c.id)} className="press flex w-full items-center gap-3.5 py-3 text-left">
-            <span aria-hidden className={cx("size-3 shrink-0 rounded-full", c.id ? "cal-tint" : "bg-track")}
-              style={c.id ? ({ "--h": hues.get(c.id), background: "var(--cal-dot)" } as CSSProperties) : undefined} />
-            <span className="min-w-0 flex-1">
-              <span className="whole block text-[17px] font-semibold leading-snug tracking-[-0.01em]">{c.name}</span>
-              <span className="whole block text-[14px] leading-snug text-ink-soft">{c.line}</span>
-            </span>
-            {value === c.id && <Check className="size-5 shrink-0" strokeWidth={2.6} aria-hidden />}
-          </button>
-        ))}
-      </div>
-    </Modal>
-  );
-}
-
-function FocusOverlay({ session, now, done, courseName, room, mine, together, onEnd, onClose }: {
+function FocusOverlay({ session, now, done, nameOf, hues, room, mine, together, onEnd, onClose }: {
   session: FocusSession;
   now: number;
   done: boolean;
-  courseName?: string;
+  nameOf: (courseId: string | null) => string | undefined;
+  hues: Map<string, number>;
   room: StudyRoomState;
   mine: MyFocus;
   /** Friends who were focusing when this session ended. */
@@ -424,14 +408,17 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
 }) {
   const total = session.plannedMin * 60_000;
   const phase = session.pomodoro && !done ? pomodoroPhase(session.pomodoro, now - session.startedAt) : null;
+  // Several classes: the clock is for the one you're on.
+  const turn = done ? null : partNow(session, now - session.startedAt);
   const left = done ? Math.max(0, total - ((session.endedAt ?? now) - session.startedAt))
-    : phase ? phase.phaseLeftMs : remainingMs(session, now);
-  const progress = phase ? 1 - phase.phaseLeftMs / phase.phaseTotalMs : 1 - left / total;
+    : phase ? phase.phaseLeftMs : turn ? turn.leftMs : remainingMs(session, now);
+  const stretch = phase ? phase.phaseTotalMs : turn ? turn.totalMs : total;
+  const progress = 1 - left / stretch;
   const rule = endRule(session.strictness);
   const label = STRICTNESS.find((s) => s.value === session.strictness)!.label;
   const minutes = session.endedAt ? Math.round(sessionFocusMinutes(session)) : 0;
   // Each stretch of focus or break gets its own sun; the flowers climb over the whole session.
-  const span = raysFor(phase ? phase.phaseTotalMs / 60_000 : session.plannedMin);
+  const span = raysFor(done ? session.plannedMin : stretch / 60_000);
   const whole = Math.min(1, ((done ? (session.endedAt ?? now) : now) - session.startedAt) / total);
   const [win, setWin] = useState({ w: 0, h: 0, top: 0, left: 0, right: 0 });
   const edges = useRef<HTMLSpanElement>(null);
@@ -450,6 +437,21 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
     ro.observe(edges.current!, { box: "border-box" });
     return () => ro.disconnect();
   }, []);
+  const courseName = nameOf(turn ? turn.part.courseId : session.courseId);
+  const studied = session.parts && done ? studiedByClass(session) : [];
+  const parts = session.parts;
+  const focused = parts && (done ? studied.reduce((sum, x) => sum + x.minutes, 0)
+    : parts.slice(0, turn!.index).reduce((sum, x) => sum + x.minutes, 0) + (turn!.totalMs - turn!.leftMs) / 60_000);
+  const after = turn?.next && (nameOf(turn.next.courseId) ?? "anything");
+  const title = done ? (session.completed ? (together.length ? `You and ${together.join(" and ")} did it` : "You did it") : "Session ended")
+    : phase?.phase === "break" ? "Break time"
+    : courseName ?? "Focus";
+  const line = done
+    ? [parts && studied.length ? `${studied.map((x) => `${x.minutes} min of ${nameOf(x.courseId) ?? "anything"}`).join(", ")}.`
+        : `${minutes} ${minutes === 1 ? "minute" : "minutes"} of ${courseName ?? "focus"}.`,
+      !session.completed && "What you did still counts."].filter(Boolean).join(" ")
+    : phase?.phase === "break" ? `${phase.round} of ${session.pomodoro!.rounds} done${parts ? `, ${courseName ?? "anything"} next` : ""}`
+    : [phase ? `Round ${phase.round} of ${session.pomodoro!.rounds}` : !after && `${label} focus`, after && `${phase ? "then" : "Then"} ${after}`].filter(Boolean).join(", ");
   const friends = room.friends.length > 0;
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const foot = useSize(panel).h;
@@ -480,19 +482,11 @@ function FocusOverlay({ session, now, done, courseName, room, mine, together, on
       )}
       <div ref={setPanel} className="on-sea absolute bottom-0 left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] mx-auto flex max-w-md flex-col items-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-ink">
         {!done && <span role="timer" className="sr-only">{Math.floor(total_ / 60)} minutes {total_ % 60} seconds left</span>}
-        <p className="poster whole max-w-full text-balance text-[36px] leading-[1.02]">
-          {done ? (session.completed ? (together.length ? `You and ${together.join(" and ")} did it` : "You did it") : "Session ended")
-            : phase?.phase === "break" ? "Break time"
-            : courseName ?? "Focus"}
-        </p>
-        <p className="mt-1 text-[15px] font-medium">
-          {done ? `${minutes} ${minutes === 1 ? "minute" : "minutes"} of ${courseName ?? "focus"}. ${session.completed ? "Every ray is lit." : "What you did still counts."}`
-            : phase?.phase === "break" ? `Stretch, drink water, no scrolling. ${phase.round} of ${session.pomodoro!.rounds} done.`
-            : phase ? `Round ${phase.round} of ${session.pomodoro!.rounds}, every ray is ${span.each}`
-            : `${label} focus, every ray is ${span.each}`}
-        </p>
+        <p key={title} aria-live="polite" className="swap-in poster whole max-w-full text-balance text-[36px] leading-[1.02]">{title}</p>
+        <p className="whole mt-1 text-balance text-[15px] font-medium">{line}</p>
+        {parts && <MixLine parts={parts} hues={hues} at={focused} className="mt-3 max-w-72" />}
 
-        {friends && <div className="mt-3"><FriendsRow room={room} mine={mine} now={now} small /></div>}
+        {friends && <div className="mt-3 w-full"><FriendsRow room={room} mine={mine} now={now} small /></div>}
 
         <div className="mt-4 w-full short:mt-2.5">
           {done ? (
