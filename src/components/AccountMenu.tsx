@@ -252,7 +252,7 @@ function ChangePassword({ onClose, onDone }: { onClose: () => void; onDone: () =
 }
 
 function DeleteAccount({ onClose }: { onClose: () => void }) {
-  const { sessionEnded } = useAccount();
+  const { forget } = useAccount();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -261,7 +261,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
     setError(null);
     try {
       await postJson("/api/auth/account", { password }, "DELETE");
-      sessionEnded();
+      forget();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't delete it.");
       setBusy(false);

@@ -89,3 +89,54 @@ test("a long-running weekly series and junk input stay fast and safe", () => {
   assert.deepEqual(expandIcs("not a calendar", "2026-01-01", "2026-12-31"), []);
   assert.deepEqual(expandIcs(cal(ev("UID:bad", "SUMMARY:x", "DTSTART:garbage")), "2026-01-01", "2026-12-31"), []);
 });
+
+test("a busy calendar keeps every class, and the dentist too", () => {
+  const classes = ["Biology", "Algebra", "English", "History", "Spanish", "Art"].map((name, i) =>
+    ev(`UID:${name}`, `SUMMARY:${name}`, `DTSTART;TZID=America/Detroit:20260831T${String(8 + i).padStart(2, "0")}0000`, "DURATION:PT50M", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"));
+  const out = expandIcs(cal(...classes, ev("UID:dentist", "SUMMARY:Dentist", "DTSTART:20270105T200000Z", "DURATION:PT1H")), "2026-08-26", "2028-06-16");
+  assert.ok(out.some((e) => e.title === "Dentist"));
+  const monday = out.filter((e) => e.date === "2027-01-04").map((e) => e.title);
+  assert.deepEqual(monday, ["Biology", "Algebra", "English", "History", "Spanish", "Art"]);
+  assert.equal(out.at(-1)!.date, "2028-06-16");
+});
+
+test("a calendar with too much on it loses the far future, never this week", () => {
+  const daily = Array.from({ length: 12 }, (_, i) => ev(`UID:d${i}`, `SUMMARY:D${i}`, `DTSTART:20260901T${String(10 + i)}0000Z`, "DURATION:PT30M", "RRULE:FREQ=DAILY"));
+  const out = expandIcs(cal(...daily), "2026-08-26", "2028-06-16");
+  assert.ok(out.length <= 6000);
+  assert.equal(out.filter((e) => e.date === "2027-01-04").length, 12);
+  assert.ok(out.at(-1)!.date < "2028-06-16");
+});
+
+test("the last weekday of the month, Friday the 13th, and weeks that start on Sunday", () => {
+  const at = (rule: string, start: string, from: string, to: string) =>
+    expandIcs(cal(ev("UID:r", "SUMMARY:R", `DTSTART;TZID=America/Detroit:${start}T090000`, "DURATION:PT30M", `RRULE:${rule}`)), from, to).map((e) => e.date);
+  assert.deepEqual(at("FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1", "20261130", "2026-12-01", "2027-02-28"), ["2026-12-31", "2027-01-29", "2027-02-26"]);
+  assert.deepEqual(at("FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13", "20261113", "2026-11-01", "2027-08-31"), ["2026-11-13", "2027-08-13"]);
+  assert.deepEqual(at("FREQ=WEEKLY;WKST=SU;INTERVAL=2;BYDAY=SU,TU", "20261201", "2026-12-01", "2026-12-31"), ["2026-12-01", "2026-12-13", "2026-12-15", "2026-12-27", "2026-12-29"]);
+  assert.deepEqual(at("FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,TU", "20261201", "2026-12-01", "2026-12-31"), ["2026-12-01", "2026-12-06", "2026-12-15", "2026-12-20", "2026-12-29"]);
+  assert.deepEqual(at("FREQ=WEEKLY;BYMONTH=9,12", "20260907", "2026-11-20", "2026-12-20"), ["2026-12-07", "2026-12-14"]);
+});
+
+test("one practice moved onto another's day keeps both, with their own ids", () => {
+  const out = expandIcs(cal(
+    ev("UID:p", "SUMMARY:Practice", "DTSTART;TZID=America/Detroit:20261201T160000", "DURATION:PT1H", "RRULE:FREQ=WEEKLY;BYDAY=TU,TH"),
+    ev("UID:p", "SUMMARY:Practice", "RECURRENCE-ID;TZID=America/Detroit:20261208T160000", "DTSTART;TZID=America/Detroit:20261210T180000", "DURATION:PT1H"),
+  ), "2026-12-07", "2026-12-12");
+  assert.deepEqual(brief(out), ["2026-12-10 16:00-17:00 Practice", "2026-12-10 18:00-19:00 Practice"]);
+  assert.equal(new Set(out.map((e) => e.id)).size, 2);
+});
+
+test("Outlook's own zone names", () => {
+  const out = expandIcs(cal(ev("UID:o", "SUMMARY:Call", 'DTSTART;TZID="Pacific Standard Time":20261224T100000', 'DTEND;TZID="Pacific Standard Time":20261224T110000')), "2026-12-24", "2026-12-24");
+  assert.deepEqual(brief(out), ["2026-12-24 13:00-14:00 Call"]);
+});
+
+test("years of repeats are read without holding up the screen", () => {
+  const series = Array.from({ length: 10 }, (_, i) => ev(`UID:s${i}`, `SUMMARY:S${i}`, `DTSTART;TZID=America/Detroit:20230901T1${i}0000`, "DURATION:PT30M", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"));
+  const text = cal(...series);
+  const start = performance.now();
+  expandIcs(text, "2026-08-26", "2028-06-16");
+  // About 7 ms here; it was over 700 when every event made its own time zone formatter.
+  assert.ok(performance.now() - start < 250);
+});

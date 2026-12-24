@@ -14,7 +14,7 @@
  */
 
 export interface ExternalEvent {
-  /** Stable per occurrence: the event's UID plus the day. */
+  /** Stable per occurrence: the event's UID plus the day and start time. */
   id: string;
   title: string;
   /** Local day, YYYY-MM-DD. */
@@ -27,8 +27,11 @@ export interface ExternalEvent {
   free?: boolean;
 }
 
-const MAX_OCCURRENCES = 2000;
+/** Most events kept. Past this, the ones furthest in the future go first, so nothing soon is ever missing. */
+const MAX_KEPT = 6000;
+const MAX_FOUND = 60000; // safety net for huge files
 const MAX_STEPS = 20000; // safety net for odd repeat rules
+const DAY_MS = 86_400_000;
 
 // ---------- dates and time zones ----------
 
@@ -49,32 +52,69 @@ function addDaysWall(w: Wall, days: number): Wall {
   const t = new Date(Date.UTC(w.y, w.m - 1, w.d + days));
   return { ...w, y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
 }
-const dayNumber = (w: Pick<Wall, "y" | "m" | "d">) => Math.floor(Date.UTC(w.y, w.m - 1, w.d) / 86_400_000);
+const dayNumber = (w: Pick<Wall, "y" | "m" | "d">) => Math.floor(Date.UTC(w.y, w.m - 1, w.d) / DAY_MS);
 const weekday = (w: Pick<Wall, "y" | "m" | "d">) => new Date(Date.UTC(w.y, w.m - 1, w.d)).getUTCDay();
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
-const zoneOk = new Map<string, boolean>();
-function validZone(tz: string): boolean {
-  if (!zoneOk.has(tz)) {
+/** Outlook writes Windows zone names; these are the ones its users here are likely to have. */
+const WINDOWS_ZONES: Record<string, string> = {
+  "Eastern Standard Time": "America/New_York",
+  "US Eastern Standard Time": "America/Indiana/Indianapolis",
+  "Central Standard Time": "America/Chicago",
+  "Mountain Standard Time": "America/Denver",
+  "US Mountain Standard Time": "America/Phoenix",
+  "Pacific Standard Time": "America/Los_Angeles",
+  "Alaskan Standard Time": "America/Anchorage",
+  "Hawaiian Standard Time": "Pacific/Honolulu",
+  "Atlantic Standard Time": "America/Halifax",
+  "GMT Standard Time": "Europe/London",
+  "Romance Standard Time": "Europe/Paris",
+  "W. Europe Standard Time": "Europe/Berlin",
+  "India Standard Time": "Asia/Kolkata",
+};
+
+// Making a formatter is slow (a whole calendar took over a second on a phone's
+// engine when each event made its own), so there's one per zone, and it's only
+// asked once per day.
+const formats = new Map<string, Intl.DateTimeFormat | null>();
+function formatOf(tz: string): Intl.DateTimeFormat | null {
+  let f = formats.get(tz);
+  if (f === undefined) {
     try {
-      new Intl.DateTimeFormat("en-US", { timeZone: tz });
-      zoneOk.set(tz, true);
+      f = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz, hourCycle: "h23",
+        year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+      });
     } catch {
-      zoneOk.set(tz, false);
+      f = null; // not a zone this browser knows
     }
+    formats.set(tz, f);
   }
-  return zoneOk.get(tz)!;
+  return f;
 }
 
-/** The offset (ms) of `tz` from UTC at instant `t`. */
-function zoneOffset(tz: string, t: number): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz, hourCycle: "h23",
-    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
-  }).formatToParts(new Date(t));
+function exactOffset(tz: string, t: number): number {
+  const parts = formatOf(tz)!.formatToParts(new Date(t));
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
   const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
   return asUtc - Math.floor(t / 1000) * 1000;
+}
+
+const midnights = new Map<string, Map<number, number>>();
+/** The offset at the start of a UTC day (days since 1970), remembered. */
+function offsetAtMidnight(tz: string, day: number): number {
+  let known = midnights.get(tz);
+  if (!known) midnights.set(tz, (known = new Map()));
+  let o = known.get(day);
+  if (o === undefined) known.set(day, (o = exactOffset(tz, day * DAY_MS)));
+  return o;
+}
+
+/** The offset (ms) of `tz` from UTC at instant `t`. Only days when the clocks change need the exact time. */
+function zoneOffset(tz: string, t: number): number {
+  const day = Math.floor(t / DAY_MS);
+  const o = offsetAtMidnight(tz, day);
+  return o === offsetAtMidnight(tz, day + 1) ? o : exactOffset(tz, t);
 }
 
 /** A wall-clock time in `tz` as an instant. */
@@ -100,8 +140,9 @@ function parseWhen(value: string, params: string): When | null {
   if (wall.m < 1 || wall.m > 12 || wall.d < 1 || wall.d > 31) return null;
   if (!m[4] || /VALUE=DATE(?!-)/i.test(params)) return { wall, anchor: { kind: "date" } };
   if (m[7]) return { wall, anchor: { kind: "utc" } };
-  const tz = /TZID=("?)([^";:]+)\1/i.exec(params)?.[2];
-  if (tz && validZone(tz)) return { wall, anchor: { kind: "zone", tz } };
+  const named = /TZID=("?)([^";:]+)\1/i.exec(params)?.[2];
+  const tz = named && (WINDOWS_ZONES[named] ?? named);
+  if (tz && formatOf(tz)) return { wall, anchor: { kind: "zone", tz } };
   return { wall, anchor: { kind: "floating" } };
 }
 
@@ -124,6 +165,19 @@ type Props = Map<string, { params: string; value: string }[]>;
 
 function unescapeText(s: string): string {
   return s.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").replace(/\s+/g, " ").trim();
+}
+
+/** The only lines worth keeping: not descriptions, guests or meeting links. */
+const USED = new Set(["UID", "SUMMARY", "LOCATION", "STATUS", "TRANSP", "DTSTART", "DTEND", "DURATION", "RRULE", "EXDATE", "RECURRENCE-ID"]);
+
+/** Where the value starts: the first colon that isn't inside quotes (`TZID="(UTC-05:00) Eastern"`). */
+function colonOf(line: string): number {
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') quoted = !quoted;
+    else if (line[i] === ":" && !quoted) return i;
+  }
+  return -1;
 }
 
 function readEvents(text: string): Props[] {
@@ -151,10 +205,11 @@ function readEvents(text: string): Props[] {
       continue;
     }
     if (depth > 0) continue;
-    const i = line.indexOf(":");
+    const i = colonOf(line);
     if (i < 0) continue;
     const [rawName, ...params] = line.slice(0, i).split(";");
     const name = rawName.toUpperCase();
+    if (!USED.has(name)) continue;
     const list = cur.get(name) ?? [];
     list.push({ params: params.join(";"), value: line.slice(i + 1) });
     cur.set(name, list);
@@ -182,6 +237,10 @@ interface Rule {
   byDay: { n: number; day: number }[];
   byMonthDay: number[];
   byMonth: number[];
+  /** Which of a period's days count: 1 is the first, -1 the last ("the last weekday of the month"). */
+  bySetPos: number[];
+  /** The day weeks start on (0 is Sunday), which matters for "every 2 weeks". */
+  weekStart: number;
 }
 
 function parseRule(value: string): Rule | null {
@@ -210,20 +269,29 @@ function parseRule(value: string): Rule | null {
     byDay,
     byMonthDay: nums(parts.BYMONTHDAY),
     byMonth: nums(parts.BYMONTH).filter((n) => n >= 1 && n <= 12),
+    bySetPos: nums(parts.BYSETPOS),
+    weekStart: DAY_CODES[(parts.WKST ?? "").toUpperCase()] ?? 1,
   };
 }
 
-/** The days a rule produces within one period (a week, month or year), in order. */
+/** The days a rule produces within one period (a day, week, month or year), in order. */
 function periodDays(rule: Rule, start: Wall, periodStart: Wall): Wall[] {
+  let days = matchingDays(rule, start, periodStart);
+  if (rule.byMonth.length) days = days.filter((d) => rule.byMonth.includes(d.m));
+  if (!rule.bySetPos.length) return days;
+  const picks = new Set(rule.bySetPos.map((p) => (p > 0 ? p - 1 : days.length + p)));
+  return days.filter((_, i) => picks.has(i));
+}
+
+function matchingDays(rule: Rule, start: Wall, periodStart: Wall): Wall[] {
   if (rule.freq === "DAILY") {
     return rule.byDay.length && !rule.byDay.some((b) => b.day === weekday(periodStart)) ? [] : [periodStart];
   }
   if (rule.freq === "WEEKLY") {
     const days = rule.byDay.length ? [...new Set(rule.byDay.map((b) => b.day))] : [weekday(start)];
-    // Weeks start on Monday (the iCalendar default).
-    const monday = addDaysWall(periodStart, -((weekday(periodStart) + 6) % 7));
+    const from = addDaysWall(periodStart, -((weekday(periodStart) - rule.weekStart + 7) % 7));
     return days
-      .map((d) => addDaysWall(monday, (d + 6) % 7))
+      .map((d) => addDaysWall(from, (d - rule.weekStart + 7) % 7))
       .sort((a, b) => dayNumber(a) - dayNumber(b));
   }
   const monthDays = (y: number, m: number): Wall[] => {
@@ -232,7 +300,8 @@ function periodDays(rule: Rule, start: Wall, periodStart: Wall): Wall[] {
     if (rule.byMonthDay.length) {
       for (const n of rule.byMonthDay) {
         const d = n > 0 ? n : dim + n + 1;
-        if (d >= 1 && d <= dim) out.push(d);
+        // With weekdays too, both must match ("Friday the 13th").
+        if (d >= 1 && d <= dim && (!rule.byDay.length || rule.byDay.some((b) => b.day === weekday({ y, m, d })))) out.push(d);
       }
     } else if (rule.byDay.length) {
       for (const { n, day } of rule.byDay) {
@@ -271,8 +340,11 @@ function nextPeriod(rule: Rule, p: Wall): Wall {
   return { ...p, y: p.y + rule.interval, m: 1, d: 1 };
 }
 
-/** Wall-clock starts of every occurrence of `rule`, from `start`, stopping after `lastDay` (local key). */
-function* occurrences(rule: Rule, start: When, lastDay: string): Generator<Wall> {
+/**
+ * Wall-clock starts of every occurrence of `rule` from `firstDay` (a day
+ * number; earlier ones are only counted) to `lastDay` (local key).
+ */
+function* occurrences(rule: Rule, start: When, firstDay: number, lastDay: string): Generator<Wall> {
   let period: Wall = rule.freq === "MONTHLY" ? { ...start.wall, d: 1 } : rule.freq === "YEARLY" ? { ...start.wall, m: 1, d: 1 } : start.wall;
   const startDay = dayNumber(start.wall);
   const untilStamp = rule.until
@@ -283,14 +355,18 @@ function* occurrences(rule: Rule, start: When, lastDay: string): Generator<Wall>
   let produced = 0;
   for (let steps = 0; steps < MAX_STEPS; steps++) {
     for (const day of periodDays(rule, start.wall, period)) {
-      if (dayNumber(day) < startDay) continue;
+      const n = dayNumber(day);
+      if (n < startDay) continue;
+      if (n < firstDay) {
+        if (++produced === rule.count) return;
+        continue;
+      }
       const w: Wall = { ...day, h: start.wall.h, mi: start.wall.mi };
       const at = toLocal(w, start.anchor);
       if (at.getTime() > untilStamp) return;
       if (localKey(at) > lastDay) return;
       yield w;
-      produced++;
-      if (rule.count !== null && produced >= rule.count) return;
+      if (++produced === rule.count) return;
     }
     period = nextPeriod(rule, period);
   }
@@ -323,8 +399,10 @@ export function expandIcs(text: string, from: string, to: string): ExternalEvent
     overrides.set(uid, set);
   }
 
+  const fromDay = dayNumber(parseWhen(from.replaceAll("-", ""), "")!.wall);
+  const toDay = dayNumber(parseWhen(to.replaceAll("-", ""), "")!.wall);
   const push = (e: ExternalEvent) => {
-    if (out.length < MAX_OCCURRENCES && e.date >= from && e.date <= to) out.push(e);
+    if (out.length < MAX_FOUND && e.date >= from && e.date <= to) out.push(e);
   };
 
   for (const ev of raw) {
@@ -332,6 +410,19 @@ export function expandIcs(text: string, from: string, to: string): ExternalEvent
     const dt = first(ev, "DTSTART");
     const start = dt && parseWhen(dt.value, dt.params);
     if (!start) continue;
+
+    // Long over, or too far ahead: don't work out its times. Two days of slack covers any time zone.
+    const dtEnd = first(ev, "DTEND");
+    const endWhen = dtEnd ? parseWhen(dtEnd.value, dtEnd.params) : null;
+    const dur = first(ev, "DURATION");
+    const durMinutes = dur && !endWhen ? durationMinutes(dur.value) : null;
+    const startDay = dayNumber(start.wall);
+    const span = Math.max(0, endWhen ? dayNumber(endWhen.wall) - startDay : Math.ceil((durMinutes ?? 0) / 1440)) + 2;
+    const rrule = first(ev, "RRULE");
+    const rule = rrule && !first(ev, "RECURRENCE-ID") ? parseRule(rrule.value) : null;
+    const lastStart = !rule ? startDay : rule.until ? dayNumber(rule.until.wall) : Infinity;
+    if (startDay > toDay + 2 || lastStart + span < fromDay) continue;
+
     const uid = first(ev, "UID")?.value ?? `${dt.value}-${first(ev, "SUMMARY")?.value ?? ""}`;
     const title = unescapeText(first(ev, "SUMMARY")?.value ?? "").slice(0, 120) || "Busy";
     const location = unescapeText(first(ev, "LOCATION")?.value ?? "").slice(0, 200);
@@ -339,15 +430,12 @@ export function expandIcs(text: string, from: string, to: string): ExternalEvent
 
     // Length of each occurrence.
     const allDay = start.anchor.kind === "date";
-    const dtEnd = first(ev, "DTEND");
-    const endWhen = dtEnd ? parseWhen(dtEnd.value, dtEnd.params) : null;
     let minutes: number;
-    const dur = first(ev, "DURATION");
     if (endWhen) {
       const a = toLocal(start.wall, start.anchor).getTime();
       const b = toLocal(endWhen.wall, endWhen.anchor.kind === "floating" && start.anchor.kind === "zone" ? start.anchor : endWhen.anchor).getTime();
       minutes = Math.max(0, Math.round((b - a) / 60000));
-    } else if (dur) minutes = durationMinutes(dur.value) ?? (allDay ? 1440 : 60);
+    } else if (dur) minutes = durMinutes ?? (allDay ? 1440 : 60);
     else minutes = allDay ? 1440 : 0;
 
     const emit = (w: Wall) => {
@@ -366,22 +454,20 @@ export function expandIcs(text: string, from: string, to: string): ExternalEvent
       const startMin = at.getHours() * 60 + at.getMinutes();
       const endAt = new Date(at.getTime() + Math.max(minutes, 0) * 60000);
       if (localKey(endAt) === key || minutes === 0) {
-        push({ id: `${uid}@${key}`, date: key, start: startMin, end: minutes === 0 ? startMin : endAt.getHours() * 60 + endAt.getMinutes(), ...base });
+        push({ id: `${uid}@${key}T${startMin}`, date: key, start: startMin, end: minutes === 0 ? startMin : endAt.getHours() * 60 + endAt.getMinutes(), ...base });
         return;
       }
       // Runs past midnight: to the end of the first day, then the following day(s).
-      push({ id: `${uid}@${key}`, date: key, start: startMin, end: 24 * 60 - 1, ...base });
+      push({ id: `${uid}@${key}T${startMin}`, date: key, start: startMin, end: 24 * 60 - 1, ...base });
       let day = new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1);
       for (let i = 0; i < 14 && day.getTime() < endAt.getTime(); i++) {
         const k = localKey(day);
         const lastDay = localKey(endAt) === k;
-        push({ id: `${uid}@${k}`, date: k, start: 0, end: lastDay ? endAt.getHours() * 60 + endAt.getMinutes() : 24 * 60 - 1, ...base });
+        push({ id: `${uid}@${k}T0`, date: k, start: 0, end: lastDay ? endAt.getHours() * 60 + endAt.getMinutes() : 24 * 60 - 1, ...base });
         day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
       }
     };
 
-    const rrule = first(ev, "RRULE");
-    const rule = rrule && !first(ev, "RECURRENCE-ID") ? parseRule(rrule.value) : null;
     if (!rule) {
       emit(start.wall);
       continue;
@@ -399,12 +485,13 @@ export function expandIcs(text: string, from: string, to: string): ExternalEvent
     }
 
     // Look back far enough that a long event started before `from` still shows.
-    for (const w of occurrences(rule, start, to)) {
+    for (const w of occurrences(rule, start, fromDay - span, to)) {
       if (skip.has(occurrenceStamp(w, start.anchor))) continue;
       emit(w);
-      if (out.length >= MAX_OCCURRENCES) break;
+      if (out.length >= MAX_FOUND) break;
     }
   }
 
-  return out.sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
+  const order = (a: ExternalEvent, b: ExternalEvent) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.start ?? -1) - (b.start ?? -1) || a.title.localeCompare(b.title));
+  return out.sort(order).slice(0, MAX_KEPT);
 }

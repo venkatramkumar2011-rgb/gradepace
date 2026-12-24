@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · GradePace" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 23, 2026">
+    <LegalPage title="Privacy Policy" updated="December 24, 2026">
       <p>
         GradePace helps you track your grades and plan study time. This page explains what it stores,
         why, and how to remove it. In short: it keeps only what it needs to work, never sells or shares
@@ -19,6 +19,7 @@ export default function Privacy() {
         <li><b>Your name</b> (only if you add one): what GradePace calls you when it says hello. Any name works, and you can change or clear it.</li>
         <li><b>Your Canvas connection</b> (only if you connect Canvas): your school&apos;s Canvas address and your Canvas access token, encrypted. GradePace uses it only to read your courses, assignments and grades, and never changes anything in Canvas.</li>
         <li><b>Your Google, Apple or Outlook calendar</b> (only if you connect one): its private address, encrypted. GradePace uses it only to read your events and show them to you while you&apos;re signed in; it doesn&apos;t keep a copy of the events on its server and never changes anything in your calendar. A copy of the events is kept in your browser for offline use and removed when you sign out.</li>
+        <li><b>Changes that haven&apos;t been sent yet:</b> if you make changes offline and your sign-in runs out, they stay in your browser until you sign back in. Signing out yourself removes them.</li>
         <li><b>Grade alerts</b> (only if you turn them on): a notification address from your phone or browser, which courses to watch, and the last grades seen, so it can tell what&apos;s new.</li>
         <li><b>A sign-in cookie</b> that keeps you signed in for up to 30 days. There are no advertising or tracking cookies.</li>
       </ul>

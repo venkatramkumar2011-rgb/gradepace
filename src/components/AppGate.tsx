@@ -23,7 +23,7 @@ export function AppGate() {
   const { ready, mode, guest, user, sessionEnded, continueAsGuest } = useAccount();
   const email = user?.email ?? null;
   const welcome = useWelcomeState();
-  const serverAdapter = useMemo(() => (email ? createServerAdapter(sessionEnded) : null), [email, sessionEnded]);
+  const serverAdapter = useMemo(() => (email ? createServerAdapter(email, sessionEnded) : null), [email, sessionEnded]);
 
   // A friend's invite goes straight to the room: no front page, and no sample classes that aren't theirs.
   const invited = useSyncExternalStore(onHash, hasInvite, () => false);

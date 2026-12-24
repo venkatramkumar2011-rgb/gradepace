@@ -8,6 +8,7 @@
  * - "local":   this server has no database (running on a laptop); single user,
  *              everything in this browser, as before accounts existed.
  */
+import { clearAccountCache } from "./accountCache";
 import { resetExternalCalendar } from "./externalCalendar";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -30,8 +31,10 @@ interface Account {
   /** Leave guest mode and show the sign-in screen. */
   showSignIn(): void;
   signOut(): Promise<void>;
-  /** The server said this session ended (signed out elsewhere, password changed). */
+  /** The server said this session ended (signed out elsewhere, password changed). Unsent edits wait for the next sign-in. */
   sessionEnded(): void;
+  /** The account is gone from this device (signed out here, or deleted): keep nothing. */
+  forget(): void;
 }
 
 const Ctx = createContext<Account | null>(null);
@@ -47,15 +50,6 @@ export async function postJson<T>(url: string, body: unknown, method = "POST"): 
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw Object.assign(new Error(data.error ?? "Something went wrong."), { status: res.status, data });
   return data;
-}
-
-/** Remove everything this browser cached for a signed-in account (on sign-out). */
-export function clearAccountCache() {
-  try {
-    for (const k of Object.keys(window.localStorage)) {
-      if (k.startsWith("gradepace:cache:") || k === "gradepace:push") window.localStorage.removeItem(k);
-    }
-  } catch {}
 }
 
 export function AccountProvider({ children }: { children: ReactNode }) {
@@ -83,8 +77,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
           } catch {}
         }
         // The server says nobody is signed in (session expired or signed out elsewhere):
-        // don't leave the last account's copies on this device.
-        if (!me.offline && me.accounts && !me.user) clearAccountCache();
+        // don't leave the last account's copies on this device, apart from edits
+        // the server never got, which wait for the same person to sign back in.
+        if (!me.offline && me.accounts && !me.user) clearAccountCache({ keepUnsent: true });
         setAccounts(me.accounts || Boolean(cachedUser));
         setUser(me.user ?? cachedUser);
         setGuest(isGuest);
@@ -111,11 +106,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setUser(u);
   }, []);
 
-  const sessionEnded = useCallback(() => {
-    clearAccountCache();
+  const leave = useCallback((keepUnsent: boolean) => {
+    clearAccountCache({ keepUnsent });
     resetExternalCalendar();
     setUser(null);
   }, []);
+  const sessionEnded = useCallback(() => leave(true), [leave]);
+  const forget = useCallback(() => leave(false), [leave]);
 
   const signOut = useCallback(async () => {
     try {
@@ -125,8 +122,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const reg = await navigator.serviceWorker?.getRegistration("/");
       await (await reg?.pushManager.getSubscription())?.unsubscribe();
     } catch {}
-    sessionEnded();
-  }, [sessionEnded]);
+    forget();
+  }, [forget]);
 
   const value = useMemo<Account>(
     () => ({
@@ -140,8 +137,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       showSignIn: () => setGuestFlag(false),
       signOut,
       sessionEnded,
+      forget,
     }),
-    [ready, accounts, user, guest, signedIn, signOut, sessionEnded],
+    [ready, accounts, user, guest, signedIn, signOut, sessionEnded, forget],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

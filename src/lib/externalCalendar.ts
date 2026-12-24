@@ -39,6 +39,8 @@ let started = false;
 /** Whose calendar this is (the signed-in email), so a shared device never shows someone else's. */
 let owner: string | null = null;
 let inFlight: Promise<void> | null = null;
+/** Goes up on sign-out, a new account, connecting and disconnecting: a load started before that is ignored when it lands. */
+let run = 0;
 const listeners = new Set<() => void>();
 
 function set(next: ExternalCalendarState) {
@@ -62,6 +64,12 @@ function readCache(): ExternalCalendarState | null {
   }
 }
 
+/** Forget any load under way. */
+function abandonLoad() {
+  run++;
+  inFlight = null;
+}
+
 async function json<T>(res: Response): Promise<T & { error?: string }> {
   return (await res.json().catch(() => ({}))) as T & { error?: string };
 }
@@ -70,27 +78,34 @@ async function json<T>(res: Response): Promise<T & { error?: string }> {
 export function refreshExternalCalendar(force = false): Promise<void> {
   if (inFlight) return inFlight;
   if (!force && state.status === "on" && state.fetchedAt && Date.now() - state.fetchedAt < STALE_MS) return Promise.resolve();
+  const mine = run;
+  const land = (next: ExternalCalendarState) => {
+    if (mine === run) set(next);
+  };
   inFlight = (async () => {
     try {
       const info = await fetch("/api/calendar/external", { cache: "no-store" });
-      if (info.status === 401) return set(OFF); // signed out
+      if (info.status === 401) return land(OFF); // signed out
+      if (!info.ok) return; // a hiccup: keep what's showing, and try again later
       const meta = await json<{ connected?: boolean; provider?: Provider; name?: string }>(info);
-      if (!info.ok || !meta.connected) return set(OFF);
-      if (state.status !== "on") set({ ...state, status: "loading", provider: meta.provider, name: meta.name });
+      if (!meta.connected) return land(OFF);
+      if (state.status !== "on") land({ ...state, status: "loading", provider: meta.provider, name: meta.name });
       const res = await fetch("/api/calendar/external/events", { cache: "no-store" });
       if (!res.ok) {
         const e = await json<object>(res);
         // Keep showing the last copy, with the reason it couldn't refresh.
-        return set({ ...state, status: state.events.length ? "on" : "error", provider: meta.provider, name: meta.name, error: e.error ?? "Couldn't load your calendar." });
+        return land({ ...state, status: state.events.length ? "on" : "error", provider: meta.provider, name: meta.name, error: e.error ?? "Couldn't load your calendar." });
       }
       const today = dateKey(new Date());
-      const events = expandIcs(await res.text(), addDays(today, -BACK_DAYS), addDays(today, AHEAD_DAYS));
-      set({ status: "on", provider: meta.provider, name: meta.name, events, fetchedAt: Date.now() });
+      const text = await res.text();
+      if (mine !== run) return;
+      const events = expandIcs(text, addDays(today, -BACK_DAYS), addDays(today, AHEAD_DAYS));
+      land({ status: "on", provider: meta.provider, name: meta.name, events, fetchedAt: Date.now() });
     } catch {
       // Offline: the cached copy (if any) stays.
-      if (state.status === "loading") set({ ...state, status: state.events.length ? "on" : "error", error: "You're offline." });
+      if (state.status === "loading") land({ ...state, status: state.events.length ? "on" : "error", error: "You're offline." });
     } finally {
-      inFlight = null;
+      if (mine === run) inFlight = null;
     }
   })();
   return inFlight;
@@ -104,12 +119,14 @@ export async function connectExternalCalendar(url: string): Promise<void> {
   });
   const d = await json<object>(res);
   if (!res.ok) throw new Error(d.error ?? "Couldn't connect that calendar.");
+  abandonLoad(); // one that started before this wouldn't know about it
   await refreshExternalCalendar(true);
 }
 
 export async function disconnectExternalCalendar(): Promise<void> {
   const res = await fetch("/api/calendar/external", { method: "DELETE" });
   if (!res.ok) throw new Error((await json<object>(res)).error ?? "Couldn't disconnect it.");
+  abandonLoad();
   set(OFF);
 }
 
@@ -128,6 +145,7 @@ export function useExternalCalendar(enabled: boolean, who: string | null | undef
     if (!enabled || !who) return;
     if (owner !== who) {
       // A different account than last time in this tab: start clean.
+      abandonLoad();
       owner = who;
       started = false;
       state = OFF;
@@ -155,6 +173,7 @@ export function useExternalCalendar(enabled: boolean, who: string | null | undef
 
 /** For sign-out: forget the calendar in memory too. */
 export function resetExternalCalendar() {
+  abandonLoad();
   started = false;
   owner = null;
   set(OFF);

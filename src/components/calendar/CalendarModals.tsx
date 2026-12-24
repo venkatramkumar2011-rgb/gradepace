@@ -573,7 +573,7 @@ function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
               </span>
             </span>
           </p>
-          {cal.error && <p className="mt-2 text-sm text-warn">{cal.error}</p>}
+          {(error ?? cal.error) && <p role={error ? "alert" : undefined} className={cx("mt-2 text-sm", error ? "text-bad" : "text-warn")}>{error ?? cal.error}</p>}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
             <button type="button" disabled={busy} onClick={() => run(() => refreshExternalCalendar(true))} className="inline-flex items-center gap-1 text-ink-soft hover:text-ink">
               <RefreshCw className={cx("size-3.5", busy && "animate-spin")} />
@@ -618,13 +618,16 @@ function ConnectCalendar({ signedIn }: { signedIn: boolean }) {
               Connect
             </Button>
           </form>
+          {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
+          <p className="mt-3 text-sm text-ink-soft">
+            <b className="font-medium text-ink">School account?</b> If you don&apos;t see that address, your school may have turned it off. A personal Google Calendar will work.
+          </p>
           <p className="mt-2 text-xs text-ink-faint">
             That address works like a password for your calendar, so keep it private. GradePace stores it encrypted, only reads from it, and you can disconnect any time.
             Apple or Outlook calendar? Paste its subscription link (it starts with webcal:// or https://) the same way.
           </p>
         </>
       )}
-      {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}
     </section>
   );
 }
@@ -669,7 +672,7 @@ export function ExternalEventModal({ item, provider, onClose }: {
           </p>
         )}
         <p className="pt-2 text-sm text-ink-faint">
-          GradePace plans study time around this. To change or delete it, do it in {where}; it updates here on its own.
+          {item.free ? "It's marked free, so study time can still go here." : "GradePace plans study time around this."} To change or delete it, do it in {where}; it updates here on its own.
         </p>
       </div>
     </Modal>

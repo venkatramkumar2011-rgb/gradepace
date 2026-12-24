@@ -133,6 +133,8 @@ export type CalItem =
       courseId?: string;
       /** From a connected Google / Apple / Outlook calendar: shown, not editable here. */
       external?: true;
+      /** Marked "free" over there: shown, but study time can go on top of it. */
+      free?: true;
       location?: string;
     }
   | {
@@ -259,7 +261,7 @@ export function itemsByDay(
     }
   }
 
-  // A connected Google / Apple / Outlook calendar: read-only, and busy time for planning.
+  // A connected Google / Apple / Outlook calendar: read-only, and busy time for planning (unless marked free there).
   for (const e of state.external ?? []) {
     if (e.date < from || e.date > to) continue;
     const timed = e.start !== null && e.end !== null;
@@ -273,6 +275,7 @@ export function itemsByDay(
       hue: EXTERNAL_HUE,
       repeating: false,
       external: true,
+      ...(e.free ? { free: true as const } : {}),
       ...(e.location ? { location: e.location } : {}),
     });
   }
@@ -388,6 +391,7 @@ export function freeStretches(day: string, busy: Map<string, CalItem[]>, window:
   }
   const taken = (busy.get(day) ?? [])
     .filter(isTimed)
+    .filter((t) => !(t.kind === "event" && t.free))
     .map((t) => ({ start: t.start - GAP, end: t.end + GAP }))
     .sort((a, b) => a.start - b.start);
   const free: { start: number; end: number }[] = [];

@@ -7,32 +7,13 @@
  * on: if another device saved in between, the newer copy wins and is shown
  * here instead of being overwritten.
  */
+import { clearStateCache, readStateCache, writeStateCache, type CachedState } from "./accountCache";
 import type { StorageAdapter } from "./storage";
 import type { AppState } from "./types";
 
-const CACHE = "gradepace:cache:state";
-
-interface Cached {
-  state: AppState;
-  updatedAt: string | null;
-  /** Edits made here that the server doesn't have yet (offline, or the tab closed mid-save). */
-  dirty?: boolean;
-}
-
-function readCache(): Cached | null {
-  try {
-    return JSON.parse(window.localStorage.getItem(CACHE) ?? "null") as Cached | null;
-  } catch {
-    return null;
-  }
-}
-function writeCache(c: Cached) {
-  try {
-    window.localStorage.setItem(CACHE, JSON.stringify(c));
-  } catch {}
-}
-
-export function createServerAdapter(onSignedOut: () => void): StorageAdapter {
+export function createServerAdapter(owner: string, onSignedOut: () => void): StorageAdapter {
+  const readCache = () => readStateCache(owner);
+  const writeCache = (c: CachedState) => writeStateCache({ ...c, owner });
   let base: string | null = null;
   let pending: AppState | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -118,9 +99,7 @@ export function createServerAdapter(onSignedOut: () => void): StorageAdapter {
       schedule();
     },
     async clear() {
-      try {
-        window.localStorage.removeItem(CACHE);
-      } catch {}
+      clearStateCache();
     },
     onRemoteChange(l) {
       listeners.add(l);

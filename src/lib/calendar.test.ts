@@ -274,3 +274,15 @@ test("a connected Google calendar shows read-only, and study time is planned aro
   assert.ok(blocks.length > 0);
   assert.ok(!blocks.some((b) => b.date === "2026-12-21"), "nothing planned on top of practice, which fills Monday's whole window");
 });
+
+test("study time can go on top of an event marked free in Google", () => {
+  const now = new Date(2026, 11, 21, 8, 0); // Monday morning
+  const plan = (free: boolean) => {
+    const external = [{ id: "yoga", title: "Mom's yoga", date: "2026-12-21", start: 15 * 60, end: 22 * 60, ...(free ? { free } : {}) }];
+    const busy = itemsByDay({ courses: [course("a")], events: [], studyBlocks: [], external }, "2026-12-21", "2026-12-27", now);
+    assert.ok(busy.get("2026-12-21")!.some((i) => i.title === "Mom's yoga"), "shown either way");
+    return planStudyBlocks({ remaining: new Map([["a", 420]]), now, busy, window: { start: 15 * 60, end: 22 * 60 } }).some((b) => b.date === "2026-12-21");
+  };
+  assert.equal(plan(true), true);
+  assert.equal(plan(false), false);
+});
