@@ -69,6 +69,9 @@ export function sprites(a: Artist, dark: boolean): Sprites {
   return made;
 }
 
+/** What chance decided for one bloom: leaf or flower, how big, which way round, how light. */
+type Luck = [kind: number, big: number, turn: number, tone: number];
+
 interface Bloom { x: number; y: number; r: number; turn: number; img: HTMLCanvasElement; born: number }
 
 /**
@@ -110,21 +113,41 @@ export class Bower {
       const x = box[0] + rnd() * box[2];
       const y = box[1] + rnd() * box[3];
       const born = at(x, y, rnd);
-      const [kind, big, turn, tone] = [rnd(), rnd(), rnd() * Math.PI * 2, rnd()];
+      const luck: Luck = [rnd(), rnd(), rnd() * Math.PI * 2, rnd()];
       if (born === null) continue;
       made++;
-      const leaf = kind < 0.2;
-      // Light falls in soft patches across the mass, so it reads as clumps rather than confetti.
-      const lit = 0.5 + 0.5 * Math.sin(x * 0.075 + seed) * Math.cos(y * 0.06 - seed * 0.7) + (tone - 0.5) * 0.55;
-      const shade = lit > 0.92 ? 3 : lit > 0.62 ? 2 : lit > 0.2 ? 1 : 0;
       if (within && (y < within[0] - 32 * size || y > within[1] + 32 * size)) continue;
-      this.list.push({
-        // Leaves come first, so green tips lead the way up.
-        x, y, turn, born: clamp(leaf ? born - lead : born),
-        r: (leaf ? 15 + big * 7 : 10.5 + big * 6.5) * size,
-        img: leaf ? s.leaves[Math.floor(tone * 3.99)] : s.blooms[shade * 3 + Math.floor(big * 2.99)],
-      });
+      this.plant(s, x, y, born, luck, seed, size, lead);
     }
+  }
+
+  /** Covers part of a box evenly, close enough that almost nothing shows through. `at` as in scatter. */
+  cover(s: Sprites, seed: number, box: [number, number, number, number], at: (x: number, y: number) => number | null, { size = 1, lead = 0.03 } = {}) {
+    const rnd = seeded(seed);
+    const gap = 13.5 * size;
+    for (let row = 0; row * gap * 0.87 < box[3]; row++) {
+      for (let i = 0; i * gap < box[2] + gap; i++) {
+        const x = box[0] + (i + (row % 2) * 0.5 + (rnd() - 0.5) * 0.7) * gap;
+        const y = box[1] + (row + (rnd() - 0.5) * 0.7) * gap * 0.87;
+        const luck: Luck = [rnd(), rnd(), rnd() * Math.PI * 2, rnd()];
+        const born = at(x, y);
+        // Blooms next to each other open a little apart, not in rows.
+        if (born !== null) this.plant(s, x, y, born + (luck[3] - 0.5) * 0.03, luck, seed, size, lead);
+      }
+    }
+  }
+
+  private plant(s: Sprites, x: number, y: number, born: number, [kind, big, turn, tone]: Luck, seed: number, size: number, lead: number) {
+    const leaf = kind < 0.2;
+    // Light falls in soft patches across the mass, so it reads as clumps rather than confetti.
+    const lit = 0.5 + 0.5 * Math.sin(x * 0.075 + seed) * Math.cos(y * 0.06 - seed * 0.7) + (tone - 0.5) * 0.55;
+    const shade = lit > 0.92 ? 3 : lit > 0.62 ? 2 : lit > 0.2 ? 1 : 0;
+    this.list.push({
+      // Leaves come first, so green tips lead the way up.
+      x, y, turn, born: clamp(leaf ? born - lead : born),
+      r: (leaf ? 15 + big * 7 : 10.5 + big * 6.5) * size,
+      img: leaf ? s.leaves[Math.floor(tone * 3.99)] : s.blooms[shade * 3 + Math.floor(big * 2.99)],
+    });
   }
 
   /** Call once after the last scatter. */
@@ -258,21 +281,38 @@ export function archPath(x: number, w: number, crown: number, base: number): Pat
 /**
  * Bougainvillea climbing both sides of an arch and meeting at the top. Growth runs
  * from the ground up, so drawing it at 0.5 shows it halfway round. `foot`: thins out over
- * the last stretch above the ground, for when the page carries on below.
+ * the last stretch above the ground, for when the page carries on below. `round`: the
+ * radius of the arch's shoulders, a half circle unless it says less. `full`: blossom
+ * fills everything outside the arch too, up to the corners.
  */
-export function climb(b: Bower, s: Sprites, arch: { x: number; w: number; crown: number; base: number }, n: number, seed: number, { deep = 19, tip = 8, size = 1, foot = 0 } = {}) {
-  const r = arch.w / 2;
-  const mid = arch.x + r;
+export function climb(b: Bower, s: Sprites, arch: { x: number; w: number; crown: number; base: number; round?: number }, n: number, seed: number, { deep = 19, tip = 8, size = 1, foot = 0, full = false } = {}) {
+  const half = arch.w / 2;
+  const r = Math.min(half, arch.round ?? half);
+  const flat = half - r;
+  const mid = arch.x + half;
   const cy = arch.crown + r;
   const side = Math.max(0, arch.base - cy);
-  const run = side + (Math.PI / 2) * r;
+  const bend = (Math.PI / 2) * r;
+  const run = side + bend + flat;
+  /** How far round the arch the nearest spot on it is (0 to 1), and how far outside it this point is. */
+  const near = (x: number, y: number): [along: number, out: number] => {
+    const dx = Math.abs(x - mid);
+    if (y > cy) return [(arch.base - y) / run, dx - half - 2];
+    if (dx < flat) return [(side + bend + flat - dx) / run, arch.crown - y - 2];
+    return [(side + Math.atan2(cy - y, dx - flat) * r) / run, Math.hypot(dx - flat, y - cy) - r - 2];
+  };
   b.scatter(s, n, seed, [arch.x - deep, arch.crown - deep, arch.w + deep * 2, arch.base - arch.crown + deep], (x, y, rnd) => {
-    const dx = x - mid;
-    const along = (y > cy ? arch.base - y : side + Math.atan2(cy - y, Math.abs(dx)) * r) / run;
-    const off = Math.abs((y > cy ? Math.abs(dx) : Math.hypot(dx, y - cy)) - (r + 2));
+    const [along, out] = near(x, y);
     // Nothing in the last bit: a bloom there would be sliced off by the picture's bottom edge.
     const up = arch.base - y - 28;
     const thin = !foot ? 1 : up < 0 ? 0 : mix(0.2, 1, smooth(0, foot, up));
-    return off < mix(deep, tip, clamp(along)) * thin * (0.72 + rnd() * 0.5) ? along : null;
+    return Math.abs(out) < mix(deep, tip, clamp(along)) * thin * (0.72 + rnd() * 0.5) ? along : null;
+  }, { size });
+  if (!full) return;
+  // It spreads from the arch out to the corner, so the corner itself fills last.
+  const reach = r * 0.42 + arch.crown;
+  b.cover(s, seed + 1, [arch.x, -8, arch.w, cy + 8], (x, y) => {
+    const [along, out] = near(x, y);
+    return y < cy && out > -tip * 0.4 ? Math.min(1, along + clamp(out / reach) * 0.08) : null;
   }, { size });
 }

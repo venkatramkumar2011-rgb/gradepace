@@ -63,7 +63,7 @@ One picker, a whole day painted left to right (`SkyPicker`): **Auto** (the defau
 - `HomeScene`: an arch per class, and the coastline that is your average over time. The flowers climb from the ground and spill over the wall every time you come home.
 - `CourseScene`: one class's grade history as the shore, with a dotted line to the goal.
 - `WeekSun`: the calendar week as sun rays. Longer means more work; a flower is a test.
-- `FocusPoster`: the timer, full bleed. Digits as wide as the screen stand in the sea in front of the sun; each ray is a set slice of time (`raysFor`), a flower grows up through the numbers, and bougainvillea climbs the edges until it meets at the top.
+- `FocusPoster`: the timer, full bleed. Digits as wide as the screen stand in the sea in front of the sun; each ray is a set slice of time (`raysFor`), a flower grows up through the numbers, and bougainvillea climbs the edges until it meets at the top and fills the corners, never over the numbers.
 - `SkyBand`: the sun and sea behind every other headline.
 - `PageScenery`: what's behind the rest of every page: sunbeams, edge vines, the tide.
 - `water.ts`: water you can touch. Taps ripple, a finger or mouse leaves a wake, scrolling sends the sea up the beach, tilting an Android phone leans it. Never two seas on screen at once.

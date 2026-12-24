@@ -125,10 +125,18 @@ export function FocusPoster({ id, w, h, mid = w / 2, span = w, pad = 0, top, hor
     // The bougainvillea is an arch as wide as the screen, so it frames everything.
     const phone = w <= 640;
     const slim = phone || h <= 700; // on a short screen the controls come close to the edge
-    const arch = { x: -4, w: w + 8, crown: phone ? Math.max(30, top - 104) : 26, base: h + 6 };
+    const tip = slim ? 11 : 20;
+    const petals = slim ? 1.05 : 1.25;
+    // It hangs above the numbers, and its shoulders pass outside them and stop at the sea.
+    const crown = Math.min(phone ? Math.max(30, top - 104) : 26, first - tip - 14 * petals);
+    const longLine = Math.max(...live.current.text.map((l) => [...l].reduce((x, c) => x + advance(type, c), 0)));
+    const [beside, above] = [(w - size * longLine) / 2 + 4, first - crown];
+    const loose = beside + above - tip;
+    const clear = loose + Math.sqrt(Math.max(0, loose * loose - beside * beside - above * above + tip * tip));
+    const arch = { x: -4, w: w + 8, crown, base: h + 6, round: Math.max(40, Math.min(horizon - crown, clear)) };
     const vine = new Bower(w, h, scale, 0, 0.12);
     climb(vine, s, arch, Math.round(phone ? w * 0.5 + h * 0.34 : w * 0.9 + h * 0.7), 23, {
-      deep: slim ? 25 : 44, tip: slim ? 11 : 20, size: slim ? 1.05 : 1.25,
+      deep: slim ? 25 : 44, tip, size: petals, full: true,
       foot: shore < h ? (phone ? 150 : 190) : 0, // sand at the bottom means the page goes on from here
     });
     vine.ready();
