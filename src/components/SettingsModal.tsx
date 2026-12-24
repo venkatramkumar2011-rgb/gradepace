@@ -385,7 +385,7 @@ function CalendarSettings({ s, set }: SetProps) {
         options={[{ value: 0, label: "Sunday" }, { value: 1, label: "Monday" }]}
         onChange={(v) => set({ weekStartsOn: v === 1 ? undefined : v })} />
       <Seg<string> label="Open the calendar in" value={s.calendarView ?? "last"}
-        options={[{ value: "last", label: "The last view" }, { value: "rays", label: "Rays" }, { value: "month", label: "Month" }, { value: "day", label: "Day" }]}
+        options={[{ value: "last", label: "The last view" }, { value: "rays", label: "Week" }, { value: "month", label: "Month" }, { value: "day", label: "Day" }]}
         onChange={(v) => set({ calendarView: v === "last" ? undefined : (v as Settings["calendarView"]) })} />
       <Seg<string> label="Time" value={s.clock ?? "auto"}
         options={[{ value: "auto", label: "Like my device" }, { value: "12", label: "4:30 PM" }, { value: "24", label: "16:30" }]}

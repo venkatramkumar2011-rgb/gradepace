@@ -122,7 +122,7 @@ Four tabs, and each thing lives in one of them:
 
 - **Home**: hello, by name (`src/lib/greeting.ts`), arches (a second row when they don't fit in one, never off the side), coastline, then one list of what's next. It never opens with what's going wrong. Nothing to set up or start here.
 - **Courses**: one class. Glass carousel, what you need, its work. A card is one color, one flower, the name and the grade, nothing else, and neighbors never share either. The words keep well clear of the edges, where the glass bends. Always three whole cards, none cut off. Tapping a side card switches to it; tapping the middle one enlarges it.
-- **Calendar**: Rays (the week), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
+- **Calendar**: Week (the sun and its rays), Month, Day. Day is a student's planner: a to-do list you check off, then the day hour by hour with school folded into one block and free time you can tap to fill. Study hours for the week are set in "Plan my study time".
 - **Focus**: the only place a timer starts. A poster you set: the minutes, one row of round buttons, Lock in. What's blocked, scheduled and who's with you are plain rows below that open a sheet. Friends are little suns whose rays fill in.
 
 ### Screen sizes

@@ -30,7 +30,7 @@ import type { ScreenProps } from "./types";
 
 type View = "rays" | "month" | "day";
 const VIEWS: { id: View; label: string }[] = [
-  { id: "rays", label: "Rays" },
+  { id: "rays", label: "Week" },
   { id: "month", label: "Month" },
   { id: "day", label: "Day" },
 ];
