@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   lateNights, parseIcsEvents, planTestPrep, planWindow,
   addDays, addMonths, courseHues, dateKey, defaultHue, isDateKey, itemsByDay, monthGrid,
-  occursOn, planStudyBlocks, sanitizeCalendar, shownWeekStart, toIcs, toMinutes, toTime, weekStart, type CalItem,
+  isMovable, occursOn, planStudyBlocks, sanitizeCalendar, shownWeekStart, toIcs, toMinutes, toTime, weekStart, type CalItem,
 } from "./calendar.ts";
 import { setActivePrefs } from "./prefs.ts";
 import { DEFAULT_SETTINGS, type AppState, type CalendarEvent, type Course, type Settings } from "./types.ts";
@@ -250,4 +250,27 @@ test("weeks on the calendar can start on Sunday", () => {
   assert.equal(shownWeekStart("2026-12-16", 0), "2026-12-13");
   assert.equal(shownWeekStart("2026-12-13", 0), "2026-12-13");
   assert.equal(shownWeekStart("2026-12-13", 1), "2026-12-07");
+});
+
+test("a connected Google calendar shows read-only, and study time is planned around it", () => {
+  const now = new Date(2026, 11, 21, 8, 0); // Monday morning
+  const state = {
+    courses: [course("a")],
+    events: [],
+    studyBlocks: [],
+    external: [
+      { id: "practice@g@2026-12-21", title: "Soccer practice", date: "2026-12-21", start: 15 * 60, end: 22 * 60 },
+      { id: "trip@g@2026-12-22", title: "Ski trip", date: "2026-12-22", start: null, end: null },
+    ],
+  };
+  const byDay = itemsByDay(state, "2026-12-21", "2026-12-27", now);
+  const practice = byDay.get("2026-12-21")!.find((i) => i.title === "Soccer practice")!;
+  assert.equal(practice.kind, "event");
+  assert.ok(practice.kind === "event" && practice.external, "marked as from another calendar");
+  assert.equal(isMovable(practice), false, "can't be dragged in GradePace");
+  assert.ok(byDay.get("2026-12-22")!.some((i) => i.title === "Ski trip" && i.kind === "event" && i.start === null));
+
+  const blocks = planStudyBlocks({ remaining: new Map([["a", 120]]), now, busy: byDay, window: { start: 15 * 60, end: 22 * 60 } });
+  assert.ok(blocks.length > 0);
+  assert.ok(!blocks.some((b) => b.date === "2026-12-21"), "nothing planned on top of practice, which fills Monday's whole window");
 });

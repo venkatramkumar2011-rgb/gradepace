@@ -41,6 +41,8 @@ const k = {
   calendar: (id: string) => `gradepace:user:${id}:calendar`,
   /** Which account a calendar link belongs to, by the link token's hash. */
   calendarFeed: (hash: string) => `gradepace:calendar-feed:${hash}`,
+  /** Another calendar shown inside GradePace (Google's secret address), encrypted. */
+  externalCalendar: (id: string) => `gradepace:user:${id}:external-calendar`,
 };
 export const userKeys = k;
 
@@ -194,7 +196,7 @@ export async function deleteUser(kv: KV, user: User): Promise<void> {
   await revokeAllSessions(kv, user.id);
   const feed = await kv.get<{ token: string }>(k.calendar(user.id));
   if (feed) await kv.del(k.calendarFeed(sha256(feed.token)), k.calendar(user.id));
-  await kv.del(k.user(user.id), k.email(user.email), k.state(user.id), k.canvas(user.id), k.failures(user.id), k.userSessions(user.id));
+  await kv.del(k.user(user.id), k.email(user.email), k.state(user.id), k.canvas(user.id), k.failures(user.id), k.userSessions(user.id), k.externalCalendar(user.id));
 }
 
 // ---------- sessions ----------

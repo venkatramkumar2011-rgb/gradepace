@@ -2,7 +2,7 @@
 
 import { ChevronDown, Moon, Plus } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { formatTime, toTime, type CalItem, type TimedItem } from "@/lib/calendar";
+import { formatTime, isMovable, toTime, type CalItem, type TimedItem } from "@/lib/calendar";
 import { bedMinute, dayLine, minutesFor, todosFor, type ClassItem, type Slot, type Todo } from "@/lib/dayPlan";
 import { parseFocusState, scheduleWindow } from "@/lib/focus";
 import { formatMinutes } from "@/lib/insights";
@@ -205,7 +205,7 @@ function SlotBody({ slot: s, nowMin, day, drag, onOpen, onFree }: {
   return (
     <button
       type="button"
-      {...(it.kind === "class" ? {} : drag.handle(it, it.title))}
+      {...(isMovable(it) ? drag.handle(it, it.title) : {})}
       onClick={() => !drag.justDragged() && onOpen(it)}
       className="cal-tint press flex w-full touch-manipulation select-none flex-col justify-center rounded-[18px] px-4 py-2 text-left [-webkit-touch-callout:none]"
       style={{ "--h": it.hue, minHeight: height(s), background: "var(--cal-bg)", color: "var(--cal-ink)" } as CSSProperties}
@@ -219,6 +219,7 @@ function SlotBody({ slot: s, nowMin, day, drag, onOpen, onFree }: {
 const titleOf = (i: TimedItem) => (i.kind === "study" ? i.prepFor ?? `Study ${i.title}` : i.title);
 function detailOf(i: TimedItem): string {
   if (i.kind === "study") return `${i.prepFor ? `Study ${i.title}, ` : ""}${i.end - i.start} min`;
+  if (i.kind === "event" && i.external) return `Until ${short(i.end)}, your calendar`;
   return `Until ${short(i.end)}${i.kind === "class" && i.room ? `, ${roomText(i.room)}` : ""}`;
 }
 const roomText = (room: string) => (/^\d/.test(room) ? `room ${room}` : room);

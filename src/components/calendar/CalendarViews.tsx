@@ -25,6 +25,7 @@ export function itemDetail(i: CalItem): string {
   const time = isTimed(i) ? `${formatTime(toTime(i.start))} – ${formatTime(toTime(i.end))}` : "All day";
   if (i.kind === "class") return `Class · ${time}${i.room ? ` · Room ${i.room}` : ""}${i.dayType ? ` · ${i.dayType} day` : ""}`;
   if (i.kind === "study") return `Study · ${time}`;
+  if (i.kind === "event" && i.external) return `${time} · from your calendar`;
   return `${time}${i.repeating ? " · repeats" : ""}`;
 }
 
@@ -197,7 +198,7 @@ function SchoolRow({ classes, onOpen }: { classes: Extract<CalItem, { kind: "cla
 function rowDetail(i: CalItem): string {
   if (i.kind === "due") return i.done ? `${i.courseName}, done` : i.courseName;
   if (i.kind === "study") return `${i.prepFor ? `${i.title}, ` : ""}${i.end - i.start} min`;
-  if (i.kind === "event" && isTimed(i)) return `Until ${formatTime(toTime(i.end))}${i.repeating ? ", repeats" : ""}`;
+  if (i.kind === "event" && isTimed(i)) return `Until ${formatTime(toTime(i.end))}${i.external ? ", your calendar" : i.repeating ? ", repeats" : ""}`;
   if (i.kind === "class") return `Until ${formatTime(toTime(i.end))}${i.room ? `, room ${i.room}` : ""}${i.dayType ? `, ${i.dayType} day` : ""}`;
   return itemDetail(i).replace(" · ", ", ");
 }
