@@ -192,21 +192,63 @@ export interface TargetRequirements {
   categories: CategoryResult[];
 }
 
-/** The live "what you need" calculation for one course. */
 /**
- * With "count missing work as 0" on, past-due work with no grade is treated as
- * graded at 0 instead of still to come.
+ * Late work, realistically. Returns the assignment as the grade math should
+ * see it, and whether to ask the student "is this really missing?".
+ *
+ * - Canvas's automatic grade for missing work (its "missing" policy) on
+ *   something that can't be handed in on Canvas (on paper, in class, nothing
+ *   to submit, another tool) doesn't count until you say it really is missing.
+ * - With "count missing work as 0" on, past-due work with no grade counts as 0
+ *   only when it's realistic: handed in online and Canvas marks it missing, or
+ *   you said yes. Work Canvas says was turned in waits for its grade. Anything
+ *   else (paper, in-class, no submission, your own assignments) asks first.
  */
-function withMissing(assignments: Assignment[]): Assignment[] {
-  const { on, today } = countMissingAsZero();
-  if (!on) return assignments;
-  return assignments.map((a) =>
-    a.status === "upcoming" && a.pointsEarned === null && a.pointsPossible > 0 && a.dueDate !== null && a.dueDate < today
-      ? { ...a, status: "completed", pointsEarned: 0 }
-      : a,
-  );
+export function lateCheck(
+  a: Assignment,
+  today: string,
+  countMissing: boolean,
+): { assignment: Assignment; ask: "canvas-grade" | "no-grade" | null } {
+  const online = a.submit === "online";
+  if (a.autoGrade && a.pointsEarned !== null && !online) {
+    if (a.missing === "yes") return { assignment: a, ask: null };
+    return { assignment: { ...a, pointsEarned: null, status: "upcoming" }, ask: a.missing === "no" ? null : "canvas-grade" };
+  }
+  const late = a.status === "upcoming" && a.pointsEarned === null && a.pointsPossible > 0 && a.dueDate !== null && a.dueDate < today;
+  if (!countMissing || !late || a.submitted || a.missing === "no") return { assignment: a, ask: null };
+  if (a.missing === "yes" || (online && a.canvasMissing)) {
+    return { assignment: { ...a, status: "completed", pointsEarned: 0 }, ask: null };
+  }
+  return { assignment: a, ask: "no-grade" };
 }
 
+function withMissing(assignments: Assignment[]): Assignment[] {
+  const { on, today } = countMissingAsZero();
+  return assignments.map((a) => lateCheck(a, today, on).assignment);
+}
+
+export interface MissingQuestion {
+  courseId: string;
+  courseName: string;
+  assignment: Assignment;
+  /** Canvas gave it a missing-work grade, or it's just past due with no grade. */
+  reason: "canvas-grade" | "no-grade";
+}
+
+/** Late work across all classes that needs a yes / no before it counts, oldest first. */
+export function missingQuestions(courses: Course[]): MissingQuestion[] {
+  const { on, today } = countMissingAsZero();
+  const out: MissingQuestion[] = [];
+  for (const c of courses) {
+    for (const a of c.assignments) {
+      const { ask } = lateCheck(a, today, on);
+      if (ask) out.push({ courseId: c.id, courseName: c.name, assignment: a, reason: ask });
+    }
+  }
+  return out.sort((x, y) => (x.assignment.dueDate ?? "").localeCompare(y.assignment.dueDate ?? ""));
+}
+
+/** The live "what you need" calculation for one course. */
 export function calculateTargetRequirements(course: Course): TargetRequirements {
   const assignments = withMissing(course.assignments);
   const categories = course.categories.map((c) =>

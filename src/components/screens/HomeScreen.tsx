@@ -15,6 +15,7 @@ import { settingsOf } from "@/lib/types";
 import { useShort } from "@/lib/useShort";
 import { besideMoon, FitTitle, homeSize, HomeScene, NameTitle, useArcade } from "../scene/HomeScene";
 import { useSize } from "../scene/useLive";
+import { MissingCheck } from "../MissingCheck";
 import { DemoBanner } from "../Onboarding";
 import { TodoRow } from "../Todo";
 import { AnimatedNumber, Modal, cx } from "../ui";
@@ -97,6 +98,7 @@ export function HomeScreen(p: ScreenProps) {
 
       {asking && <NameSheet onClose={() => setAsking(false)} />}
       <DemoBanner />
+      <MissingCheck courses={courses} />
       <WeekCleared courses={courses} />
       <DueList {...p} today={today} />
     </div>

@@ -29,7 +29,19 @@ export interface Assignment {
   externalId?: string;
   /** Smaller pieces with their own mini due dates (essay: outline, draft, edit). */
   steps?: AssignmentStep[];
+  /** How it's handed in, from Canvas: online, on paper, nothing to hand in, or another tool. */
+  submit?: SubmitKind;
+  /** Canvas says it was turned in and is waiting for a grade. */
+  submitted?: boolean;
+  /** Canvas marked it missing. */
+  canvasMissing?: boolean;
+  /** The grade is Canvas's automatic grade for missing work, not one a teacher entered. */
+  autoGrade?: boolean;
+  /** Your answer to "Is it really missing?": "yes" counts it, "no" waits for a real grade. */
+  missing?: "yes" | "no";
 }
+
+export type SubmitKind = "online" | "paper" | "none" | "external";
 
 export interface AssignmentStep {
   id: string;
@@ -326,6 +338,10 @@ export interface CanvasCourseData {
     pointsPossible: number;
     /** Null until Canvas has a posted grade. */
     pointsEarned: number | null;
+    submit?: SubmitKind;
+    submitted?: boolean;
+    canvasMissing?: boolean;
+    autoGrade?: boolean;
   }[];
   /** Assignments left out, with the reason (ungraded, unpublished, …). */
   skipped: number;

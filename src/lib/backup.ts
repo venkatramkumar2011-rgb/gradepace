@@ -70,6 +70,11 @@ export function sanitizeState(data: unknown): AppState {
           status: earned !== null || a.status === "completed" ? "completed" : "upcoming",
           ...(str(a.externalId) ? { externalId: str(a.externalId) } : {}),
           ...((steps) => (steps ? { steps } : {}))(sanitizeSteps(a.steps)),
+          ...(["online", "paper", "none", "external"].includes(str(a.submit)) ? { submit: str(a.submit) as Assignment["submit"] } : {}),
+          ...(a.submitted === true ? { submitted: true } : {}),
+          ...(a.canvasMissing === true ? { canvasMissing: true } : {}),
+          ...(a.autoGrade === true ? { autoGrade: true } : {}),
+          ...(a.missing === "yes" || a.missing === "no" ? { missing: a.missing } : {}),
         };
       });
     const source = isObj(c.source) && c.source.kind === "canvas"

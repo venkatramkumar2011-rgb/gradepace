@@ -4,7 +4,7 @@ import {
   allocateWeeklyStudyHours,
   calculateCategoryResult,
   calculateOverallSummary,
-  calculateTargetRequirements,
+  calculateTargetRequirements, lateCheck, missingQuestions,
   calculateUpcomingWeights,
   daysUntil,
   percentToGpa,
@@ -265,9 +265,51 @@ test("past-due work with no grade counts as 0 only when that setting is on", () 
   assert.equal(calculateTargetRequirements(c).currentGrade, 100);
   setActivePrefs({ ...DEFAULT_SETTINGS, missingAsZero: true });
   try {
-    assert.equal(calculateTargetRequirements(c).currentGrade, 50);
-    assert.equal(calculateUpcomingWeights(c, NOW).length, 1, "only the future one is still to come");
+    // Your own assignment, past due with no grade: asked about first, not counted yet.
+    assert.equal(calculateTargetRequirements(c).currentGrade, 100);
+    assert.deepEqual(missingQuestions([c]).map((q) => q.reason), ["no-grade"]);
+    // Said yes: now it's a 0.
+    const yes = { ...c, assignments: c.assignments.map((x) => (x.dueDate === "2020-01-01" ? { ...x, missing: "yes" as const } : x)) };
+    assert.equal(calculateTargetRequirements(yes).currentGrade, 50);
+    assert.equal(calculateUpcomingWeights(yes, NOW).length, 1, "only the future one is still to come");
+    assert.deepEqual(missingQuestions([yes]), []);
   } finally {
     setActivePrefs(DEFAULT_SETTINGS);
   }
+});
+
+test("late Canvas work counts as 0 only when it's realistic", () => {
+  const today = "2026-12-20";
+  const base = { id: "x", categoryId: "hw", title: "Lab 4", dueDate: "2026-12-10", pointsPossible: 10 };
+  const ungraded = { ...base, pointsEarned: null, status: "upcoming" as const };
+  // Handed in online, Canvas marks it missing: counts as 0, no question.
+  assert.deepEqual(lateCheck({ ...ungraded, submit: "online", canvasMissing: true }, today, true), {
+    assignment: { ...ungraded, submit: "online", canvasMissing: true, status: "completed", pointsEarned: 0 }, ask: null,
+  });
+  // Turned in, waiting for a grade: never a 0.
+  assert.equal(lateCheck({ ...ungraded, submit: "online", submitted: true }, today, true).ask, null);
+  assert.equal(lateCheck({ ...ungraded, submit: "online", submitted: true }, today, true).assignment.pointsEarned, null);
+  // On paper, in class, or nothing to hand in: asked first.
+  for (const submit of ["paper", "none", "external"] as const) {
+    const r = lateCheck({ ...ungraded, submit }, today, true);
+    assert.equal(r.ask, "no-grade", submit);
+    assert.equal(r.assignment.pointsEarned, null, submit);
+  }
+  // Said no: waits for a real grade, no more questions.
+  assert.deepEqual(lateCheck({ ...ungraded, submit: "none", missing: "no" }, today, true).ask, null);
+  // Setting off: nothing past due counts, nothing is asked.
+  assert.equal(lateCheck({ ...ungraded, submit: "none" }, today, false).ask, null);
+
+  // Canvas's automatic missing grade on something you can't hand in on Canvas: doesn't count until confirmed,
+  // even with the setting off.
+  const autoZero = { ...base, pointsEarned: 0, status: "completed" as const, autoGrade: true, canvasMissing: true, submit: "none" as const };
+  const r = lateCheck(autoZero, today, false);
+  assert.equal(r.ask, "canvas-grade");
+  assert.equal(r.assignment.pointsEarned, null);
+  assert.equal(lateCheck({ ...autoZero, missing: "yes" }, today, false).assignment.pointsEarned, 0);
+  assert.equal(lateCheck({ ...autoZero, missing: "no" }, today, false).ask, null);
+  // The same automatic grade on online work is realistic: it counts.
+  assert.equal(lateCheck({ ...autoZero, submit: "online" }, today, false).assignment.pointsEarned, 0);
+  // A grade a teacher entered (no missing flag) always counts as is.
+  assert.equal(lateCheck({ ...base, pointsEarned: 7, status: "completed", submit: "paper" }, today, true).assignment.pointsEarned, 7);
 });

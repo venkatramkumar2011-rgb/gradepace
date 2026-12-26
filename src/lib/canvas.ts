@@ -9,7 +9,7 @@
  * encrypted (see src/lib/push).
  */
 import { prefs } from "./prefs.ts";
-import type { CanvasCourseData, CanvasCourseSummary, Course } from "./types.ts";
+import type { CanvasCourseData, CanvasCourseSummary, Course, SubmitKind } from "./types.ts";
 
 export class CanvasError extends Error {
   status: number;
@@ -125,10 +125,13 @@ export interface RawCanvasAssignment {
   published?: boolean;
   omit_from_final_grade?: boolean;
   grading_type?: string;
+  submission_types?: string[] | null;
   submission?: {
     score?: number | null;
     workflow_state?: string;
     excused?: boolean | null;
+    missing?: boolean | null;
+    submitted_at?: string | null;
   } | null;
 }
 
@@ -160,6 +163,16 @@ export function mapCanvasCourses(raw: RawCanvasCourse[]): CanvasCourseSummary[] 
  * - Unpublished, excused, zero-point and "omit from final grade" assignments
  *   are skipped because they do not affect the grade.
  */
+/** How an assignment is handed in, from Canvas's submission types. */
+export function submitKind(types: string[] | null | undefined): SubmitKind | undefined {
+  if (!types?.length) return undefined;
+  const online = ["online_upload", "online_text_entry", "online_url", "media_recording", "online_quiz", "student_annotation", "discussion_topic"];
+  if (types.some((t) => online.includes(t))) return "online";
+  if (types.includes("external_tool")) return "external";
+  if (types.includes("on_paper")) return "paper";
+  return "none";
+}
+
 export function mapCanvasCourse(course: RawCanvasCourse, groups: RawCanvasGroup[]): CanvasCourseData {
   let skipped = 0;
   const mapped = groups.map((g) => {
@@ -176,6 +189,9 @@ export function mapCanvasCourse(course: RawCanvasCourse, groups: RawCanvasGroup[
       const graded =
         typeof score === "number" && Number.isFinite(score) &&
         a.submission?.workflow_state === "graded";
+      const submit = submitKind(a.submission_types);
+      const state = a.submission?.workflow_state;
+      const canvasMissing = a.submission?.missing === true;
       return [{
         externalId: String(a.id),
         categoryExternalId: String(g.id),
@@ -183,6 +199,11 @@ export function mapCanvasCourse(course: RawCanvasCourse, groups: RawCanvasGroup[
         dueAt: a.due_at ?? null,
         pointsPossible: points,
         pointsEarned: graded ? (score as number) : null,
+        ...(submit ? { submit } : {}),
+        ...(!graded && (state === "submitted" || state === "pending_review" || Boolean(a.submission?.submitted_at)) ? { submitted: true } : {}),
+        ...(canvasMissing ? { canvasMissing: true } : {}),
+        // A grade on work Canvas calls missing is its missing-work policy, not a teacher's grade.
+        ...(graded && canvasMissing ? { autoGrade: true } : {}),
       }];
     });
     return {
@@ -271,6 +292,12 @@ export function mergeCanvasCourse(
       status:
         a.pointsEarned !== null || keepLocal ? ("completed" as const) : ("upcoming" as const),
       ...(old?.steps ? { steps: old.steps } : {}),
+      ...(a.submit ? { submit: a.submit } : {}),
+      ...(a.submitted ? { submitted: true } : {}),
+      ...(a.canvasMissing ? { canvasMissing: true } : {}),
+      ...(a.autoGrade ? { autoGrade: true } : {}),
+      // Your "is it really missing?" answer stays until Canvas posts a real grade.
+      ...(old?.missing && !(a.pointsEarned !== null && !a.autoGrade) ? { missing: old.missing } : {}),
     };
   });
   const manual = (existing?.assignments ?? []).filter(

@@ -268,6 +268,7 @@ function GradeSettings({ s, set }: SetProps) {
         options={[{ value: 4, label: "Out of 4.0" }, { value: 5, label: "Out of 5.0" }, { value: 100, label: "Out of 100" }]}
         onChange={(v) => set({ gpaScale: v === 4 ? undefined : v })} />
       <Switch title="Count missing work as 0"
+        hint="Late Canvas work you hand in online counts once Canvas marks it missing. Paper, in-class and your own assignments ask you first on Home."
         checked={Boolean(s.missingAsZero)} onChange={(v) => set({ missingAsZero: v || undefined })} />
       <Seg label="Show class grades as" value={s.gradeDisplay ?? "both"}
         options={[{ value: "both", label: "91.4% and A-" }, { value: "percent", label: "91.4%" }, { value: "letter", label: "A-" }]}

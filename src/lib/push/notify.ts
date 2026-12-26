@@ -14,6 +14,8 @@ export interface CourseSnapshot {
 export interface CourseDiff {
   graded: { title: string; earned: number; possible: number }[];
   added: { title: string; dueAt: string | null }[];
+  /** Canvas's automatic missing-work grade on something not handed in on Canvas: asked about, not announced as a grade. */
+  ask?: { title: string; earned: number; possible: number }[];
 }
 
 export interface PushPayload {
@@ -38,7 +40,9 @@ export function diffCourse(prev: CourseSnapshot | undefined, data: CanvasCourseD
     const known = Object.prototype.hasOwnProperty.call(prev.grades, a.externalId);
     const before = known ? prev.grades[a.externalId] : null;
     if (a.pointsEarned !== null && a.pointsEarned !== before) {
-      diff.graded.push({ title: a.title, earned: a.pointsEarned, possible: a.pointsPossible });
+      const item = { title: a.title, earned: a.pointsEarned, possible: a.pointsPossible };
+      if (a.autoGrade && a.submit !== "online") (diff.ask ??= []).push(item);
+      else diff.graded.push(item);
     } else if (!known) {
       diff.added.push({ title: a.title, dueAt: a.dueAt });
     }
@@ -65,9 +69,19 @@ export function buildNotification(
   timeZone?: string,
 ): PushPayload | null {
   const { graded, added } = diff;
-  if (graded.length === 0 && added.length === 0) return null;
+  const ask = diff.ask ?? [];
+  if (graded.length === 0 && added.length === 0 && ask.length === 0) return null;
   const tag = `course-${courseId}`;
   const url = "/";
+  if (ask.length > 0) {
+    const names = ask.length === 1 ? ask[0].title : `${ask[0].title} and ${ask.length - 1} more`;
+    const extra = graded.length ? ` Also ${graded.length} new grade${graded.length === 1 ? "" : "s"}.` : "";
+    return {
+      title: `${courseName}: really missing?`,
+      body: `Canvas marked ${names} missing, but ${ask.length === 1 ? "it isn't" : "they aren't"} handed in on Canvas. Open GradePace to say if ${ask.length === 1 ? "it is" : "they are"}; until then it won't count.${extra}`,
+      tag, url,
+    };
+  }
   const more = (n: number, word: string) => (n > 0 ? ` + ${n} new ${word}${n === 1 ? "" : "s"}` : "");
 
   if (graded.length === 1) {

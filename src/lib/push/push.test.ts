@@ -124,3 +124,19 @@ test("checkWatch handles a revoked token, a removed course, and a gone subscript
   const hiccup = await checkWatch(baseWatch(), deps({ fail: Object.assign(new Error("502"), { status: 502 }) }).d);
   assert.equal(hiccup.kind === "updated" && hiccup.watch.failures, 1);
 });
+
+test("a missing-work grade on paper or in-class work asks instead of announcing a grade", () => {
+  const before = snapshotOf(course());
+  const after = course();
+  after.assignments[1] = { ...after.assignments[1], pointsEarned: 0, autoGrade: true, canvasMissing: true, submit: "none" };
+  const d = diffCourse(before, after);
+  assert.deepEqual(d.graded, []);
+  assert.equal(d.ask?.length, 1);
+  const n = buildNotification("501", "AP Biology", d)!;
+  assert.equal(n.title, "AP Biology: really missing?");
+  assert.match(n.body, /Canvas marked Unit 2 Test missing/);
+  // The same grade on online work is a normal grade alert.
+  const online = course();
+  online.assignments[1] = { ...online.assignments[1], pointsEarned: 0, autoGrade: true, canvasMissing: true, submit: "online" };
+  assert.equal(diffCourse(before, online).graded.length, 1);
+});

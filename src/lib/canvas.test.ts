@@ -166,3 +166,36 @@ test("summarizeCanvasChanges reports newly posted assignments and grades", () =>
     "https://school.instructure.com", NOW, newId);
   assert.deepEqual(summarizeCanvasChanges(first, second), { newAssignments: ["Pop Quiz"], newGrades: ["Final"] });
 });
+
+test("Canvas: how work is handed in, turned in, missing, and the missing-work policy grade", () => {
+  const data = mapCanvasCourse({ id: 9, name: "Bio" }, [{
+    id: 1, name: "Labs", group_weight: 100, rules: {},
+    assignments: [
+      { id: 1, name: "Online quiz", points_possible: 10, submission_types: ["online_quiz"], submission: { score: null, workflow_state: "unsubmitted", missing: true } },
+      { id: 2, name: "Uploaded essay", points_possible: 10, submission_types: ["online_upload"], submission: { score: null, workflow_state: "submitted", submitted_at: "2026-12-01T10:00:00Z" } },
+      { id: 3, name: "In-class lab", points_possible: 10, submission_types: ["none"], submission: { score: 0, workflow_state: "graded", missing: true } },
+      { id: 4, name: "Paper worksheet", points_possible: 10, submission_types: ["on_paper"], submission: { score: 8, workflow_state: "graded" } },
+    ],
+  }]);
+  const by = Object.fromEntries(data.assignments.map((a) => [a.title, a]));
+  assert.equal(by["Online quiz"].submit, "online");
+  assert.equal(by["Online quiz"].canvasMissing, true);
+  assert.equal(by["Uploaded essay"].submitted, true);
+  assert.equal(by["In-class lab"].submit, "none");
+  assert.equal(by["In-class lab"].autoGrade, true);
+  assert.equal(by["Paper worksheet"].submit, "paper");
+  assert.equal(by["Paper worksheet"].autoGrade, undefined);
+
+  // Your answer survives a re-sync, until Canvas posts a real grade.
+  const first = mergeCanvasCourse(null, data, "https://school.instructure.com", NOW, newId);
+  const answered = { ...first, assignments: first.assignments.map((a) => (a.title === "In-class lab" ? { ...a, missing: "no" as const } : a)) };
+  const again = mergeCanvasCourse(answered, data, "https://school.instructure.com", NOW, newId);
+  assert.equal(again.assignments.find((a) => a.title === "In-class lab")!.missing, "no");
+  const regraded = structuredClone(data);
+  const lab = regraded.assignments.find((a) => a.title === "In-class lab")!;
+  lab.pointsEarned = 9;
+  delete lab.autoGrade;
+  delete lab.canvasMissing;
+  const later = mergeCanvasCourse(again, regraded, "https://school.instructure.com", NOW, newId);
+  assert.equal(later.assignments.find((a) => a.title === "In-class lab")!.missing, undefined, "a real grade replaces the answer");
+});
